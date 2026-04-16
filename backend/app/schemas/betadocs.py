@@ -43,7 +43,7 @@ class RouteMedia(BasicModel):
 
 class RouteDesc(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
-    description: str = Field(..., min_length=2, max_length=512, description="Description of the route")
+    description: str = Field("", min_length=0, max_length=512, description="Description of the route")
 
 class RouteScheme(BasicModel):
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
@@ -53,9 +53,7 @@ class RouteScheme(BasicModel):
     holds: List[Hold] = Field([], description="List of holds on the route")
     canvas_url: Optional[str] = Field(None, description="URL of the canvas image for the route scheme")
 
-class BetaItem(BasicModel):
-    item_type: ItemType = Field(..., description="Type of the beta item")
-    data: Union[RouteMedia, RouteDesc, RouteScheme] = Field(..., description="Data of the beta item")
+BetaItem = Annotated[Union[RouteMedia, RouteDesc, RouteScheme], Field(discriminator="item_type")]
 
 class BetaSetName(BasicModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the beta")
@@ -63,13 +61,13 @@ class BetaSetName(BasicModel):
 class BetaCreate(BetaSetName):
     route_id: PyObjectId = Field(..., description="ID of the associated route")
 
-class BaseBetaInsert(BasicModel):
+class SectionInsert(BasicModel):
     order: int = Field(-1, description="Order of the element. -1 means at the end")
-    item: Annotated[Union[RouteMedia, RouteDesc, RouteScheme], Field(discriminator="item_type")]
+    data: BetaItem = Field(..., ge=0, description="Data of the beta item")
     
 
-class BetaDelete(BasicModel):
-    order: int = Field(-1, description="Order of the element. -1 means at the end")
+class SectionDelete(BasicModel):
+    order: int = Field(..., ge=0, description="Order of the element")
 
 class SchemeSetImage(BasicModel):
     scheme_id: int = Field(..., description="id of scheme in current project")

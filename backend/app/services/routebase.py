@@ -127,8 +127,8 @@ class RoutebaseService:
         match_filter = {"search_tokens": {"$all": words}}
 
         if crag_id is not None:
-            obj_id = validate_id(crag_id)
-            match_filter["crag_id"] = obj_id
+            crag_id = validate_id(crag_id)
+            match_filter["crag_id"] = crag_id
 
         pipeline = [
             {"$match": match_filter},
@@ -164,8 +164,8 @@ class RoutebaseService:
         match_filter = {"search_tokens": {"$all": words}}
 
         if country_id is not None:
-            obj_id = validate_id(country_id)
-            match_filter["country"] = obj_id
+            country_id = validate_id(country_id)
+            match_filter["country"] = country_id
 
         pipeline = [
             {"$match": match_filter},

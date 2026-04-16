@@ -21,8 +21,8 @@ def clean_string(text: str) -> str:
 
     return " ".join(text.split()).lower()
 
-def validate_id(id: str):
+def validate_id(obj_id: str) -> PydanticObjectId:
     try:
-        return PydanticObjectId(id)
+        return PydanticObjectId(obj_id)
     except (TypeError, ValueError, InvalidId):
         raise HTTPException(400, "Invalid ObjectId")
