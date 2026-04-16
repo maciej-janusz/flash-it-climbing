@@ -1,7 +1,7 @@
 from fastapi_users.authentication import AuthenticationBackend, BearerTransport, JWTStrategy
 from app.core.config import get_settings
 from fastapi_users import FastAPIUsers
-from app.models.users import User
+from app.models.users import UserDocument
 from app.auth.user_manager import get_user_manager
 from beanie import PydanticObjectId
 
@@ -17,4 +17,4 @@ auth_backend = AuthenticationBackend(
     get_strategy=get_jwt_strategy,
 )
 
-fastapi_users = FastAPIUsers[User, PydanticObjectId](get_user_manager, [auth_backend])
+fastapi_users = FastAPIUsers[UserDocument, PydanticObjectId](get_user_manager, [auth_backend])

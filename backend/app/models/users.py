@@ -8,7 +8,7 @@ from pymongo.collation import Collation
 class OAuthAccount(BaseOAuthAccount):
     pass
 
-class User(BeanieBaseUser, Document):
+class UserDocument(BeanieBaseUser, Document):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     

@@ -19,17 +19,17 @@ async def get_route_by_id(route_id: str):
     return await RoutebaseService.fetch_route(route_id)
 
 @router.get("/crags/{country_id}", response_model=List[CragOut])
-async def get_crags_by_country(country_id: str) -> List[CragOut]:
+async def get_crags_by_country(country_id: str):
     """Fetch all crags for a given country ID."""
     return await RoutebaseService.fetch_crags_by_country(country_id)
 
 @router.get("/crag/{crag_id}", response_model=CragOut)
-async def get_crag_by_id(crag_id: str) -> CragOut:
+async def get_crag_by_id(crag_id: str):
     """Fetch a single crag by its ID."""
     return await RoutebaseService.fetch_crag(crag_id)
 
 @router.get("/countries", response_model=List[CountryOut])
-async def get_countries():
+async def get_countries() :
     """Fetch all available countries."""
     return await RoutebaseService.fetch_all_countries()
 
@@ -45,7 +45,6 @@ async def search_crag(query: str, page: int = 1, country_id: Optional[str] = Non
 
 current_active_user = fastapi_users.current_user(active=True)
 
-#post
 @router.post("/route", response_model=RouteOut)
 async def add_route(payload: RouteCreate, user=Depends(current_active_user)):
     """Add a new route to a crag. Requires authentication."""

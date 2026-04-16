@@ -1,10 +1,10 @@
 import httpx
-from app.models.routebase import Country
+from app.models.routebase import CountryDocument
 
 COUNTRIES_API_URL = "https://restcountries.com/v3.1/all?fields=name,cca2,flag"
 
 async def seed_countries():
-    count = await Country.count()
+    count = await CountryDocument.count()
     if count > 0:
         print("Countries up to date, skipping seeding.")
         return
@@ -17,14 +17,14 @@ async def seed_countries():
             countries_data = response.json()
             
             to_insert = [
-                Country(
+                CountryDocument(
                     name=item["name"]["common"],
                     flag=item.get("flag", "🏳️")
                 ) for item in countries_data
             ]
     
             if to_insert:
-                await Country.insert_many(to_insert)
+                await CountryDocument.insert_many(to_insert)
                 print(f"Inserted {len(to_insert)} countries with flags into the database!")
                 
         except Exception as e:

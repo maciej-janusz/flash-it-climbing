@@ -1,3 +1,5 @@
+pymongo
+pymongo-amplidata
 fastapi[all]==0.115.5
 uvicorn[standard]==0.32.0
 motor==3.6.0

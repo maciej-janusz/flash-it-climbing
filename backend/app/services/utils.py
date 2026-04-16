@@ -1,5 +1,10 @@
 import unicodedata
 
+from beanie import PydanticObjectId
+from bson.errors import InvalidId
+from fastapi import HTTPException
+
+
 def clean_string(text: str) -> str:
     replacements = {
         'ł': 'l', 'Ł': 'L',
@@ -15,3 +20,9 @@ def clean_string(text: str) -> str:
     text = "".join([c for c in nfkd_form if not unicodedata.combining(c)])
 
     return " ".join(text.split()).lower()
+
+def validate_id(id: str):
+    try:
+        return PydanticObjectId(id)
+    except (TypeError, ValueError, InvalidId):
+        raise HTTPException(400, "Invalid ObjectId")

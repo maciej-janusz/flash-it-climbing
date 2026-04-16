@@ -2,7 +2,7 @@ from fastapi import Depends
 from fastapi_users import BaseUserManager, UUIDIDMixin
 from fastapi_users_db_beanie import BeanieUserDatabase
 from app.core.config import get_settings
-from app.models.users import User, OAuthAccount
+from app.models.users import UserDocument, OAuthAccount
 from beanie import PydanticObjectId
 from typing import Optional
 from fastapi import Request
@@ -10,7 +10,7 @@ import httpx
 from fastapi_users import exceptions
 import secrets
 
-class UserManager(BaseUserManager[User, PydanticObjectId]):
+class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
     settings = get_settings()
     reset_password_token_secret = settings.auth_secret
     verification_token_secret = settings.auth_secret
@@ -20,7 +20,7 @@ class UserManager(BaseUserManager[User, PydanticObjectId]):
             return value
         return PydanticObjectId(value)
 
-    async def on_after_register(self, user: User, request: Optional[Request] = None):
+    async def on_after_register(self, user: UserDocument, request: Optional[Request] = None):
         print(f"User {user.id} has registered.")
 
     async def oauth_callback(
@@ -35,7 +35,7 @@ class UserManager(BaseUserManager[User, PydanticObjectId]):
         *,
         associate_by_email: bool = False,
         is_verified_by_default: bool = False,
-    ) -> User:
+    ) -> UserDocument:
         
         async with httpx.AsyncClient() as client:
             response = await client.get(
@@ -101,7 +101,7 @@ class UserManager(BaseUserManager[User, PydanticObjectId]):
         return user
 
 async def get_user_db():
-    yield BeanieUserDatabase(User, OAuthAccount)
+    yield BeanieUserDatabase(UserDocument, OAuthAccount)
 
 async def get_user_manager(user_db=Depends(get_user_db)):
     yield UserManager(user_db)

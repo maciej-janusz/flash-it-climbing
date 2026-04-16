@@ -6,7 +6,7 @@ from pydantic import Field
 from app.models.utils import BaseDocument
 from app.schemas.routebase import RouteType
 
-class Route(BaseDocument):
+class RouteDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the route")
     grade: str = Field(..., min_length=2, max_length=3, description="Grade of the route", pattern=r"^[4-9][a-c]\+?$")
     crag_id: PydanticObjectId = Field(..., description="ID of the associated crag")
@@ -32,7 +32,7 @@ class Route(BaseDocument):
         ]
 
 
-class Crag(BaseDocument):
+class CragDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the crag")
     area: str = Field(..., min_length=2, max_length=64, description="area of the crag")
     country_id: PydanticObjectId = Field(..., description="ID of the associated country")
@@ -54,7 +54,7 @@ class Crag(BaseDocument):
             ),
         ]
 
-class Country(BaseDocument):
+class CountryDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64,  description="Name of the country")
     flag: str
 
