@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useCrag } from "@/hooks/useCrag";
 import { CragHeader } from "@/components/crag/CragHeader";
+import { ArrowLeft } from "lucide-react";
 import { RouteSearch } from "@/components/crag/RouteSearch";
 import { RouteList } from "@/components/crag/RouteList";
 
@@ -39,7 +40,7 @@ export default function CragDetailPage() {
   return (
     <div className="max-w-5xl mx-auto py-12 px-4">
       <Link href="/" className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
-        <span className="group-hover:-translate-x-1 transition-transform">←</span> Powrót 
+        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Powrót 
       </Link>
 
       <div className="animate-fade-in space-y-12">

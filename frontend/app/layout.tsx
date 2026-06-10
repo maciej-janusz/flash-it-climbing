@@ -2,6 +2,13 @@ import type { ReactNode } from "react";
 import { ToastContainer } from "@/components/ui/Toast";
 import "./globals.css";
 import { Header } from "@/components/Header";
+import { Outfit } from "next/font/google";
+
+const outfit = Outfit({ 
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-outfit",
+  display: "swap",
+});
 
 export const metadata = {
   title: "Flash It",
@@ -13,7 +20,7 @@ import { AuthModalWrapper } from "../components/auth/AuthModalWrapper";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pl">
+    <html lang="pl" className={outfit.variable}>
       <body className="min-h-screen bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
         <AuthProvider>
           <Header />

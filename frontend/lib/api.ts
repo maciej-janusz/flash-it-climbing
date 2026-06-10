@@ -30,7 +30,7 @@ async function api(path: string, options?: RequestInit) {
         errorMessage = errorData.detail;
       } else if (Array.isArray(errorData.detail)) {
         errorMessage = errorData.detail
-          .map((err: any) => {
+          .map((err: Record<string, unknown>) => {
             if (typeof err === "string") return err;
             const locStr = Array.isArray(err.loc) ? err.loc.join(".") : "error";
             const msgStr = typeof err.msg === "string" ? err.msg : JSON.stringify(err);
@@ -50,8 +50,8 @@ async function api(path: string, options?: RequestInit) {
   return res;
 }
 
-function normalizeId<T>(item: any): T & { id: string } {
-  if (!item) return item;
+function normalizeId<T>(item: Record<string, unknown>): T & { id: string } {
+  if (!item) return item as unknown as T & { id: string };
   return { ...item, id: (item.id ?? item._id ?? "").toString() } as T & { id: string };
 }
 
@@ -65,7 +65,10 @@ export async function getRoute(id: string): Promise<Route | null> {
     const res = await api(`/v1/routebase/route/${id}`);
     const data = await res.json();
     return normalizeId(data);
-  } catch { return null; }
+  } catch (err: unknown) { 
+    console.error(`Error fetching route ${id}:`, err);
+    return null; 
+  }
 }
 
 /**
@@ -78,7 +81,10 @@ export async function getCrag(id: string): Promise<Crag | null> {
     const res = await api(`/v1/routebase/crag/${id}`);
     const data = await res.json();
     return normalizeId(data);
-  } catch { return null; }
+  } catch (err: unknown) { 
+    console.error(`Error fetching crag ${id}:`, err);
+    return null; 
+  }
 }
 
 /**
@@ -91,7 +97,10 @@ export async function getRoutesByCrag(cragId: string): Promise<Route[]> {
     const res = await api(`/v1/routebase/routes/${cragId}`);
     const data = await res.json();
     return Array.isArray(data) ? data.map(item => normalizeId<Route>(item)) : [];
-  } catch { return []; }
+  } catch (err: unknown) { 
+    console.error(`Error fetching routes for crag ${cragId}:`, err);
+    return []; 
+  }
 }
 
 /**
@@ -106,7 +115,10 @@ export async function searchRoutes(query: string, page = 1): Promise<Route[]> {
     const res = await api(`/v1/routebase/search/route?${params}`);
     const data = await res.json();
     return Array.isArray(data) ? data.map(item => normalizeId<Route>(item)) : [];
-  } catch { return []; }
+  } catch (err: unknown) { 
+    console.error(`Error searching routes for query "${query}":`, err);
+    return []; 
+  }
 }
 
 /**
@@ -123,7 +135,10 @@ export async function searchCrags(query: string, countryId?: string, page = 1): 
     const res = await api(`/v1/routebase/search/crag?${params}`);
     const data = await res.json();
     return Array.isArray(data) ? data.map(item => normalizeId<Crag>(item)) : [];
-  } catch { return []; }
+  } catch (err: unknown) { 
+    console.error(`Error searching crags for query "${query}":`, err);
+    return []; 
+  }
 }
 
 /**
@@ -158,8 +173,10 @@ export async function createRoute(route: CreateRouteRequest): Promise<{ success:
     });
     const data = await res.json();
     return { success: true, id: data.id ?? data._id };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Error creating route:", message);
+    return { success: false, error: message };
   }
 }
 
@@ -176,8 +193,10 @@ export async function createCrag(crag: CreateCragRequest): Promise<{ success: bo
     });
     const data = await res.json();
     return { success: true, id: data.id ?? data._id };
-  } catch (err: any) {
-    return { success: false, error: err.message };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Error creating crag:", message);
+    return { success: false, error: message };
   }
 }
 

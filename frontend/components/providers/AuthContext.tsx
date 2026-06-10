@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { User, LoginRequest, RegisterRequest } from "@/types/api";
 import { authService } from "@/lib/auth";
 import { useToast } from "@/hooks/useToast";
@@ -28,12 +28,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authModalMode, setAuthModalMode] = useState<"login" | "register">("login");
   const toast = useToast();
 
-  const openAuthModal = (mode: "login" | "register" = "login") => {
+  const openAuthModal = useCallback((mode: "login" | "register" = "login") => {
     setAuthModalMode(mode);
     setIsAuthModalOpen(true);
-  };
+  }, []);
 
-  const closeAuthModal = () => setIsAuthModalOpen(false);
+  const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
 
   const refreshUser = async () => {
     try {
@@ -56,8 +56,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await authService.login(credentials);
       await refreshUser();
       toast.success("Zalogowano pomyślnie!");
-    } catch (err: any) {
-      toast.error(err.message || "Błąd logowania");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Błąd logowania");
       throw err;
     } finally {
       setLoading(false);
@@ -70,8 +70,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await authService.googleLogin(redirect_page);
       await refreshUser();
       toast.success("Zalogowano pomyślnie!");
-    } catch (err: any) {
-      toast.error(err.message || "Błąd logowania");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Błąd logowania");
       throw err;
     } finally {
       setLoading(false);
@@ -83,8 +83,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.register(data);
       toast.success("Konto zostało utworzone! Możesz się teraz zalogować.");
-    } catch (err: any) {
-      toast.error(err.message || "Błąd rejestracji");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Błąd rejestracji");
       throw err;
     } finally {
       setLoading(false);

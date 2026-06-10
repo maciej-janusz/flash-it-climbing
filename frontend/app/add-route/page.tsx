@@ -77,11 +77,16 @@ export default function AddRoutePage() {
 
       if (routeRes.success) {
         toast.success("Droga została dodana pomyślnie!");
-        router.push("/");
+        if (routeRes.id) {
+          router.push(`/route/${routeRes.id}`);
+        } else {
+          router.push("/");
+        }
       } else {
         toast.error(routeRes.error || "Błąd podczas tworzenia drogi.");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      console.error(error);
       toast.error("Wystąpił nieoczekiwany błąd.");
     } finally {
       setLoading(false);

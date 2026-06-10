@@ -1,3 +1,5 @@
+import { Search } from "lucide-react";
+
 interface RouteSearchProps {
   value: string;
   onChange: (value: string) => void;
@@ -10,7 +12,7 @@ export function RouteSearch({ value, onChange }: RouteSearchProps) {
   return (
     <div className="relative group max-w-sm w-full">
       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-flash-text-disabled group-focus-within:text-flash-primary transition-colors">
-        🔍
+        <Search className="w-5 h-5" />
       </span>
       <input
         type="text"

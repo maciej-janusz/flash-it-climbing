@@ -56,7 +56,8 @@ export default function AddCragPage() {
       } else {
         toast.error(res.error || "Błąd podczas tworzenia rejonu.");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      console.error(error);
       toast.error("Wystąpił nieoczekiwany błąd.");
     } finally {
       setLoading(false);

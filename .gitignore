@@ -32,4 +32,8 @@ Thumbs.db
 # Docker
 *.pid
 
-.cursorrules
+development.md
+.pytest_cache/
+.coverage
+htmlcov/
+

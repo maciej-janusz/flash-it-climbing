@@ -61,114 +61,171 @@ export function SearchBar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setIsOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", down);
+    return () => document.removeEventListener("keydown", down);
+  }, []);
+
   return (
-    <div ref={panelRef} className="relative flex-1 max-w-xl">
+    <div ref={panelRef} className="relative flex-1 max-w-xl w-full">
       {!isOpen ? (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="flex w-full items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-6 py-4 text-left text-sm text-flash-text-muted transition hover:bg-white/10"
+          className="flex md:w-full items-center justify-center md:justify-between gap-2 rounded-full md:rounded-2xl border border-white/5 bg-white/5 p-3 md:px-4 md:py-2.5 text-left text-sm text-flash-text-muted transition-all hover:bg-white/10 hover:border-white/10 shadow-sm"
         >
-          <Search className="w-4 h-4 text-flash-primary" />
-          Szukaj dróg i rejonów...
+          <div className="flex items-center gap-3">
+            <Search className="w-5 h-5 md:w-4 md:h-4 text-flash-primary opacity-80" />
+            <span className="hidden md:inline">Szukaj dróg i rejonów...</span>
+          </div>
+          <kbd className="hidden md:inline-flex h-5 items-center gap-1 rounded border border-white/10 bg-black/30 px-1.5 font-mono text-[10px] font-medium text-flash-text-disabled">
+            <span className="text-xs">⌘</span>K
+          </kbd>
         </button>
       ) : (
-        <div className="absolute left-0 right-0 top-0 z-50 rounded-[2rem] border border-white/10 bg-[#0a0a0a] shadow-2xl animate-slide-down overflow-hidden">
-          <div className="p-4 bg-white/5">
-            <div className="flex flex-col gap-4">
-              <div className="flex bg-black/40 p-1 rounded-xl border border-white/5">
-                {(["routes", "crags"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setTab(t)}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-black transition-all ${
-                      tab === t 
-                        ? "bg-flash-primary text-black shadow-lg shadow-flash-primary/20" 
-                        : "text-flash-text-muted hover:text-white"
-                    }`}
-                  >
-                    {t === "routes" ? "Drogi" : "Rejony"}
-                  </button>
-                ))}
-              </div>
-              <Input
-                autoFocus
-                icon={<Search className="w-4 h-4" />}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={tab === "routes" ? "Wpisz nazwę drogi..." : "Wpisz nazwę rejonu..."}
-              />
+        <>
+          <div 
+            className="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm animate-fade-in"
+            onClick={() => setIsOpen(false)}
+          />
+          <div className="fixed inset-x-4 top-24 md:absolute md:left-0 md:right-0 md:top-0 z-50 rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col">
+          {/* Header/Input area */}
+          <div className="flex items-center px-6 py-4 gap-4 border-b border-white/5">
+            <Search className="w-6 h-6 text-flash-primary" />
+            <input
+              autoFocus
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={tab === "routes" ? "Szukaj dróg..." : "Szukaj rejonów..."}
+              className="flex-1 bg-transparent border-none outline-none text-lg text-white placeholder:text-flash-text-disabled"
+            />
+            {/* Quick tabs inside the input row */}
+            <div className="hidden sm:flex bg-white/5 p-1 rounded-xl border border-white/5">
+              {(["routes", "crags"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTab(t)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
+                    tab === t 
+                      ? "bg-flash-primary text-black shadow-lg shadow-flash-primary/20" 
+                      : "text-flash-text-muted hover:text-white"
+                  }`}
+                >
+                  {t === "routes" ? "Drogi" : "Rejony"}
+                </button>
+              ))}
             </div>
           </div>
 
-          {searched && (
-            <div className="max-h-[350px] overflow-y-auto border-t border-white/5 p-2 bg-[#0d0d0d]">
-              {loading ? (
-                <div className="py-12 flex flex-col items-center justify-center gap-3">
-                   <div className="w-6 h-6 border-2 border-flash-primary border-t-transparent rounded-full animate-spin" />
-                   <p className="text-[10px] font-black text-flash-text-disabled uppercase tracking-[0.3em]">Przeszukiwanie</p>
-                </div>
-              ) : (
-                <ul className="space-y-1 z-30">
-                  {results.length === 0 ? (
-                    <div className="py-12 text-center">
-                      <p className="text-sm font-bold text-flash-text-disabled uppercase tracking-widest opacity-50">
-                        Brak wyników dla „{debouncedQuery.trim()}"
-                      </p>
-                    </div>
-                  ) : tab === "routes" ? (
-                    (results as Route[]).map((r) => (
-                      <li key={r.id}>
-                        <Link
-                          href={`/route/${r.id}`}
-                          onClick={() => setIsOpen(false)}
-                          className="flex items-center justify-between rounded-xl px-4 py-3 transition hover:bg-white/5 group"
-                        >
-                          <div className="flex flex-col">
-                            <span className="font-bold text-white group-hover:text-flash-primary transition-colors">
-                              {r.name}
-                            </span>
-                            <span className="text-[10px] font-black text-flash-text-muted uppercase tracking-widest opacity-60 mt-0.5">
-                              {r.crag_name}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span className="font-black text-sm text-flash-primary drop-shadow-glow">
-                              {r.grade}
-                            </span>
-                            <ArrowRight className="w-4 h-4 text-flash-text-disabled group-hover:text-flash-primary transition-colors transform group-hover:translate-x-1" />
-                          </div>
-                        </Link>
-                      </li>
-                    ))
-                  ) : (
-                    (results as Crag[]).map((c) => (
-                      <li key={c.id}>
-                        <Link
-                          href={`/crag/${c.id}`}
-                          onClick={() => setIsOpen(false)}
-                          className="flex items-center justify-between rounded-xl px-4 py-3 transition hover:bg-white/5 group"
-                        >
-                          <div className="flex flex-col">
-                            <span className="font-bold text-white group-hover:text-flash-primary transition-colors">
-                              {c.name}
-                            </span>
-                            <span className="text-[10px] font-black text-flash-text-muted uppercase tracking-widest opacity-60 mt-0.5">
-                              {c.area} · {c.country_name}
-                            </span>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-flash-text-disabled group-hover:text-flash-primary transition-colors transform group-hover:translate-x-1" />
-                        </Link>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              )}
-            </div>
-          )}
+          {/* Mobile Quick Tabs (Visible only on small screens) */}
+          <div className="sm:hidden flex bg-black/40 p-1 border-b border-white/5">
+            {(["routes", "crags"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`flex-1 py-2 text-xs font-black transition-all ${
+                  tab === t 
+                    ? "text-flash-primary bg-white/5 rounded-lg" 
+                    : "text-flash-text-muted"
+                }`}
+              >
+                {t === "routes" ? "Drogi" : "Rejony"}
+              </button>
+            ))}
+          </div>
+
+          {/* Results Area */}
+          <div className="max-h-[350px] overflow-y-auto p-3 bg-black/40">
+            {!searched && query.length < 2 ? (
+              <div className="py-8 text-center text-flash-text-disabled text-sm font-medium">
+                Wpisz przynajmniej 2 znaki, aby rozpocząć wyszukiwanie...
+              </div>
+            ) : loading ? (
+              <div className="py-12 flex flex-col items-center justify-center gap-3">
+                 <div className="w-6 h-6 border-2 border-flash-primary border-t-transparent rounded-full animate-spin" />
+                 <p className="text-[10px] font-black text-flash-text-disabled uppercase tracking-[0.3em]">Szukanie w bazie</p>
+              </div>
+            ) : results.length === 0 ? (
+               <div className="py-12 text-center flex flex-col items-center gap-2">
+                 <p className="text-sm font-bold text-flash-text-disabled uppercase tracking-widest opacity-80">
+                   Brak wyników dla „{debouncedQuery.trim()}"
+                 </p>
+                 <span className="text-xs text-flash-text-muted">Spróbuj wpisać inną frazę.</span>
+               </div>
+            ) : tab === "routes" ? (
+              <ul className="space-y-1">
+                {(results as Route[]).map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      href={`/route/${r.id}`}
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-4 py-3 transition hover:bg-white/5 group"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-bold text-white group-hover:text-flash-primary transition-colors">
+                          {r.name}
+                        </span>
+                        <span className="text-[10px] font-black text-flash-text-muted uppercase tracking-widest opacity-60 mt-0.5">
+                          {r.crag_name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-black text-sm text-flash-primary drop-shadow-glow">
+                          {r.grade}
+                        </span>
+                        <ArrowRight className="w-4 h-4 text-flash-text-disabled group-hover:text-flash-primary transition-colors transform group-hover:translate-x-1" />
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className="space-y-1">
+                {(results as Crag[]).map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={`/crag/${c.id}`}
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-4 py-3 transition hover:bg-white/5 group"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-bold text-white group-hover:text-flash-primary transition-colors">
+                          {c.name}
+                        </span>
+                        <span className="text-[10px] font-black text-flash-text-muted uppercase tracking-widest opacity-60 mt-0.5">
+                          {c.area} · {c.country_name}
+                        </span>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-flash-text-disabled group-hover:text-flash-primary transition-colors transform group-hover:translate-x-1" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Footer Area with Add Route Link */}
+          <div className="p-4 bg-[#0a0a0a] border-t border-white/5 flex items-center justify-between shadow-inner">
+            <span className="text-xs text-flash-text-muted font-medium">Nie znalazłeś tego, czego szukasz?</span>
+            <Link 
+              href="/add-route" 
+              onClick={() => setIsOpen(false)}
+              className="text-xs font-bold text-flash-primary hover:text-white transition-colors flex items-center gap-1.5 group px-3 py-1.5 bg-flash-primary/10 rounded-lg hover:bg-flash-primary/20"
+            >
+               Dodaj nową drogę <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
         </div>
+        </>
       )}
     </div>
   );

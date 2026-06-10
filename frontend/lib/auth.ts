@@ -71,7 +71,7 @@ export const authService = {
       }
 
       return await res.json();
-    } catch {
+    } catch (error: unknown) {
       return null;
     }
   },
@@ -111,6 +111,31 @@ export const authService = {
       localStorage.setItem("auth_return_to", redirect_page);
       window.location.href = data.authorization_url;
     }
+  },
+
+  /**
+   * Finishes Google OAuth flow by sending code and state to backend
+   * @returns The access token
+   */
+  async handleGoogleCallback(code: string, state: string, redirectUri: string): Promise<string> {
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+    const backendUrl = `${apiBaseUrl}/auth/google/callback`;
+
+    const res = await fetch(`${backendUrl}?code=${code}&state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}`, {
+      method: 'GET',
+      credentials: 'include'
+    });
+
+    if (!res.ok) {
+      throw new Error("Authorization failed");
+    }
+
+    const data = await res.json();
+    if (!data.access_token) {
+      throw new Error("No access token received");
+    }
+
+    return data.access_token;
   }
 };
 

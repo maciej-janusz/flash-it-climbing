@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Menu, X, LogIn, User as UserIcon, LogOut } from "lucide-react";
+import { Menu, X, LogIn, User as UserIcon, LogOut, ArrowRight } from "lucide-react";
 import { SearchBar } from "./SearchBar";
 import { useAuth } from "./providers/AuthContext";
 import { AuthModal } from "./auth/AuthModal";
@@ -14,8 +14,9 @@ export function Header() {
   const { user, logout, openAuthModal } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 glass border-b shadow-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-4">
+    <>
+      <header className="sticky top-0 z-50 glass border-b border-white/5 shadow-sm">
+        <div className="relative z-50 mx-auto flex max-w-6xl items-center justify-between px-6 py-4 bg-transparent">
         <Link
           href="/"
           className="h-full max-h-12 flex items-center gap-3 transition-transform hover:scale-[1.02] active:scale-[0.98]"
@@ -30,29 +31,29 @@ export function Header() {
           />
         </Link>
         
-        <div className="hidden md:block flex-1 max-w-2xl">
+        <div className="hidden md:block flex-1 max-w-2xl mx-8">
           <SearchBar />
         </div>
         
         <nav className="hidden md:flex items-center gap-6">
-          <Link href="/explore" className="text-sm font-bold text-flash-text-muted hover:text-white transition-colors">
-            Explore
+          <Link href="/explore" className="text-sm font-bold text-flash-text-muted hover:text-white transition-colors uppercase tracking-wider">
+            Eksploruj
           </Link>
           {user ? (
             <div className="flex items-center gap-4">
-              <Link href="/add-route" className="bg-flash-primary text-black px-4 py-2 rounded-xl text-xs font-black shadow-lg shadow-flash-primary/20 hover:scale-105 active:scale-95 transition-all">
-                Add route
-              </Link>
-              <div className="flex items-center gap-3 pl-4 border-l border-white/10 group cursor-pointer relative">
-                <div className="w-8 h-8 rounded-full bg-flash-primary/20 flex items-center justify-center text-flash-primary">
+              <div className="flex items-center gap-3 group cursor-pointer relative hover:bg-white/5 px-3 py-1.5 rounded-2xl transition-colors">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300">
                   <UserIcon className="w-4 h-4" />
                 </div>
                 <div className="hidden lg:block">
-                  <p className="text-xs font-black text-white">{user.first_name}</p>
+                  <p className="text-sm font-black text-white">{user.first_name}</p>
                 </div>
                 <button 
-                  onClick={logout}
-                  className="p-2 text-flash-text-muted hover:text-red-400 transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    logout();
+                  }}
+                  className="p-2 text-flash-text-muted hover:text-red-400 transition-colors ml-2"
                   title="Wyloguj"
                 >
                   <LogOut className="w-4 h-4" />
@@ -71,7 +72,10 @@ export function Header() {
           )}
         </nav>
 
-        <div className="flex items-center gap-4 md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
+           <div className="w-10 h-10 flex items-center justify-center">
+             <SearchBar />
+           </div>
            <button 
              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
              className="text-flash-primary p-2 focus:outline-none"
@@ -81,56 +85,64 @@ export function Header() {
            </button>
         </div>
       </div>
+    </header>
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-white/5 animate-slide-down bg-flash-bg/95 backdrop-blur-xl">
-          <div className="p-6 space-y-6">
-            <div className="pb-4 border-b border-white/5">
-              <SearchBar />
-            </div>
-            <nav className="flex flex-col gap-4">
+        <div className="md:hidden fixed inset-0 z-40 bg-black/95 backdrop-blur-3xl animate-fade-in flex flex-col pt-[81px]">
+          <div className="p-6 flex flex-col flex-1 overflow-y-auto gap-8">
+            
+            <nav className="flex flex-col gap-6 flex-1">
               <Link 
                 href="/explore" 
-                className="text-lg font-bold text-flash-text py-2 border-b border-white/5"
+                className="text-3xl font-black text-white hover:text-flash-primary transition-colors flex items-center justify-between group py-2"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                Eksploruj
+                Eksploruj Rejony
+                <ArrowRight className="w-8 h-8 text-flash-text-disabled group-hover:text-flash-primary group-hover:translate-x-2 transition-all" />
               </Link>
+              
+              <div className="flex-1 min-h-[2rem]" /> {/* Spacer */}
+
               {user ? (
-                <>
-                  <Link 
-                    href="/add-route" 
-                    className="bg-flash-primary text-black px-6 py-4 rounded-2xl text-center font-black shadow-lg shadow-flash-primary/20 active:scale-95 transition-all"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    DODAJ NOWĄ DROGĘ
-                  </Link>
+                <div className="flex flex-col gap-4 mt-auto pb-8">
+                  <div className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 mb-2 shadow-inner">
+                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg">
+                      <UserIcon className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-flash-text-muted uppercase tracking-widest font-black mb-1">Zalogowany jako</p>
+                      <p className="text-xl font-black text-white">{user.first_name} {user.last_name}</p>
+                    </div>
+                  </div>
+
                   <button 
                     onClick={() => {
                       logout();
                       setIsMobileMenuOpen(false);
                     }}
-                    className="text-lg font-bold text-red-400 py-4 border-t border-white/5 flex items-center justify-center gap-2"
+                    className="text-lg font-black text-red-400 py-5 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center gap-3 active:scale-95 transition-all"
                   >
                     <LogOut className="w-5 h-5" /> Wyloguj się
                   </button>
-                </>
+                </div>
               ) : (
-                <Button 
-                  className="w-full py-4 rounded-2xl flex items-center justify-center gap-2"
-                  onClick={() => {
-                    openAuthModal("login");
-                    setIsMobileMenuOpen(false);
-                  }}
-                >
-                  <LogIn className="w-5 h-5" /> Zaloguj się
-                </Button>
+                <div className="mt-auto pb-8 pt-8 border-t border-white/10">
+                  <Button 
+                    className="w-full py-6 text-lg rounded-2xl flex items-center justify-center gap-3 shadow-lg shadow-flash-primary/20"
+                    onClick={() => {
+                      openAuthModal("login");
+                      setIsMobileMenuOpen(false);
+                    }}
+                  >
+                    <LogIn className="w-6 h-6" /> Zaloguj się
+                  </Button>
+                </div>
               )}
             </nav>
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
