@@ -1,5 +1,5 @@
 from enum import Enum
-from pydantic import Field
+from pydantic import Field, ConfigDict
 from typing import Literal, Optional, Union, Annotated, List
 from app.schemas.utils import BasicModel, IndexedModel, PyObjectId
 
@@ -29,13 +29,15 @@ class Hold(BasicModel):
 class ImageMedia(BasicModel):
     media_type: Literal[MediaType.IMAGE] = MediaType.IMAGE
     url: str = Field(..., description="URL of the media")
-    alt_text: str
+    width: int = Field(..., description="Width of the image")
+    height: int = Field(..., description="Height of the image")
+    alt_text: str = Field("", description="Alternative text for the image")
 
 class VideoMedia(BasicModel):
     media_type: Literal[MediaType.VIDEO] = MediaType.VIDEO
     video_url: str = Field(..., description="URL of the video")
     thumbnail_url: str = Field(..., description="URL of the thumbnail")
-    duration_seconds: int
+    duration_seconds: int = Field(0, description="Duration of the video in seconds")
 
 class RouteMedia(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
@@ -62,49 +64,55 @@ class BetaCreate(BetaSetName):
     route_id: PyObjectId = Field(..., description="ID of the associated route")
 
 class SectionInsert(BasicModel):
-    order: int = Field(-1, description="Order of the element. -1 means at the end")
-    data: BetaItem = Field(..., ge=0, description="Data of the beta item")
+    order: int = Field(-1, ge=-1, description="Order of the element. -1 means at the end")
+    data: BetaItem = Field(..., description="Data of the beta item")
     
 
 class SectionDelete(BasicModel):
     order: int = Field(..., ge=0, description="Order of the element")
 
-class SchemeSetImage(BasicModel):
-    scheme_id: int = Field(..., description="id of scheme in current project")
-    image_url: str = Field(..., description="URL of the route scheme image")
-    height: int = Field(..., description="height of image")
-    width: int = Field(..., description="width of image")
-
-class SchemeUpdateCanvas(BasicModel):
-    scheme_id: int = Field(..., description="id of scheme in current project")
-    canvas_url: str = Field(None, description="URL of the canvas image for the route scheme")
-
 class AddHold(BasicModel):
-    scheme_id: int = Field(..., description="id of scheme in current project")
-    order: int = Field(-1, description="Order of the hold. -1 means at the end")
+    order: int = Field(-1, ge=-1, description="Order of the hold. -1 means at the end")
     hold: Hold
 
-class RemoveHold(BasicModel):
-    scheme_id: int = Field(..., description="id of scheme in current project")
-    order: int = Field(-1, description="Order of the hold. -1 means at the end")
+class UpdateHold(BasicModel):
+    hold: Hold
 
-class UpdateHold(AddHold):
-    pass
+class InsertOperation(BasicModel):
+    type: Literal["insert"] = "insert"
+    pos: int = Field(-1, ge=-1, description="Position to insert text. -1 means at the end")
+    text: str = Field(..., min_length=1, description="Text to insert")
 
-class InsertText(BasicModel):
-    pos: int
-    text: str
+class DeleteOperation(BasicModel):
+    type: Literal["delete"] = "delete"
+    pos: int = Field(..., ge=0, description="Position to start deleting")
+    length: int = Field(..., gt=0, description="Number of characters to delete")
 
-class DeleteText(BasicModel):
-    pos: int
-    num_of_chars: int
+TextOperation = Annotated[Union[InsertOperation, DeleteOperation], Field(discriminator="type")]
 
 class UpdateText(BasicModel):
-    desc_id: int = Field(..., description="id of desc in current project")
-    delete: Optional[InsertText]
-    insert: Optional[DeleteText]
+    ops: List[TextOperation] = Field(default_factory=list, description="Chronological list of text operations")
 
 class BetaOut(IndexedModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the document")
     items: List[BetaItem] = Field(..., description="items for this document")
     route_id: PyObjectId = Field(..., description="ID of the associated route")
+
+class SchemeUpdateResponse(BasicModel):
+    image_url: str = Field(..., description="URL of the route scheme image")
+    height: int = Field(..., description="height of image")
+    width: int = Field(..., description="width of image")
+
+class CanvasUpdateResponse(BasicModel):
+    canvas_url: Optional[str] = Field(None, description="URL of the canvas image for the route scheme")
+    height: Optional[int] = Field(None, description="height of canvas")
+    width: Optional[int] = Field(None, description="width of canvas")
+
+class MediaImageUpdateResponse(BasicModel):
+    url: str = Field(..., description="URL of the media image")
+    width: int = Field(..., description="width of the image")
+    height: int = Field(..., description="height of the image")
+    alt_text: str = Field("", description="Alt text")
+
+class MediaVideoUpdateRequest(BasicModel):
+    video_url: str = Field(..., description="URL of the video to link")

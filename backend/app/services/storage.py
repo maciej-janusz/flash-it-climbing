@@ -1,0 +1,125 @@
+import uuid
+import boto3
+from botocore.exceptions import ClientError
+from fastapi import HTTPException, UploadFile
+from app.core.config import get_settings
+import anyio
+
+class StorageService:
+    @staticmethod
+    def _get_client():
+        settings = get_settings()
+        return boto3.client(
+            "s3",
+            endpoint_url=settings.s3_endpoint_url,
+            aws_access_key_id=settings.s3_access_key,
+            aws_secret_access_key=settings.s3_secret_key,
+            region_name=settings.s3_region,
+        )
+
+    @staticmethod
+    async def initialize_bucket():
+        """Creates the bucket if it does not exist and configures it for public anonymous read access."""
+        settings = get_settings()
+        client = StorageService._get_client()
+        
+        def _init():
+            try:
+                client.head_bucket(Bucket=settings.s3_bucket_name)
+            except ClientError as e:
+                if e.response["Error"]["Code"] == "404":
+                    client.create_bucket(Bucket=settings.s3_bucket_name)
+                    bucket_policy = {
+                        "Version": "2012-10-17",
+                        "Statement": [
+                            {
+                                "Sid": "PublicRead",
+                                "Effect": "Allow",
+                                "Principal": "*",
+                                "Action": ["s3:GetObject"],
+                                "Resource": [f"arn:aws:s3:::{settings.s3_bucket_name}/*"]
+                            }
+                        ]
+                    }
+                    import json
+                    client.put_bucket_policy(
+                        Bucket=settings.s3_bucket_name,
+                        Policy=json.dumps(bucket_policy)
+                    )
+                    print(f"Bucket '{settings.s3_bucket_name}' created and configured successfully.")
+        
+        await anyio.to_thread.run_sync(_init)
+
+    @staticmethod
+    async def upload_file(file: UploadFile, folder: str = "media") -> str:
+        """Uploads a file to S3 and returns its public URL."""
+        settings = get_settings()
+        client = StorageService._get_client()
+        file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
+        unique_name = f"{folder}/{uuid.uuid4()}.{file_ext}" if file_ext else f"{folder}/{uuid.uuid4()}"
+        
+        file_content = await file.read()
+        
+        if file.content_type and file.content_type.startswith("image/") and file.content_type != "image/svg+xml":
+            from app.services.image import ImageProcessor
+            file_content, _, _ = ImageProcessor.process_and_resize(file_content)
+        
+        def _upload():
+            try:
+                client.put_object(
+                    Bucket=settings.s3_bucket_name,
+                    Key=unique_name,
+                    Body=file_content,
+                    ContentType=file.content_type
+                )
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"S3 Upload failed: {str(e)}")
+        
+        await anyio.to_thread.run_sync(_upload)
+        return f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}"
+
+    @staticmethod
+    async def upload_image(file: UploadFile, folder: str = "media") -> tuple[str, int, int]:
+        """Uploads an image, processes it, and returns the URL, width, and height."""
+        settings = get_settings()
+        client = StorageService._get_client()
+        file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
+        unique_name = f"{folder}/{uuid.uuid4()}.{file_ext}" if file_ext else f"{folder}/{uuid.uuid4()}"
+        
+        file_content = await file.read()
+        
+        from app.services.image import ImageProcessor
+        file_content, width, height = ImageProcessor.process_and_resize(file_content)
+        
+        def _upload():
+            try:
+                client.put_object(
+                    Bucket=settings.s3_bucket_name,
+                    Key=unique_name,
+                    Body=file_content,
+                    ContentType=file.content_type
+                )
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"S3 Upload failed: {str(e)}")
+        
+        await anyio.to_thread.run_sync(_upload)
+        return f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}", width, height
+
+    @staticmethod
+    async def delete_file(file_url: str):
+        """Deletes a file from S3 using its public URL."""
+        settings = get_settings()
+        client = StorageService._get_client()
+        prefix = f"{settings.s3_public_url}/{settings.s3_bucket_name}/"
+        if not file_url.startswith(prefix):
+            raise HTTPException(status_code=400, detail="Invalid file URL for this storage bucket")
+            
+        key = file_url[len(prefix):]
+        
+        def _delete():
+            try:
+                client.delete_object(Bucket=settings.s3_bucket_name, Key=key)
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"S3 Delete failed: {str(e)}")
+                
+        await anyio.to_thread.run_sync(_delete)

@@ -29,6 +29,16 @@ class Settings(BaseSettings):
     frontend_url: str = Field(default="http://localhost:3000", description="Frontend URL")
     api_base_url: str = Field(default="http://localhost:8000", description="API base URL")
 
+    # S3 Storage Configuration
+    s3_endpoint_url: str = Field(default="http://minio:9000")
+    s3_access_key: str = Field(default="flashit_admin")
+    s3_secret_key: str = Field(default="flashit_password")
+    s3_bucket_name: str = Field(default="flashit-media")
+    s3_region: str = Field(default="us-east-1")
+    s3_public_url: str = Field(default="http://localhost:9000")
+    s3_max_image_width: int = Field(default=1920, description="Max width of uploaded images in pixels")
+    s3_max_aspect_ratio: float = Field(default=5.0, description="Max aspect ratio of uploaded images")
+
     @property
     def mongo_uri(self) -> str:
         return (

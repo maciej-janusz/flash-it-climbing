@@ -1,0 +1,154 @@
+import pytest
+from app.models.routebase import RouteDocument, CragDocument, CountryDocument
+
+pytestmark = pytest.mark.asyncio
+
+async def test_api_countries_and_crags(client, test_user):
+    # 1. Add country and crag to DB
+    country = CountryDocument(name="Italy", flag="IT")
+    await country.insert()
+    
+    crag = CragDocument(
+        name="Arco",
+        area="Trentino",
+        country_id=country.id,
+        country_name="Italy",
+        author_id=test_user.id
+    )
+    await crag.insert()
+    
+    # Test GET countries
+    response = client.get("/v1/routebase/countries")
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["name"] == "Italy"
+    
+    # Test GET crags
+    response = client.get(f"/v1/routebase/crags/{country.id}")
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["name"] == "Arco"
+    
+    # Test GET crag by ID
+    response = client.get(f"/v1/routebase/crag/{crag.id}")
+    assert response.status_code == 200
+    assert response.json()["name"] == "Arco"
+
+async def test_api_route_endpoints(client, test_user):
+    country = CountryDocument(name="Italy", flag="IT")
+    await country.insert()
+    
+    crag = CragDocument(
+        name="Arco",
+        area="Trentino",
+        country_id=country.id,
+        country_name="Italy",
+        author_id=test_user.id
+    )
+    await crag.insert()
+    
+    route = RouteDocument(
+        name="Hotel Supramonte",
+        grade="8b",
+        crag_id=crag.id,
+        crag_name="Arco",
+        type="lead",
+        author_id=test_user.id
+    )
+    await route.insert()
+    
+    # Test GET routes
+    response = client.get(f"/v1/routebase/routes/{crag.id}")
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["name"] == "Hotel Supramonte"
+    
+    # Test GET route by ID
+    response = client.get(f"/v1/routebase/route/{route.id}")
+    assert response.status_code == 200
+    assert response.json()["name"] == "Hotel Supramonte"
+
+async def test_api_post_route_and_crag(client, test_user):
+    country = CountryDocument(name="Greece", flag="GR")
+    await country.insert()
+    
+    # 1. Post Crag
+    crag_payload = {
+        "name": "Kalymnos",
+        "area": "Aegean",
+        "country_id": str(country.id)
+    }
+    response = client.post("/v1/routebase/crag", json=crag_payload)
+    assert response.status_code == 200
+    crag_data = response.json()
+    assert crag_data["name"] == "Kalymnos"
+    crag_id = crag_data["_id"]
+    
+    # 2. Post Route
+    route_payload = {
+        "name": "Fun de Chich",
+        "grade": "8a",
+        "crag_id": crag_id,
+        "type": "lead"
+    }
+    response = client.post("/v1/routebase/route", json=route_payload)
+    assert response.status_code == 200
+    assert response.json()["name"] == "Fun de Chich"
+
+async def test_api_batch_post(client, test_user):
+    country = CountryDocument(name="Greece", flag="GR")
+    await country.insert()
+    
+    crags_payload = [
+        {"name": "Grande Grotta", "area": "Kalymnos", "country_id": str(country.id)},
+        {"name": "Spartacus", "area": "Kalymnos", "country_id": str(country.id)}
+    ]
+    response = client.post("/v1/routebase/crags", json=crags_payload)
+    assert response.status_code == 200
+    res_crags = response.json()
+    assert len(res_crags) == 2
+    
+    routes_payload = [
+        {"name": "Spartacus Route 1", "grade": "6c", "crag_id": res_crags[1]["_id"], "type": "lead"},
+        {"name": "Spartacus Route 2", "grade": "7a", "crag_id": res_crags[1]["_id"], "type": "lead"}
+    ]
+    response = client.post("/v1/routebase/routes", json=routes_payload)
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+
+async def test_api_searches(client, test_user):
+    country = CountryDocument(name="Italy", flag="IT")
+    await country.insert()
+    
+    crag = CragDocument(
+        name="Arco Falesia",
+        area="Trentino",
+        country_id=country.id,
+        country_name="Italy",
+        search_tokens=["ar", "arc", "arco", "fa", "fal", "fale", "fales", "falesi", "falesia"],
+        author_id=test_user.id
+    )
+    await crag.insert()
+    
+    route = RouteDocument(
+        name="Bella Vista",
+        grade="8c",
+        crag_id=crag.id,
+        crag_name="Arco Falesia",
+        type="lead",
+        search_tokens=["be", "bel", "bell", "bella", "vi", "vis", "vist", "vista"],
+        author_id=test_user.id
+    )
+    await route.insert()
+    
+    # Test search crag
+    response = client.get("/v1/routebase/search/crag?query=Arco")
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["name"] == "Arco Falesia"
+    
+    # Test search route
+    response = client.get("/v1/routebase/search/route?query=Bella")
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["name"] == "Bella Vista"

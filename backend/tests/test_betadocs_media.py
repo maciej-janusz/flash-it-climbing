@@ -1,0 +1,62 @@
+import pytest
+from fastapi import UploadFile
+from io import BytesIO
+from app.services.betadocs import BetaDocsCoreService, BetaDocsMediaService
+from app.models.betadocs import BetaDocument
+from app.schemas.betadocs import (
+    BetaCreate,
+    SectionInsert,
+    RouteMedia,
+    ImageMedia,
+    MediaVideoUpdateRequest,
+)
+
+pytestmark = pytest.mark.asyncio
+
+def create_test_image(width: int, height: int, format: str = "PNG") -> bytes:
+    from PIL import Image
+    img = Image.new("RGB", (width, height), color="red")
+    out = BytesIO()
+    img.save(out, format=format)
+    return out.getvalue()
+
+async def test_update_media_section(test_user, test_route):
+    from unittest.mock import patch
+    
+    payload = BetaCreate(name="Media Beta", route_id=test_route.id)
+    beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
+    beta_id_str = str(beta_data["id"])
+    
+    initial_media = RouteMedia(content=ImageMedia(url="http://dummy/image.jpg", width=100, height=100, alt_text="dummy"))
+    await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(order=-1, data=initial_media), test_user)
+    
+    real_image_bytes = create_test_image(800, 600, "PNG")
+    upload_file_real = UploadFile(
+        file=BytesIO(real_image_bytes),
+        filename="real.png",
+        headers={"content-type": "image/png"}
+    )
+    
+    res = await BetaDocsMediaService.update_media_image(beta_id_str, 0, upload_file_real, "A nice photo", test_user)
+    assert res.width == 800
+    assert res.alt_text == "A nice photo"
+    
+    db_beta = await BetaDocument.get(beta_data["id"])
+    assert db_beta.items[0].content.url == res.url
+    
+    with patch("app.services.streaming.StreamingService.extract_video_metadata") as mock_extract:
+        mock_extract.return_value = {
+            "video_url": "https://youtube.com/watch?v=123",
+            "thumbnail_url": "http://thumb.jpg",
+            "duration_seconds": 0
+        }
+        
+        with patch("app.services.betadocs.media.StorageService.delete_file") as mock_delete:
+            video_req = MediaVideoUpdateRequest(video_url="https://youtube.com/watch?v=123")
+            video_res = await BetaDocsMediaService.update_media_video(beta_id_str, 0, video_req, test_user)
+            
+            assert video_res.thumbnail_url == "http://thumb.jpg"
+            mock_delete.assert_called_once_with(res.url)
+            
+    db_beta = await BetaDocument.get(beta_data["id"])
+    assert db_beta.items[0].content.video_url == "https://youtube.com/watch?v=123"

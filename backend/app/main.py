@@ -13,8 +13,10 @@ from app.db.seeder import seed_countries
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument
 from app.api.v1.endpoints.routebase import router as routebase_router
 from app.api.v1.endpoints.betadocs import router as betadocs_router
+
 from app.auth.auth_router import router as auth_router
 from starlette.middleware.sessions import SessionMiddleware
+from app.services.storage import StorageService
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -24,6 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     await init_beanie_for_models(db, [RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument])
     await seed_countries()
+    await StorageService.initialize_bucket()
 
     try:
         yield
@@ -47,11 +50,11 @@ app.add_middleware(
 app.add_middleware(
     SessionMiddleware, 
     secret_key=settings.auth_secret, 
-    https_only=False,  #todo: wyjebac
+    https_only=settings.api_base_url.startswith("https://"),
     same_site="lax"
 )
 
 app.include_router(routebase_router)
 app.include_router(betadocs_router)
-app.include_router(auth_router, prefix="/auth")
 
+app.include_router(auth_router, prefix="/auth")

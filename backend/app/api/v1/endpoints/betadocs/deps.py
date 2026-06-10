@@ -1,0 +1,3 @@
+from app.auth.auth_config import fastapi_users
+
+current_active_user = fastapi_users.current_user(active=True)
