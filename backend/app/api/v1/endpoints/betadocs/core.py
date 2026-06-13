@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status, Response
 from app.services.betadocs import BetaDocsCoreService
-from app.schemas.betadocs import BetaOut, BetaCreate, SectionInsert, SectionDelete, BetaSetName, BetaItem
+from app.schemas.betadocs import BetaOut, BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, BetaItem
 from .deps import current_active_user
 
 router = APIRouter()
@@ -36,4 +36,10 @@ async def insert_section(beta_id: str, payload: SectionInsert, user = Depends(cu
 async def delete_section(beta_id: str, payload: SectionDelete, user = Depends(current_active_user)):
     """Removes section to the document"""
     await BetaDocsCoreService.delete_section(beta_id, payload, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.put("/section/{beta_id}/reorder", status_code=status.HTTP_204_NO_CONTENT)
+async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(current_active_user)):
+    """Changes the order of a section"""
+    await BetaDocsCoreService.reorder_section(beta_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

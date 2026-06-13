@@ -6,8 +6,6 @@ from app.schemas.betadocs import (
     SectionInsert,
     RouteDesc,
     UpdateText,
-    InsertOperation,
-    DeleteOperation,
 )
 
 pytestmark = pytest.mark.asyncio
@@ -23,12 +21,7 @@ async def test_update_text(test_user, test_route):
     await BetaDocsTextService.update_text(
         beta_id_str,
         0,
-        UpdateText(
-            ops=[
-                DeleteOperation(pos=5, length=5),
-                InsertOperation(pos=5, text=" Python")
-            ]
-        ),
+        UpdateText(description="Hello Python"),
         test_user
     )
     
@@ -38,44 +31,9 @@ async def test_update_text(test_user, test_route):
     await BetaDocsTextService.update_text(
         beta_id_str,
         0,
-        UpdateText(
-            ops=[
-                InsertOperation(pos=6, text="Awesome "),
-                InsertOperation(pos=20, text="!")
-            ]
-        ),
+        UpdateText(description="Hello Awesome Python!"),
         test_user
     )
     
     db_beta = await BetaDocument.get(beta_data["id"])
     assert db_beta.items[0].description == "Hello Awesome Python!"
-    
-    await BetaDocsTextService.update_text(
-        beta_id_str,
-        0,
-        UpdateText(
-            ops=[
-                DeleteOperation(pos=6, length=8),
-                DeleteOperation(pos=6, length=6)
-            ]
-        ),
-        test_user
-    )
-    
-    db_beta = await BetaDocument.get(beta_data["id"])
-    assert db_beta.items[0].description == "Hello !"
-
-    await BetaDocsTextService.update_text(
-        beta_id_str,
-        0,
-        UpdateText(
-            ops=[
-                InsertOperation(pos=-1, text=" Welcome"),
-                InsertOperation(pos=0, text="Well ")
-            ]
-        ),
-        test_user
-    )
-    
-    db_beta = await BetaDocument.get(beta_data["id"])
-    assert db_beta.items[0].description == "Well Hello ! Welcome"

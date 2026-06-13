@@ -1,0 +1,187 @@
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { useEditor, EditorContent } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Placeholder from '@tiptap/extension-placeholder';
+import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo } from 'lucide-react';
+
+interface TextCellProps {
+  initialContent?: string;
+  onChange?: (content: string) => void;
+  isFocused: boolean;
+  onStatusChange?: (status: {title: string, hint: string} | null) => void;
+}
+
+export function TextCell({ initialContent = "", onChange, isFocused, onStatusChange }: TextCellProps) {
+  const [content, setContent] = useState(initialContent);
+
+  useEffect(() => {
+    if (onStatusChange) {
+      if (isFocused) {
+        onStatusChange({ title: 'Edycja Tekstu', hint: 'Zaznacz tekst, aby otworzyć menu formatowania' });
+      } else {
+        onStatusChange(null);
+      }
+    }
+  }, [isFocused, onStatusChange]);
+
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [2, 3] },
+      }),
+      Placeholder.configure({
+        placeholder: 'Zacznij pisać tutaj...',
+        emptyEditorClass: 'is-editor-empty',
+      }),
+    ],
+    content: initialContent,
+    onUpdate: ({ editor }) => {
+      const html = editor.getHTML();
+      setContent(html);
+      onChange?.(html);
+    },
+    editorProps: {
+      attributes: {
+        class: 'prose prose-invert prose-sm max-w-none focus:outline-none min-h-[40px] text-flash-text/90 cursor-text',
+      },
+    },
+  });
+
+  if (!editor) return null;
+
+  return (
+    <div className="w-full flex flex-col relative group/editor">
+      {/* Formatting Toolbar - Only visible when cell is focused */}
+      {isFocused && (
+        <div className="flex flex-wrap items-center gap-1 p-1.5 bg-flash-bg border border-flash-border rounded-lg shadow-flash-card animate-fade-in mb-4 w-fit transition-all">
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleBold().run()} 
+            isActive={editor.isActive('bold')} 
+            icon={<Bold className="w-4 h-4" />} 
+            title="Pogrubienie"
+          />
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleItalic().run()} 
+            isActive={editor.isActive('italic')} 
+            icon={<Italic className="w-4 h-4" />} 
+            title="Kursywa"
+          />
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleStrike().run()} 
+            isActive={editor.isActive('strike')} 
+            icon={<Strikethrough className="w-4 h-4" />} 
+            title="Przekreślenie"
+          />
+          <div className="w-px h-5 bg-flash-border mx-1"></div>
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} 
+            isActive={editor.isActive('heading', { level: 2 })} 
+            label="H1" 
+            title="Nagłówek 1"
+          />
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} 
+            isActive={editor.isActive('heading', { level: 3 })} 
+            label="H2" 
+            title="Nagłówek 2"
+          />
+          <div className="w-px h-5 bg-flash-border mx-1"></div>
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleBulletList().run()} 
+            isActive={editor.isActive('bulletList')} 
+            icon={<List className="w-4 h-4" />} 
+            title="Lista punktowana"
+          />
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleOrderedList().run()} 
+            isActive={editor.isActive('orderedList')} 
+            icon={<ListOrdered className="w-4 h-4" />} 
+            title="Lista numerowana"
+          />
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().toggleBlockquote().run()} 
+            isActive={editor.isActive('blockquote')} 
+            icon={<Quote className="w-4 h-4" />} 
+            title="Cytat"
+          />
+          <div className="w-px h-5 bg-flash-border mx-1"></div>
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().undo().run()} 
+            disabled={!editor.can().undo()}
+            icon={<Undo className="w-4 h-4" />} 
+            title="Cofnij"
+          />
+          <ToolbarButton 
+            onClick={() => editor.chain().focus().redo().run()} 
+            disabled={!editor.can().redo()}
+            icon={<Redo className="w-4 h-4" />} 
+            title="Ponów"
+          />
+        </div>
+      )}
+
+      {/* Editor Content */}
+      <div className="w-full" onClick={() => editor.commands.focus()}>
+        <EditorContent editor={editor} className="w-full" />
+      </div>
+
+      {/* TipTap Styles */}
+      <style jsx global>{`
+        .is-editor-empty:first-child::before {
+          color: var(--flash-text-disabled, #525252);
+          content: attr(data-placeholder);
+          float: left;
+          height: 0;
+          pointer-events: none;
+        }
+        
+        .ProseMirror {
+          outline: none;
+          min-height: 24px;
+        }
+        .ProseMirror p { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+        .ProseMirror h2 { font-size: 1.5rem; font-weight: 600; margin-top: 1rem; margin-bottom: 0.5rem; color: white; }
+        .ProseMirror h3 { font-size: 1.25rem; font-weight: 500; margin-top: 1rem; margin-bottom: 0.5rem; color: white; }
+        .ProseMirror ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.5rem; }
+        .ProseMirror ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.5rem; }
+        .ProseMirror blockquote { border-left: 3px solid var(--flash-primary, #F25C05); padding-left: 1rem; font-style: italic; color: #A3A3A3; }
+      `}</style>
+    </div>
+  );
+}
+
+function ToolbarButton({ 
+  onClick, 
+  isActive = false, 
+  disabled = false,
+  icon, 
+  label,
+  title
+}: { 
+  onClick: () => void, 
+  isActive?: boolean, 
+  disabled?: boolean,
+  icon?: React.ReactNode, 
+  label?: string,
+  title?: string
+}) {
+  return (
+    <button
+      onClick={(e) => { e.preventDefault(); onClick(); }}
+      disabled={disabled}
+      title={title}
+      className={`p-1.5 rounded-md text-sm font-medium transition-colors flex items-center justify-center min-w-[28px] h-[28px] ${
+        disabled 
+          ? 'opacity-40 cursor-not-allowed text-flash-text-muted' 
+          : isActive 
+            ? 'bg-flash-primary/20 text-flash-primary' 
+            : 'text-flash-text-muted hover:text-white hover:bg-flash-border/60'
+      }`}
+    >
+      {icon}
+      {label && <span>{label}</span>}
+    </button>
+  );
+}

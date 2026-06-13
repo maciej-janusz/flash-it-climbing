@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useToast } from '@/hooks/useToast';
+import { authService } from '@/lib/auth';
 
 function CallbackContent() {
   const router = useRouter();
@@ -22,23 +23,21 @@ function CallbackContent() {
       const backendUrl = `${apiBaseUrl}/auth/google/callback`;
       const redirectUri = `${window.location.origin}/auth/oauth-callback`;
 
-      import('@/lib/auth').then(({ authService }) => {
-        authService.handleGoogleCallback(code, state, redirectUri)
-          .then(async (token) => {
-            localStorage.setItem("token", token);
-            toast.success('Witaj z powrotem! Zalogowano pomyślnie.');
-            await refreshUser();
-            
-            const returnTo = localStorage.getItem("auth_return_to") ?? "/";
-            localStorage.removeItem("auth_return_to");
-            router.push(returnTo);
-          })
-          .catch((err) => {
-            console.error('OAuth Error:', err);
-            toast.error('Wystąpił błąd podczas autoryzacji.');
-            router.push('/');
-          });
-      });
+      authService.handleGoogleCallback(code, state, redirectUri)
+        .then(async (token: string) => {
+          localStorage.setItem("token", token);
+          toast.success('Witaj z powrotem! Zalogowano pomyślnie.');
+          await refreshUser();
+          
+          const returnTo = localStorage.getItem("auth_return_to") ?? "/";
+          localStorage.removeItem("auth_return_to");
+          router.push(returnTo);
+        })
+        .catch((err: any) => {
+          console.error('OAuth Error:', err);
+          toast.error('Wystąpił błąd podczas autoryzacji.');
+          router.push('/');
+        });
     }
   }, [searchParams, router, refreshUser, toast]);
 

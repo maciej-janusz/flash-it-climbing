@@ -3,7 +3,7 @@ from pymongo.errors import DuplicateKeyError
 from app.models.betadocs import BetaDocument
 from app.models.routebase import RouteDocument
 from app.models.users import UserDocument
-from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, BetaSetName, RouteScheme, RouteMedia, ImageMedia, VideoMedia, BetaItem
+from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, RouteScheme, RouteMedia, ImageMedia, VideoMedia, BetaItem
 from app.services.storage import StorageService
 from app.services.utils import validate_id
 from .base import BetaDocsBaseService
@@ -124,4 +124,17 @@ class BetaDocsCoreService(BetaDocsBaseService):
                     await StorageService.delete_file(deleted_item.content.url)
                 except Exception:
                     pass
+        return None
+
+    @staticmethod
+    async def reorder_section(beta_id: str, payload: SectionReorder, user: UserDocument) -> None:
+        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user.id)
+
+        if len(beta.items) <= payload.old_order or len(beta.items) <= payload.new_order:
+            raise HTTPException(status_code=400, detail="Invalid order")
+        
+        item = beta.items.pop(payload.old_order)
+        beta.items.insert(payload.new_order, item)
+
+        await beta.save()
         return None

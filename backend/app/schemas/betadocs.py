@@ -71,6 +71,10 @@ class SectionInsert(BasicModel):
 class SectionDelete(BasicModel):
     order: int = Field(..., ge=0, description="Order of the element")
 
+class SectionReorder(BasicModel):
+    old_order: int = Field(..., ge=0, description="Current order of the element")
+    new_order: int = Field(..., ge=0, description="New order of the element")
+
 class AddHold(BasicModel):
     order: int = Field(-1, ge=-1, description="Order of the hold. -1 means at the end")
     hold: Hold
@@ -78,20 +82,8 @@ class AddHold(BasicModel):
 class UpdateHold(BasicModel):
     hold: Hold
 
-class InsertOperation(BasicModel):
-    type: Literal["insert"] = "insert"
-    pos: int = Field(-1, ge=-1, description="Position to insert text. -1 means at the end")
-    text: str = Field(..., min_length=1, description="Text to insert")
-
-class DeleteOperation(BasicModel):
-    type: Literal["delete"] = "delete"
-    pos: int = Field(..., ge=0, description="Position to start deleting")
-    length: int = Field(..., gt=0, description="Number of characters to delete")
-
-TextOperation = Annotated[Union[InsertOperation, DeleteOperation], Field(discriminator="type")]
-
 class UpdateText(BasicModel):
-    ops: List[TextOperation] = Field(default_factory=list, description="Chronological list of text operations")
+    description: str = Field(..., min_length=0, max_length=512, description="New text for the section")
 
 class BetaOut(IndexedModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the document")
