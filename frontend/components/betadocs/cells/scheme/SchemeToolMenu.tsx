@@ -1,0 +1,54 @@
+import React from 'react';
+import { CircleDot, MousePointer2, Trash2, Edit3, Square, Eraser, XCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export type Mode = 'add-hold' | 'draw-line' | 'draw-rect' | 'edit-hold' | 'delete-hold' | 'erase-draw';
+
+interface SchemeToolMenuProps {
+  mode: Mode;
+  setMode: (mode: Mode) => void;
+  onClearAll: () => void;
+}
+
+export function SchemeToolMenu({ mode, setMode, onClearAll }: SchemeToolMenuProps) {
+  return (
+    <div className="fixed z-[9999] top-24 inset-x-0 mx-auto w-max max-w-[calc(100vw-2rem)] md:w-max md:inset-x-auto md:mx-0 md:left-6 md:top-24 md:translate-x-0 flex flex-row md:flex-col gap-2 bg-flash-bg-secondary/70 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-2xl p-2 shadow-2xl animate-fade-in overflow-x-auto md:overflow-visible items-center justify-start [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ToolbarBtn active={mode === 'add-hold'} onClick={() => setMode('add-hold')} icon={<CircleDot />} title="Dodaj chwyty" />
+      <ToolbarBtn active={mode === 'edit-hold'} onClick={() => setMode('edit-hold')} icon={<MousePointer2 />} title="Edytuj (Przesuń/Właściwości)" />
+      <ToolbarBtn active={mode === 'delete-hold'} onClick={() => setMode('delete-hold')} icon={<Trash2 />} title="Usuń chwyt" />
+      
+      <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
+      <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>
+
+      <ToolbarBtn active={mode === 'draw-line'} onClick={() => setMode('draw-line')} icon={<Edit3 />} title="Rysuj linię" />
+      <ToolbarBtn active={mode === 'draw-rect'} onClick={() => setMode('draw-rect')} icon={<Square />} title="Rysuj strefę" />
+      <ToolbarBtn active={mode === 'erase-draw'} onClick={() => setMode('erase-draw')} icon={<Eraser />} title="Gumka do rysunków" />
+      
+      <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
+      <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>
+
+      <button 
+        onClick={onClearAll} 
+        title="Wyczyść całkowicie wszystko"
+        className="p-3 rounded-lg transition-colors flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10"
+      >
+        <XCircle className="w-5 h-5" />
+      </button>
+    </div>
+  );
+}
+
+function ToolbarBtn({ icon, title, active, onClick }: { icon: React.ReactNode, title: string, active: boolean, onClick: () => void }) {
+  return (
+    <button
+      onClick={(e) => { e.preventDefault(); onClick(); }}
+      title={title}
+      className={cn(
+        "p-3 rounded-lg transition-colors flex items-center justify-center shrink-0",
+        active ? "bg-flash-primary/20 text-flash-primary border border-flash-primary/50 shadow-[0_0_10px_rgba(242,92,5,0.2)]" : "bg-transparent border border-transparent text-flash-text-muted hover:text-white hover:bg-flash-border/50"
+      )}
+    >
+      {React.cloneElement(icon as React.ReactElement<{className?: string}>, { className: "w-6 h-6" })}
+    </button>
+  );
+}

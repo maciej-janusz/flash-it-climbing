@@ -12,19 +12,30 @@ class MediaType(str, Enum):
     IMAGE = "image"
     VIDEO = "video"
 
+# class HoldType(Enum):
+#     CRIMP = "crimp"
+#     JUG = "jug"
+#     SLOPER = "sloper"
+#     PINCH = "pinch"
+#     POCKET = "pocket"
+
+# class Hold(BasicModel):
+#     type: HoldType = Field(..., description="Type of hold")
+#     x: float = Field(..., ge=0, le=1, description="X coordinate of the hold (0-1)")
+#     y: float = Field(..., ge=0, le=1, description="Y coordinate of the hold (0-1)")
+#     size: float = Field(..., ge=0, le=1, description="Size of the hold (0-1)")
+#     angle: float = Field(..., ge=0, le=360, description="Angle of the hold in degrees")
+
 class HoldType(Enum):
-    CRIMP = "crimp"
-    JUG = "jug"
-    SLOPER = "sloper"
-    PINCH = "pinch"
-    POCKET = "pocket"
+    LEFT = "left"
+    RIGHT = "right"
+    FOOT = "foot"
 
 class Hold(BasicModel):
     type: HoldType = Field(..., description="Type of hold")
     x: float = Field(..., ge=0, le=1, description="X coordinate of the hold (0-1)")
     y: float = Field(..., ge=0, le=1, description="Y coordinate of the hold (0-1)")
     size: float = Field(..., ge=0, le=1, description="Size of the hold (0-1)")
-    angle: float = Field(..., ge=0, le=360, description="Angle of the hold in degrees")
 
 class ImageMedia(BasicModel):
     media_type: Literal[MediaType.IMAGE] = MediaType.IMAGE

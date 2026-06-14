@@ -117,9 +117,15 @@ export function BetaEditor() {
     return () => window.removeEventListener('click', handleClickOutside);
   }, []);
 
+  const focusedSection = sections.find(s => s.id === focusedId);
+  const isSchemeFocusedWithImage = focusedSection?.type === 'scheme' && !!(focusedSection.data as RouteScheme).image_url;
+
   return (
-    <div className="max-w-4xl mx-auto p-12 bg-flash-bg min-h-screen text-flash-text font-sans">
-      <div className="doc-title mb-12 border-b border-flash-border pb-6">
+    <div className={cn(
+      "max-w-4xl mx-auto md:p-12 bg-flash-bg min-h-screen text-flash-text font-sans transition-all duration-300",
+      isSchemeFocusedWithImage ? "pt-20 pb-28" : "pt-4 pb-12"
+    )}>
+      <div className="doc-title mb-8 md:mb-12 border-b border-flash-border pb-6 px-4 md:px-0">
         <div className="flex items-center group">
           {isEditingName ? (
             <div className="flex items-center gap-3 w-full">
@@ -150,7 +156,7 @@ export function BetaEditor() {
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         {sections.map((section, index) => {
           const isDragging = draggedIndex === index;
           const isOver = dragOverIndex === index;
@@ -163,8 +169,8 @@ export function BetaEditor() {
               onDragOver={(e) => handleDragOver(e, index)}
               onDrop={(e) => handleDrop(e, index)}
               className={cn(
-                "beta-cell relative rounded-2xl border transition-all duration-300 flex flex-col overflow-hidden",
-                isFocused ? "border-flash-primary bg-flash-bg-secondary shadow-flash-glow" : "border-flash-border/50 bg-flash-bg-secondary/30 hover:border-flash-border",
+                "beta-cell relative md:rounded-2xl border-y md:border-x md:border-y transition-all duration-300 flex flex-col overflow-hidden",
+                isFocused ? "border-flash-primary bg-flash-bg-secondary shadow-flash-glow z-10" : "border-flash-border/50 bg-flash-bg-secondary/30 hover:border-flash-border",
                 isDragging && "opacity-40 scale-[0.98] shadow-2xl",
                 isOver && "border-flash-primary -translate-y-1 shadow-[0_-4px_0_0_rgba(242,92,5,0.5)]"
               )}
@@ -213,7 +219,7 @@ export function BetaEditor() {
               {/* Cell Content */}
               <div className="w-full flex-1 flex flex-col bg-flash-bg-secondary/20">
                 {section.type === 'text' && (
-                  <div className="p-4 sm:p-8 w-full flex flex-col min-h-[140px] cursor-text">
+                  <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px] cursor-text">
                     <TextCell 
                       initialContent={(section.data as RouteDesc).description} 
                       onChange={(description) => updateSectionData(section.id, { ...section.data, description } as RouteDesc)}

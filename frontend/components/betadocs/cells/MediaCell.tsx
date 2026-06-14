@@ -38,6 +38,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
   );
   const [isPastingVideo, setIsPastingVideo] = useState(false);
   const [videoInput, setVideoInput] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     if (onStatusChange) {
@@ -69,10 +70,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
     }
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
       alert("Proszę wybrać plik graficzny (zdjęcie).");
       return;
@@ -88,6 +86,28 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processImageFile(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processImageFile(file);
   };
 
   const handleAddVideo = () => {
@@ -110,16 +130,25 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
   return (
     <div className="w-full flex flex-col relative group/media">
       {!mediaUrl ? (
-        <div className="flex flex-col items-center justify-center p-8 rounded-xl w-full min-h-[250px] border-2 border-dashed border-flash-border bg-flash-bg-secondary/30">
+        <div 
+          className={cn(
+            "flex flex-col items-center justify-center p-6 md:p-8 rounded-none md:rounded-xl w-full min-h-[250px] border-b-2 md:border-2 border-dashed transition-all relative overflow-hidden",
+            isDragging ? "border-flash-primary bg-flash-primary/5" : "border-flash-border bg-flash-bg-secondary/30"
+          )}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          {isDragging && <div className="absolute inset-0 z-10" />}
           {!isPastingVideo ? (
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 w-full max-w-md">
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 w-full max-w-md relative z-20">
               <label className="flex-1 flex flex-col items-center justify-center gap-3 p-6 rounded-xl border border-flash-border/50 bg-flash-bg-secondary hover:bg-flash-bg-secondary/80 hover:border-flash-primary transition-all cursor-pointer">
                 <div className="p-3 bg-flash-primary/10 rounded-full text-flash-primary">
                   <Upload className="w-6 h-6" />
                 </div>
                 <div className="text-center">
                   <p className="font-semibold text-sm">Wgraj zdjęcie</p>
-                  <p className="text-xs text-flash-text-muted mt-1">Z dysku urządzenia</p>
+                  <p className="text-xs text-flash-text-muted mt-1">Z dysku lub przeciągnij i upuść</p>
                 </div>
                 <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
               </label>
@@ -174,7 +203,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-3 w-full p-2">
+        <div className="flex flex-col gap-3 w-full md:p-2">
           <div className="flex justify-end gap-2 mb-1 mr-2">
             <button 
               onClick={(e) => { 
@@ -195,17 +224,17 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
             </button>
           </div>
 
-          <div className="relative w-full rounded-xl overflow-hidden bg-black/10 flex items-center justify-center min-h-[200px]">
+          <div className="relative w-full rounded-none md:rounded-xl overflow-hidden bg-black/10 flex items-center justify-center min-h-[200px]">
             {mediaType === 'image' ? (
               <img 
                 src={mediaUrl} 
                 alt="Media content" 
-                className="w-full h-auto max-h-[70vh] object-contain rounded-xl block"
+                className="w-full h-auto max-h-[70vh] object-contain rounded-none md:rounded-xl block"
               />
             ) : (
               <iframe 
                 src={getEmbedUrl(mediaUrl)} 
-                className={cn("w-full aspect-video rounded-xl border-0", !isFocused && "pointer-events-none")}
+                className={cn("w-full aspect-video rounded-none md:rounded-xl border-0", !isFocused && "pointer-events-none")}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                 allowFullScreen
               />
