@@ -93,13 +93,18 @@ class AddHold(BasicModel):
 class UpdateHold(BasicModel):
     hold: Hold
 
+class UpdateAllHolds(BasicModel):
+    holds: List[Hold]
+
 class UpdateText(BasicModel):
     description: str = Field(..., min_length=0, max_length=512, description="New text for the section")
 
 class BetaOut(IndexedModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the document")
     items: List[BetaItem] = Field(..., description="items for this document")
+    thumbnail_url: Optional[str] = Field(None, description="Thumbnail URL of the document")
     route_id: PyObjectId = Field(..., description="ID of the associated route")
+    author_id: PyObjectId = Field(..., description="ID of the author")
 
 class SchemeUpdateResponse(BasicModel):
     image_url: str = Field(..., description="URL of the route scheme image")

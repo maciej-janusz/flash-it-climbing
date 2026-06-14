@@ -57,3 +57,5 @@ export interface BetaDocument {
   items: BetaItem[];
   route_id: string;
 }
+
+export type SectionType = 'text' | 'media' | 'scheme';

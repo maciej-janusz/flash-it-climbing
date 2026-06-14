@@ -26,6 +26,7 @@ export interface Rect {
 
 interface SchemeCanvasProps {
   bgImage: string;
+  savedCanvasUrl: string | null;
   holds: BackendHold[];
   setHolds: React.Dispatch<React.SetStateAction<BackendHold[]>>;
   strokes: Stroke[];
@@ -51,20 +52,17 @@ interface SchemeCanvasProps {
   emitChange: (holds: BackendHold[]) => void;
   isFocused: boolean;
   containerRef: React.RefObject<HTMLDivElement | null>;
+  exportCanvasRef?: React.MutableRefObject<(() => Promise<Blob | null>) | null>;
 }
+
+import { HOLD_COLORS, renderHoldsOnCanvas } from '@/lib/canvas';
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
-const COLORS: Record<HoldType, string> = {
-  left: '#F25C05', // Ciemny pomarańcz
-  right: '#FB923C', // Jasny pomarańcz
-  foot: '#EAB308', // Żółty stopień
-};
-
 export function SchemeCanvas({
-  bgImage, holds, setHolds, strokes, setStrokes, rects, setRects, eraserStrokes, setEraserStrokes,
+  bgImage, savedCanvasUrl, holds, setHolds, strokes, setStrokes, rects, setRects, eraserStrokes, setEraserStrokes,
   mode, currentHoldType, setCurrentHoldType, autoSwap, radius, setRadius, drawColor, drawSize, setDrawSize,
-  eraserSize, setEraserSize, selectedHoldId, setSelectedHoldId, onCanvasInit, emitChange, isFocused, containerRef
+  eraserSize, setEraserSize, selectedHoldId, setSelectedHoldId, onCanvasInit, emitChange, isFocused, containerRef, exportCanvasRef
 }: SchemeCanvasProps) {
 
   // Canvas Refs
@@ -81,6 +79,20 @@ export function SchemeCanvas({
   const [dragOffset, setDragOffset] = useState<{x: number, y: number} | null>(null);
   const [dragStartPos, setDragStartPos] = useState<{x: number, y: number} | null>(null);
   const [hoverPos, setHoverPos] = useState<Point | null>(null);
+  
+  // Saved Canvas Image
+  const [savedCanvasImg, setSavedCanvasImg] = useState<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (!savedCanvasUrl) {
+      setSavedCanvasImg(null);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => setSavedCanvasImg(img);
+    img.src = savedCanvasUrl;
+  }, [savedCanvasUrl]);
 
   const hexToRgba = (hex: string, alpha: number) => {
     const r = parseInt(hex.slice(1, 3), 16);
@@ -88,6 +100,39 @@ export function SchemeCanvas({
     const b = parseInt(hex.slice(5, 7), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   };
+
+  const [canvasSize, setCanvasSize] = useState({ w: 0, h: 0 });
+
+  const handleImageLoad = useCallback((img: HTMLImageElement) => {
+    const nw = img.naturalWidth;
+    const nh = img.naturalHeight;
+    
+    if (nw > 0 && nh > 0 && drawCanvasRef.current && holdsCanvasRef.current) {
+      if (drawCanvasRef.current.width !== nw || drawCanvasRef.current.height !== nh) {
+        drawCanvasRef.current.width = nw;
+        drawCanvasRef.current.height = nh;
+        holdsCanvasRef.current.width = nw;
+        holdsCanvasRef.current.height = nh;
+        onCanvasInit(nw, nh);
+        setCanvasSize({ w: nw, h: nh });
+      }
+    }
+  }, [onCanvasInit]);
+
+  useEffect(() => {
+    if (bgRef.current && bgRef.current.complete) {
+      handleImageLoad(bgRef.current);
+    }
+  }, [bgImage, handleImageLoad]);
+
+  useEffect(() => {
+    if (exportCanvasRef) {
+      exportCanvasRef.current = () => new Promise<Blob | null>((resolve) => {
+        if (!drawCanvasRef.current) return resolve(null);
+        drawCanvasRef.current.toBlob(blob => resolve(blob), 'image/png');
+      });
+    }
+  }, [exportCanvasRef]);
 
   // --- RENDERING LOGIC ---
   const renderDrawings = useCallback(() => {
@@ -97,6 +142,11 @@ export function SchemeCanvas({
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (savedCanvasImg) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(savedCanvasImg, 0, 0, canvas.width, canvas.height);
+    }
 
     const allDrawings = [
       ...strokes.map(s => ({ ...s, _type: 'stroke' })),
@@ -184,7 +234,7 @@ export function SchemeCanvas({
 
     ctx.globalCompositeOperation = 'source-over';
 
-  }, [strokes, currentStroke, rects, currentRect, drawColor, drawSize, mode, eraserStrokes, eraserSize]);
+  }, [strokes, currentStroke, rects, currentRect, drawColor, drawSize, mode, eraserStrokes, eraserSize, savedCanvasImg, holds, canvasSize]);
 
   const renderHolds = useCallback(() => {
     if (!holdsCanvasRef.current) return;
@@ -192,66 +242,8 @@ export function SchemeCanvas({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    let handCounter = 0;
-    let footCounter = 0;
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-    holds.forEach(h => {
-      const isSelected = h.id === selectedHoldId;
-      const pxX = h.x * canvas.width;
-      const pxY = h.y * canvas.height;
-      const pxRadius = h.size * canvas.width;
-      
-      const scaleRatio = pxRadius / 20;
-
-      ctx.beginPath();
-      ctx.arc(pxX, pxY, pxRadius, 0, Math.PI * 2);
-      
-      ctx.lineWidth = Math.max(2, (isSelected ? 14 : 10) * scaleRatio);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(pxX, pxY, pxRadius, 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(1.5, (isSelected ? 10 : 6) * scaleRatio);
-      
-      if (isSelected) {
-        ctx.shadowColor = COLORS[h.type];
-        ctx.shadowBlur = 15 * scaleRatio;
-      } else {
-        ctx.shadowColor = 'rgba(255, 255, 255, 0.6)';
-        ctx.shadowBlur = 6 * scaleRatio;
-      }
-
-      ctx.strokeStyle = COLORS[h.type] || '#FFFFFF';
-      ctx.stroke();
-
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-
-      let label = '';
-      if (h.type === 'foot') {
-        label = alphabet[footCounter % 26];
-        footCounter++;
-      } else {
-        label = (handCounter + 1).toString();
-        handCounter++;
-      }
-
-      ctx.font = `bold ${Math.max(10, pxRadius * 0.9)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      
-      ctx.lineWidth = Math.max(1, pxRadius * 0.15);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.strokeText(label, pxX, pxY);
-
-      ctx.fillStyle = COLORS[h.type];
-      ctx.fillText(label, pxX, pxY);
-    });
-  }, [holds, mode, selectedHoldId]);
+    renderHoldsOnCanvas(ctx, holds, canvas.width, canvas.height, selectedHoldId);
+  }, [holds, selectedHoldId, canvasSize]);
 
   useEffect(() => {
     renderDrawings();
@@ -472,8 +464,8 @@ export function SchemeCanvas({
             width: `${diameterPercent}%`,
             aspectRatio: '1/1',
             transform: 'translate(-50%, -50%)',
-            backgroundColor: hexToRgba(COLORS[currentHoldType], 0.6),
-            borderColor: COLORS[currentHoldType]
+            backgroundColor: hexToRgba(HOLD_COLORS[currentHoldType], 0.6),
+            borderColor: HOLD_COLORS[currentHoldType]
           }}
         />
       );
@@ -532,23 +524,7 @@ export function SchemeCanvas({
         src={bgImage} 
         alt="Scheme Background" 
         className="w-full h-auto block select-none pointer-events-none rounded-xl"
-        onLoad={(e) => {
-          const img = e.target as HTMLImageElement;
-          const nw = img.naturalWidth;
-          const nh = img.naturalHeight;
-          
-          if (drawCanvasRef.current && holdsCanvasRef.current) {
-            drawCanvasRef.current.width = nw;
-            drawCanvasRef.current.height = nh;
-            holdsCanvasRef.current.width = nw;
-            holdsCanvasRef.current.height = nh;
-            onCanvasInit(nw, nh);
-            
-            // Re-render
-            renderDrawings();
-            renderHolds();
-          }
-        }}
+        onLoad={(e) => handleImageLoad(e.target as HTMLImageElement)}
       />
       
       <canvas 

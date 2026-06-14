@@ -47,3 +47,19 @@ class ImageProcessor:
                 status_code=400,
                 detail=f"Invalid or corrupted image file: {str(e)}"
             )
+
+    @staticmethod
+    def create_thumbnail(file_content: bytes, max_size: int = 400) -> bytes:
+        from PIL import Image
+        try:
+            img = Image.open(BytesIO(file_content))
+            img_format = img.format or "JPEG"
+            img.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
+            out_buffer = BytesIO()
+            img.save(out_buffer, format=img_format)
+            return out_buffer.getvalue()
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Failed to create thumbnail: {str(e)}"
+            )

@@ -23,3 +23,32 @@ class BetaDocsBaseService:
         if expected_type and not isinstance(item, expected_type):
             raise HTTPException(status_code=400, detail=f"Item at specified index is not a {expected_type.__name__}")
         return item
+
+    @staticmethod
+    def sync_thumbnail(beta: BetaDocument) -> None:
+        """Iterates over beta items and sets the thumbnail to the first available image or video thumbnail."""
+        from app.schemas.betadocs import RouteScheme, RouteMedia, ImageMedia, VideoMedia
+        for item in beta.items:
+            if isinstance(item, RouteScheme) and item.image_url:
+                beta.thumbnail_url = item.image_url
+                return
+            elif isinstance(item, RouteMedia):
+                if isinstance(item.content, ImageMedia) and getattr(item.content, "url", None):
+                    # We might not have a separate thumbnail for image media currently, or it might just be the url. 
+                    # Actually wait, when we upload an image media, we do get a thumb_url but we might not store it in ImageMedia? 
+                    # Let's check how ImageMedia is defined. It has url.
+                    beta.thumbnail_url = item.content.url
+                    return
+                elif isinstance(item.content, VideoMedia) and item.content.thumbnail_url:
+                    beta.thumbnail_url = item.content.thumbnail_url
+                    return
+                elif isinstance(item.content, dict):
+                    if item.content.get("media_type") == "image" and item.content.get("url"):
+                        beta.thumbnail_url = item.content.get("url")
+                        return
+                    elif item.content.get("media_type") == "video" and item.content.get("thumbnail_url"):
+                        beta.thumbnail_url = item.content.get("thumbnail_url")
+                        return
+        
+        # If no image/video is found
+        beta.thumbnail_url = ""

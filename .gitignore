@@ -32,7 +32,7 @@ Thumbs.db
 # Docker
 *.pid
 
-development.md
+AGENTS.md
 .pytest_cache/
 .coverage
 htmlcov/

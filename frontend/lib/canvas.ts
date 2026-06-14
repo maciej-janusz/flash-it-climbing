@@ -1,0 +1,74 @@
+import { Hold as BackendHold, HoldType } from '@/types/betadocs';
+
+export const HOLD_COLORS: Record<HoldType, string> = {
+  left: '#F25C05', // Ciemny pomarańcz
+  right: '#FB923C', // Jasny pomarańcz
+  foot: '#EAB308', // Żółty stopień
+};
+
+export function renderHoldsOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  holds: BackendHold[],
+  canvasWidth: number,
+  canvasHeight: number,
+  selectedHoldId: string | null = null
+) {
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+  
+  let handCounter = 0;
+  let footCounter = 0;
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  holds.forEach(h => {
+    const isSelected = h.id === selectedHoldId;
+    const pxX = h.x * canvasWidth;
+    const pxY = h.y * canvasHeight;
+    const pxRadius = h.size * canvasWidth;
+    
+    const scaleRatio = pxRadius / 20;
+
+    ctx.beginPath();
+    ctx.arc(pxX, pxY, pxRadius, 0, Math.PI * 2);
+    
+    ctx.lineWidth = Math.max(2, (isSelected ? 14 : 10) * scaleRatio);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(pxX, pxY, pxRadius, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1.5, (isSelected ? 10 : 6) * scaleRatio);
+    
+    if (isSelected) {
+      ctx.shadowColor = HOLD_COLORS[h.type];
+      ctx.shadowBlur = 15 * scaleRatio;
+    } else {
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.6)';
+      ctx.shadowBlur = 6 * scaleRatio;
+    }
+
+    ctx.strokeStyle = HOLD_COLORS[h.type] || '#FFFFFF';
+    ctx.stroke();
+
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+
+    let label = '';
+    if (h.type === 'foot') {
+      label = alphabet[footCounter % 26];
+      footCounter++;
+    } else {
+      label = (handCounter + 1).toString();
+      handCounter++;
+    }
+
+    ctx.font = `bold ${Math.max(10, pxRadius * 0.9)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    
+    ctx.lineWidth = Math.max(1, pxRadius * 0.15);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.strokeText(label, pxX, pxY);
+    ctx.fillStyle = HOLD_COLORS[h.type];
+    ctx.fillText(label, pxX, pxY);
+  });
+}

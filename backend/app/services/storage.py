@@ -123,3 +123,44 @@ class StorageService:
                 raise HTTPException(status_code=500, detail=f"S3 Delete failed: {str(e)}")
                 
         await anyio.to_thread.run_sync(_delete)
+
+    @staticmethod
+    async def upload_image_and_thumbnail(file: UploadFile, folder: str = "media") -> tuple[str, str, int, int]:
+        """Uploads an image, processes it, generates a thumbnail, and returns URLs and dimensions."""
+        settings = get_settings()
+        client = StorageService._get_client()
+        file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
+        
+        base_uuid = uuid.uuid4()
+        unique_name = f"{folder}/{base_uuid}.{file_ext}" if file_ext else f"{folder}/{base_uuid}"
+        thumb_name = f"{folder}/{base_uuid}_thumb.{file_ext}" if file_ext else f"{folder}/{base_uuid}_thumb"
+        
+        file_content = await file.read()
+        
+        from app.services.image import ImageProcessor
+        main_content, width, height = ImageProcessor.process_and_resize(file_content)
+        thumb_content = ImageProcessor.create_thumbnail(file_content, max_size=400)
+        
+        def _upload():
+            try:
+                client.put_object(
+                    Bucket=settings.s3_bucket_name,
+                    Key=unique_name,
+                    Body=main_content,
+                    ContentType=file.content_type
+                )
+                client.put_object(
+                    Bucket=settings.s3_bucket_name,
+                    Key=thumb_name,
+                    Body=thumb_content,
+                    ContentType=file.content_type
+                )
+            except Exception as e:
+                raise HTTPException(status_code=500, detail=f"S3 Upload failed: {str(e)}")
+        
+        await anyio.to_thread.run_sync(_upload)
+        
+        main_url = f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}"
+        thumb_url = f"{settings.s3_public_url}/{settings.s3_bucket_name}/{thumb_name}"
+        
+        return main_url, thumb_url, width, height

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Upload, X, PlayCircle, Link as LinkIcon, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/useToast';
 
 import { RouteMedia } from '@/types/betadocs';
 
@@ -11,6 +12,8 @@ interface MediaCellProps {
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
   initialData?: RouteMedia;
   onChange?: (data: RouteMedia) => void;
+  onMediaUpload?: (file: File) => Promise<{ url: string, width: number, height: number } | null>;
+  onVideoUpdate?: (url: string) => Promise<{ video_url: string } | null>;
 }
 
 function getEmbedUrl(url: string) {
@@ -29,7 +32,8 @@ function getEmbedUrl(url: string) {
   return url; // fallback
 }
 
-export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: MediaCellProps) {
+export function MediaCell({ isFocused, onStatusChange, initialData, onChange, onMediaUpload, onVideoUpdate }: MediaCellProps) {
+  const toast = useToast();
   const [mediaUrl, setMediaUrl] = useState<string | null>(
     initialData ? (initialData.content.media_type === 'image' ? initialData.content.url : initialData.content.video_url) : null
   );
@@ -70,22 +74,37 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
     }
   };
 
-  const processImageFile = (file: File) => {
+  const processImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert("Proszę wybrać plik graficzny (zdjęcie).");
+      toast.error("Proszę wybrać plik graficzny (zdjęcie).");
       return;
     }
 
-    setMediaType('image');
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-        const result = event.target.result as string;
-        setMediaUrl(result);
-        emitChange(result, 'image');
+    if (onMediaUpload) {
+      try {
+        const result = await onMediaUpload(file);
+        if (result && result.url) {
+          setMediaUrl(result.url);
+          setMediaType('image');
+          emitChange(result.url, 'image');
+        } else {
+          toast.error("Wystąpił błąd podczas przesyłania zdjęcia.");
+        }
+      } catch (e) {
+        toast.error("Wystąpił błąd podczas przesyłania zdjęcia.");
       }
-    };
-    reader.readAsDataURL(file);
+    } else {
+      setMediaType('image');
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          const result = event.target.result as string;
+          setMediaUrl(result);
+          emitChange(result, 'image');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -110,13 +129,39 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange }: 
     if (file) processImageFile(file);
   };
 
-  const handleAddVideo = () => {
+  const handleAddVideo = async () => {
     const url = videoInput.trim();
     if (!url) return;
-    setMediaUrl(url);
-    setMediaType('video');
-    setIsPastingVideo(false);
-    emitChange(url, 'video');
+    
+    // Quick validation
+    const ytRegExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+    const vimeoRegExp = /(?:www\.|player\.)?vimeo.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)(?:[a-zA-Z0-9_\-]+)?/i;
+    
+    if (!url.match(ytRegExp) && !url.match(vimeoRegExp)) {
+      toast.error("Proszę podać poprawny link do filmu z serwisu YouTube lub Vimeo.");
+      return;
+    }
+
+    if (onVideoUpdate) {
+      try {
+        const result = await onVideoUpdate(url);
+        if (result && result.video_url) {
+          setMediaUrl(result.video_url);
+          setMediaType('video');
+          setIsPastingVideo(false);
+          emitChange(result.video_url, 'video');
+        } else {
+          toast.error("Wystąpił błąd podczas zapisywania wideo.");
+        }
+      } catch (e) {
+        toast.error("Wystąpił błąd podczas zapisywania wideo.");
+      }
+    } else {
+      setMediaUrl(url);
+      setMediaType('video');
+      setIsPastingVideo(false);
+      emitChange(url, 'video');
+    }
   };
 
   const removeMedia = () => {

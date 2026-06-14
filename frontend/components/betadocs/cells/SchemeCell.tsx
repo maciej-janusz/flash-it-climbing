@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/useToast';
 import { RouteScheme, Hold as BackendHold, HoldType } from '@/types/betadocs';
 import { SchemeToolMenu, Mode } from './scheme/SchemeToolMenu';
 import { SchemeOptionMenu } from './scheme/SchemeOptionMenu';
@@ -14,12 +15,17 @@ interface SchemeCellProps {
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
   initialData?: RouteScheme;
   onChange?: (data: RouteScheme) => void;
+  onImageUpload?: (file: File) => Promise<{url: string, width: number, height: number} | null>;
+  onCanvasSaveRequest?: (blob: Blob | null) => void;
 }
 
-export function SchemeCell({ isFocused, onStatusChange, initialData, onChange }: SchemeCellProps) {
+export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, onImageUpload, onCanvasSaveRequest }: SchemeCellProps) {
+  const toast = useToast();
   const [bgImage, setBgImage] = useState<string | null>(initialData?.image_url || null);
   const [mounted, setMounted] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const exportCanvasRef = useRef<(() => Promise<Blob | null>) | null>(null);
   
   // Toolbar State
   const [mode, setMode] = useState<Mode>('add-hold');
@@ -36,7 +42,12 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange }:
   const [canvasHeight, setCanvasHeight] = useState(600);
 
   // Scheme Data State
-  const [holds, setHolds] = useState<BackendHold[]>(initialData?.holds || []);
+  const [holds, setHolds] = useState<BackendHold[]>(() => {
+    return (initialData?.holds || []).map(h => ({
+      ...h,
+      id: h.id || Math.random().toString(36).substring(2, 9)
+    }));
+  });
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [rects, setRects] = useState<Rect[]>([]);
   const [eraserStrokes, setEraserStrokes] = useState<Stroke[]>([]);
@@ -61,22 +72,47 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange }:
     }
   };
 
-  const processImageFile = (file: File) => {
+  const processImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert("Proszę wybrać plik graficzny (zdjęcie).");
+      toast.error("Proszę wybrać plik graficzny (zdjęcie).");
       return;
     }
-    const url = URL.createObjectURL(file);
-    setBgImage(url);
-    if (onChange) {
-      onChange({
-        item_type: 'scheme',
-        image_url: url,
-        height: 0,
-        width: 0,
-        holds: holds,
-        canvas_url: null
-      });
+    
+    if (onImageUpload) {
+      setIsUploading(true);
+      try {
+        const result = await onImageUpload(file);
+        if (result) {
+          setBgImage(result.url);
+          if (onChange) {
+            onChange({
+              item_type: 'scheme',
+              image_url: result.url,
+              height: result.height,
+              width: result.width,
+              holds: holds,
+              canvas_url: null
+            });
+          }
+        }
+      } catch (err: any) {
+        toast.error(err.message || "Wystąpił błąd podczas wgrywania obrazu.");
+      } finally {
+        setIsUploading(false);
+      }
+    } else {
+      const url = URL.createObjectURL(file);
+      setBgImage(url);
+      if (onChange) {
+        onChange({
+          item_type: 'scheme',
+          image_url: url,
+          height: 0,
+          width: 0,
+          holds: holds,
+          canvas_url: null
+        });
+      }
     }
   };
 
@@ -126,6 +162,46 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange }:
       }
     }
   }, [mode, isFocused, bgImage]);
+
+  const onCanvasSaveRequestRef = useRef(onCanvasSaveRequest);
+  useEffect(() => {
+    onCanvasSaveRequestRef.current = onCanvasSaveRequest;
+  }, [onCanvasSaveRequest]);
+
+  const requestCanvasSave = React.useMemo(() => {
+    let timeout: NodeJS.Timeout | null = null;
+    const save = () => {
+      timeout = null;
+      if (exportCanvasRef.current && onCanvasSaveRequestRef.current) {
+        exportCanvasRef.current().then(blob => {
+          if (blob) onCanvasSaveRequestRef.current!(blob);
+        });
+      }
+    };
+    const debounced = () => {
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(save, 3000);
+    };
+    debounced.flush = () => {
+      if (timeout) {
+        clearTimeout(timeout);
+        save();
+      }
+    };
+    return debounced;
+  }, []);
+
+  useEffect(() => {
+    if (mounted && (strokes.length > 0 || rects.length > 0 || eraserStrokes.length > 0)) {
+      requestCanvasSave();
+    }
+  }, [strokes, rects, eraserStrokes, requestCanvasSave, mounted]);
+
+  useEffect(() => {
+    if (mounted && !isFocused) {
+      requestCanvasSave.flush();
+    }
+  }, [isFocused, mounted, requestCanvasSave]);
 
   const updateSelectedHold = (updates: Partial<BackendHold>) => {
     if (!selectedHoldId) return;
@@ -181,6 +257,20 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange }:
             onClearAll={() => {
               if (window.confirm("Czy na pewno chcesz usunąć wszystko ze schematu? Tej operacji nie można cofnąć.")) {
                 setStrokes([]); setRects([]); setHolds([]); setEraserStrokes([]); setSelectedHoldId(null); 
+                
+                if (onChange && bgImage) {
+                  onChange({
+                    item_type: 'scheme',
+                    image_url: bgImage,
+                    height: canvasHeight,
+                    width: canvasWidth,
+                    holds: [],
+                    canvas_url: null
+                  });
+                }
+                if (onCanvasSaveRequest) {
+                  onCanvasSaveRequest(null);
+                }
                 emitChange([]);
               }
             }} 
@@ -223,8 +313,8 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange }:
         onDragLeave={!bgImage ? handleDragLeave : undefined}
         onDrop={!bgImage ? handleDrop : undefined}
       >
-        {isDragging && !bgImage && <div className="absolute inset-0 z-10" />}
-        {!bgImage ? (
+        {isDragging && !bgImage && !isUploading && <div className="absolute inset-0 z-10" />}
+        {!bgImage && !isUploading ? (
           <label className="flex flex-col items-center gap-3 cursor-pointer p-6 md:p-8 hover:bg-flash-bg-secondary/50 transition-colors rounded-none md:rounded-xl w-full h-full justify-center relative z-20">
             <div className="p-4 bg-flash-bg-secondary rounded-full">
               <Upload className="w-8 h-8 text-flash-primary" />
@@ -235,9 +325,16 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange }:
             </div>
             <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
           </label>
+        ) : isUploading ? (
+          <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 w-full h-full relative z-20">
+             <div className="w-12 h-12 border-4 border-flash-primary border-t-transparent rounded-full animate-spin" />
+             <p className="text-flash-text font-bold animate-pulse">Przetwarzanie obrazu...</p>
+          </div>
         ) : (
           <SchemeCanvas
-            bgImage={bgImage}
+            exportCanvasRef={exportCanvasRef}
+            bgImage={bgImage!}
+            savedCanvasUrl={initialData?.canvas_url || null}
             holds={holds} setHolds={setHolds}
             strokes={strokes} setStrokes={setStrokes}
             rects={rects} setRects={setRects}

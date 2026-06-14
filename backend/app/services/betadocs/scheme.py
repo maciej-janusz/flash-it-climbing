@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import HTTPException, UploadFile
 from app.models.users import UserDocument
-from app.schemas.betadocs import RouteScheme, SchemeUpdateResponse, CanvasUpdateResponse, AddHold, UpdateHold
+from app.schemas.betadocs import RouteScheme, SchemeUpdateResponse, CanvasUpdateResponse, AddHold, UpdateHold, UpdateAllHolds
 from app.services.storage import StorageService
 from .base import BetaDocsBaseService
 
@@ -13,16 +13,18 @@ class BetaDocsSchemeService(BetaDocsBaseService):
             
         old_url = item.image_url
 
-        url, width, height = await StorageService.upload_image(file, folder="schemes")
+        url, thumb_url, width, height = await StorageService.upload_image_and_thumbnail(file, folder="schemes")
         
         try:
             item.image_url = url
             item.width = width
             item.height = height
+            BetaDocsSchemeService.sync_thumbnail(beta)
             await beta.save()
         except Exception as e:
             try:
                 await StorageService.delete_file(url)
+                await StorageService.delete_file(thumb_url)
             except Exception:
                 pass
             raise e
@@ -114,6 +116,16 @@ class BetaDocsSchemeService(BetaDocsBaseService):
             if hold_index < 0 or hold_index >= len(item.holds):
                 raise HTTPException(status_code=400, detail="Invalid hold index")
             item.holds[hold_index] = payload.hold
+            
+        await beta.save()
+        return None
+
+    @staticmethod
+    async def update_all_holds(beta_id: str, section_id: int, payload: UpdateAllHolds, user: UserDocument) -> None:
+        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user.id)
+        item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
+        
+        item.holds = payload.holds
             
         await beta.save()
         return None

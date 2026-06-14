@@ -1,0 +1,24 @@
+import { notFound } from "next/navigation";
+import { getBeta } from "@/lib/api";
+import { BetaViewer } from "@/components/betadocs/BetaViewer";
+
+export default async function BetaViewPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  const beta = await getBeta(resolvedParams.id);
+
+  if (!beta) {
+    notFound();
+  }
+
+  return (
+    <div className="min-h-screen bg-flash-bg">
+      <BetaViewer 
+        name={beta.name} 
+        items={beta.items} 
+        routeId={beta.route_id} 
+        betaId={beta._id}
+        authorId={beta.author_id}
+      />
+    </div>
+  );
+}

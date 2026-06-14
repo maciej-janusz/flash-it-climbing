@@ -15,14 +15,16 @@ class BetaDocsMediaService(BetaDocsBaseService):
         if getattr(item.content, "media_type", None) == "image" or isinstance(item.content, dict) and item.content.get("media_type") == "image" or isinstance(item.content, ImageMedia):
             old_url = item.content.url if hasattr(item.content, "url") else item.content.get("url")
 
-        url, width, height = await StorageService.upload_image(file, folder="media_images")
+        url, thumb_url, width, height = await StorageService.upload_image_and_thumbnail(file, folder="media_images")
         
         try:
             item.content = ImageMedia(url=url, width=width, height=height, alt_text=alt_text)
+            BetaDocsMediaService.sync_thumbnail(beta)
             await beta.save()
         except Exception as e:
             try:
                 await StorageService.delete_file(url)
+                await StorageService.delete_file(thumb_url)
             except Exception:
                 pass
             raise e
@@ -51,6 +53,7 @@ class BetaDocsMediaService(BetaDocsBaseService):
             thumbnail_url=metadata.get("thumbnail_url") or "",
             duration_seconds=metadata.get("duration_seconds", 0)
         )
+        BetaDocsMediaService.sync_thumbnail(beta)
         await beta.save()
         
         if old_url:

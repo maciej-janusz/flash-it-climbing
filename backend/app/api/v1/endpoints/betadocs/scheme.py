@@ -1,7 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, status, Response, File, UploadFile
 from app.services.betadocs import BetaDocsSchemeService
-from app.schemas.betadocs import AddHold, UpdateHold, SchemeUpdateResponse, CanvasUpdateResponse
+from app.schemas.betadocs import AddHold, UpdateHold, SchemeUpdateResponse, CanvasUpdateResponse, UpdateAllHolds
 from .deps import current_active_user
 
 router = APIRouter()
@@ -32,4 +32,10 @@ async def remove_hold(beta_id: str, section_id: int, hold_index: int, user = Dep
 async def update_hold(beta_id: str, section_id: int, hold_index: int, payload: UpdateHold, user = Depends(current_active_user)):
     """Updates a hold in a route scheme"""
     await BetaDocsSchemeService.update_hold(beta_id, section_id, hold_index, payload, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.put("/{beta_id}/section/{section_id}/holds", status_code=status.HTTP_204_NO_CONTENT)
+async def update_all_holds(beta_id: str, section_id: int, payload: UpdateAllHolds, user = Depends(current_active_user)):
+    """Updates all holds in a route scheme"""
+    await BetaDocsSchemeService.update_all_holds(beta_id, section_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

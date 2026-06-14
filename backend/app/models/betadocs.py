@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from pymongo import IndexModel
 from beanie import PydanticObjectId
@@ -9,6 +9,7 @@ from app.schemas.betadocs import BetaItem
 class BetaDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the document")
     items: List[BetaItem] = Field([], description="items for this document")
+    thumbnail_url: Optional[str] = Field(None, description="Thumbnail URL of the document")
     route_id: PydanticObjectId = Field(..., description="ID of the associated route")
 
     class Settings:

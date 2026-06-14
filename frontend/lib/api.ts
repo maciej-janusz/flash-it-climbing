@@ -3,7 +3,7 @@ import type { Route, Crag, CreateRouteRequest, CreateCragRequest, Country } from
 const BASE =
   typeof window !== "undefined"
     ? (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000")
-    : process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+    : (process.env.INTERNAL_API_URL ?? "http://backend:8000");
 
 async function api(path: string, options?: RequestInit) {
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
@@ -200,3 +200,172 @@ export async function createCrag(crag: CreateCragRequest): Promise<{ success: bo
   }
 }
 
+/**
+ * Creates a new beta document.
+ * @param routeId The route ID.
+ * @param name The initial name for the beta.
+ * @returns An object indicating success, the new beta ID, or an error message.
+ */
+export async function createBeta(routeId: string, name: string): Promise<{ success: boolean; id?: string; error?: string }> {
+  try {
+    const res = await api(`/v1/betadocs/beta`, {
+      method: "POST",
+      body: JSON.stringify({ route_id: routeId, name }),
+    });
+    const data = await res.json();
+    return { success: true, id: data.id ?? data._id };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Error creating beta:", message);
+    return { success: false, error: message };
+  }
+}
+
+export async function getBeta(id: string) {
+  try {
+    const res = await api(`/v1/betadocs/beta/${id}`);
+    return await res.json();
+  } catch (err) {
+    console.error(`Error fetching beta ${id}:`, err);
+    return null;
+  }
+}
+
+export async function updateBetaName(id: string, name: string) {
+  await api(`/v1/betadocs/name/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ name })
+  });
+}
+
+export async function addBetaSection(id: string, order: number, data: any) {
+  const res = await api(`/v1/betadocs/section/${id}`, {
+    method: "POST",
+    body: JSON.stringify({ order, data })
+  });
+  return await res.json();
+}
+
+export async function deleteBetaSection(id: string, order: number) {
+  await api(`/v1/betadocs/section/${id}`, {
+    method: "DELETE",
+    body: JSON.stringify({ order })
+  });
+}
+
+export async function reorderBetaSection(id: string, old_order: number, new_order: number) {
+  await api(`/v1/betadocs/section/${id}/reorder`, {
+    method: "PUT",
+    body: JSON.stringify({ old_order, new_order })
+  });
+}
+
+export async function updateBetaText(id: string, section_index: number, description: string) {
+  const res = await api(`/v1/betadocs/${id}/section/${section_index}/text`, {
+    method: "PUT",
+    body: JSON.stringify({ description })
+  });
+  return res;
+}
+
+export async function updateBetaHolds(id: string, section_index: number, holds: any[]) {
+  const res = await api(`/v1/betadocs/${id}/section/${section_index}/holds`, {
+    method: "PUT",
+    body: JSON.stringify({ holds })
+  });
+  return res;
+}
+
+export async function uploadBetaImage(id: string, section_index: number, file: File) {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("alt_text", "");
+
+  const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/image`, {
+    method: "PUT",
+    headers,
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to upload image");
+  }
+
+  return await res.json();
+}
+
+export async function uploadBetaCanvas(id: string, section_index: number, blob: Blob | null) {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const formData = new FormData();
+  if (blob) {
+    formData.append("file", blob, "canvas.png");
+  }
+
+  const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/canvas`, {
+    method: "PUT",
+    headers,
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to upload canvas");
+  }
+
+  return await res.json();
+}
+
+export async function uploadBetaMediaImage(id: string, section_index: number, file: File, alt_text: string = "") {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("alt_text", alt_text);
+
+  const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/media/image`, {
+    method: "PUT",
+    headers,
+    body: formData
+  });
+
+  if (!res.ok) {
+    let errorMessage = "Unknown error";
+    try {
+      const errorData = await res.json();
+      errorMessage = typeof errorData.detail === "string" ? errorData.detail : (errorData.message || res.statusText);
+    } catch {
+      errorMessage = res.statusText;
+    }
+    throw new Error(errorMessage);
+  }
+  return res.json();
+}
+
+export async function updateBetaMediaVideo(id: string, section_index: number, video_url: string) {
+  const res = await api(`/v1/betadocs/${id}/section/${section_index}/media/video`, {
+    method: "PUT",
+    body: JSON.stringify({ video_url })
+  });
+  return res.json();
+}
+
+export async function getRouteBetas(route_id: string) {
+  const res = await api(`/v1/betadocs/route/${route_id}`, {
+    method: "GET"
+  });
+  return res.json();
+}

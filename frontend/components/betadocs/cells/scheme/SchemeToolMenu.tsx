@@ -30,7 +30,7 @@ export function SchemeToolMenu({ mode, setMode, onClearAll }: SchemeToolMenuProp
       <button 
         onClick={onClearAll} 
         title="Wyczyść całkowicie wszystko"
-        className="p-3 rounded-lg transition-colors flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10"
+        className="p-3 rounded-3xl md:rounded-lg transition-colors flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10"
       >
         <XCircle className="w-5 h-5" />
       </button>
@@ -44,7 +44,7 @@ function ToolbarBtn({ icon, title, active, onClick }: { icon: React.ReactNode, t
       onClick={(e) => { e.preventDefault(); onClick(); }}
       title={title}
       className={cn(
-        "p-3 rounded-lg transition-colors flex items-center justify-center shrink-0",
+        "p-3 rounded-3xl md:rounded-lg transition-colors flex items-center justify-center shrink-0",
         active ? "bg-flash-primary/20 text-flash-primary border border-flash-primary/50 shadow-[0_0_10px_rgba(242,92,5,0.2)]" : "bg-transparent border border-transparent text-flash-text-muted hover:text-white hover:bg-flash-border/50"
       )}
     >

@@ -66,7 +66,7 @@ export function SchemeOptionMenu({
           <button
             onClick={() => setAutoSwap(!autoSwap)}
             title={autoSwap ? "Auto-zmiana wł." : "Auto-zmiana wył."}
-            className={cn("p-2 shrink-0 rounded-lg transition-colors flex items-center justify-center", autoSwap ? "text-flash-primary bg-flash-primary/10" : "text-flash-text-muted hover:text-white")}
+            className={cn("p-2 shrink-0 rounded-3xl md:rounded-lg transition-colors flex items-center justify-center", autoSwap ? "text-flash-primary bg-flash-primary/10" : "text-flash-text-muted hover:text-white")}
           >
             <Repeat className="w-5 h-5" />
           </button>
@@ -117,7 +117,9 @@ export function SchemeOptionMenu({
 
                 <div className="flex flex-col md:flex-col gap-1 items-center shrink-0" title="Zmień numer chwytu">
                   <button onClick={() => moveHoldOrder(-1)} className="p-1 rounded text-flash-text-muted hover:text-white hover:bg-flash-bg transition-colors font-bold text-lg leading-none">-</button>
-                  <span className="text-[10px] font-bold text-flash-text-muted uppercase text-center leading-none">Num</span>
+                  <span className="text-[10px] font-bold text-flash-text-muted uppercase text-center leading-none">
+                    {holds.findIndex(h => h.id === selectedHoldId) + 1}
+                  </span>
                   <button onClick={() => moveHoldOrder(1)} className="p-1 rounded text-flash-text-muted hover:text-white hover:bg-flash-bg transition-colors font-bold text-lg leading-none">+</button>
                 </div>
                 

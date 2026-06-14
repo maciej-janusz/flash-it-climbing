@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, status, Response
 from app.services.betadocs import BetaDocsCoreService
+from typing import List
 from app.schemas.betadocs import BetaOut, BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, BetaItem
 from .deps import current_active_user
 
@@ -43,3 +44,8 @@ async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(
     """Changes the order of a section"""
     await BetaDocsCoreService.reorder_section(beta_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.get("/route/{route_id}", response_model=List[BetaOut])
+async def get_route_betas(route_id: str):
+    """Fetch betas by route id"""
+    return await BetaDocsCoreService.get_route_betas(route_id)

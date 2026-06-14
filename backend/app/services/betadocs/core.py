@@ -94,6 +94,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
                 raise HTTPException(status_code=400, detail="Invalid order")
             beta.items.insert(payload.order, payload.data)
 
+        BetaDocsCoreService.sync_thumbnail(beta)
         await beta.save()
         return payload.data
 
@@ -105,6 +106,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             raise HTTPException(status_code=400, detail="Invalid order")
         deleted_item = beta.items.pop(payload.order)
 
+        BetaDocsCoreService.sync_thumbnail(beta)
         await beta.save()
 
         if isinstance(deleted_item, RouteScheme):
@@ -136,5 +138,16 @@ class BetaDocsCoreService(BetaDocsBaseService):
         item = beta.items.pop(payload.old_order)
         beta.items.insert(payload.new_order, item)
 
+        BetaDocsCoreService.sync_thumbnail(beta)
         await beta.save()
         return None
+
+    @staticmethod
+    async def get_route_betas(route_id: str) -> list[BetaDocument]:
+        from beanie import PydanticObjectId
+        try:
+            route_oid = PydanticObjectId(route_id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid route ID")
+        betas = await BetaDocument.find(BetaDocument.route_id == route_oid).to_list()
+        return betas
