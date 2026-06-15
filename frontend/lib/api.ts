@@ -369,3 +369,66 @@ export async function getRouteBetas(route_id: string) {
   });
   return res.json();
 }
+
+export async function deleteBeta(beta_id: string) {
+  const res = await api(`/v1/betadocs/beta/${beta_id}`, {
+    method: "DELETE"
+  });
+  return res.ok;
+}
+
+export async function getMyBetas(page = 1, limit = 20) {
+  const res = await api(`/v1/betadocs/my/list?page=${page}&limit=${limit}`);
+  const data = await res.json();
+  return data.map((beta: Record<string, unknown>) => normalizeId(beta));
+}
+
+export async function updateProfile(data: { first_name?: string; last_name?: string }) {
+  const res = await api("/auth/users/me", {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+  return res.json();
+}
+
+export async function uploadAvatar(file: File) {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${BASE}/auth/users/me/avatar`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to upload avatar");
+  }
+
+  return await res.json();
+}
+
+export async function deleteAvatar() {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${BASE}/auth/users/me/avatar`, {
+    method: "DELETE",
+    headers,
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to delete avatar");
+  }
+
+  return await res.json();
+}

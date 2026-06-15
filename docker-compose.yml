@@ -40,6 +40,7 @@ services:
     volumes:
       - ./frontend:/app
       - /app/node_modules
+    command: sh -c "npm install && npm run dev"
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}

@@ -2,6 +2,7 @@ import React from 'react';
 import { GripVertical, Trash2, Type, Image as ImageIcon, Map } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SectionType } from '@/types/betadocs';
+import { useTranslations } from 'next-intl';
 
 interface SortableBetaSectionProps {
   sectionId: string;
@@ -36,6 +37,7 @@ export function SortableBetaSection({
   onRemove,
   children
 }: SortableBetaSectionProps) {
+  const t = useTranslations('BetaDocs');
   return (
     <div
       onClick={onFocus}
@@ -56,7 +58,7 @@ export function SortableBetaSection({
             onDragStart={(e) => onDragStart(e, index)}
             onDragEnd={onDragEnd}
             className="cursor-grab active:cursor-grabbing text-flash-text-muted hover:text-white p-1 -ml-1 rounded transition-colors"
-            title="Przenieś sekcję"
+            title={t('move_section')}
           >
             <GripVertical size={18} />
           </div>
@@ -83,7 +85,7 @@ export function SortableBetaSection({
         <button 
           onClick={(e) => onRemove(e, sectionId)} 
           className="text-flash-text-muted hover:text-red-500 hover:bg-red-500/10 p-1.5 -mr-1 rounded transition-colors"
-          title="Usuń sekcję"
+          title={t('remove_section')}
         >
           <Trash2 size={16} />
         </button>

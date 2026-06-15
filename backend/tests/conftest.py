@@ -75,6 +75,7 @@ async def test_route(db):
 async def client(test_user):
     from app.api.v1.endpoints.betadocs import current_active_user as betadocs_user
     from app.api.v1.endpoints.routebase import current_active_user as routebase_user
+    from app.auth.auth_router import current_active_user as auth_router_user
 
     from contextlib import asynccontextmanager
     
@@ -87,6 +88,7 @@ async def client(test_user):
     
     app.dependency_overrides[betadocs_user] = lambda: test_user
     app.dependency_overrides[routebase_user] = lambda: test_user
+    app.dependency_overrides[auth_router_user] = lambda: test_user
 
     with TestClient(app) as c:
         yield c

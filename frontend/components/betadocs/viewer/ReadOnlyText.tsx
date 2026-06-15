@@ -3,7 +3,7 @@ import { RouteDesc } from '@/types/betadocs';
 
 export function ReadOnlyText({ item }: { item: RouteDesc }) {
   return (
-    <div className="glass-card p-6 md:p-8 rounded-3xl">
+    <div className="w-full">
       {item.description ? (
         <div 
           className="viewer-prose text-flash-text/90 leading-relaxed"

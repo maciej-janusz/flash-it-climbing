@@ -1,6 +1,7 @@
 import React from 'react';
 import { CircleDot, MousePointer2, Trash2, Edit3, Square, Eraser, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 
 export type Mode = 'add-hold' | 'draw-line' | 'draw-rect' | 'edit-hold' | 'delete-hold' | 'erase-draw';
 
@@ -11,25 +12,26 @@ interface SchemeToolMenuProps {
 }
 
 export function SchemeToolMenu({ mode, setMode, onClearAll }: SchemeToolMenuProps) {
+  const t = useTranslations('BetaDocs');
   return (
     <div className="fixed z-[9999] top-24 inset-x-0 mx-auto w-max max-w-[calc(100vw-2rem)] md:w-max md:inset-x-auto md:mx-0 md:left-6 md:top-24 md:translate-x-0 flex flex-row md:flex-col gap-2 bg-flash-bg-secondary/70 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-2xl p-2 shadow-2xl animate-fade-in overflow-x-auto md:overflow-visible items-center justify-start [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <ToolbarBtn active={mode === 'add-hold'} onClick={() => setMode('add-hold')} icon={<CircleDot />} title="Dodaj chwyty" />
-      <ToolbarBtn active={mode === 'edit-hold'} onClick={() => setMode('edit-hold')} icon={<MousePointer2 />} title="Edytuj (Przesuń/Właściwości)" />
-      <ToolbarBtn active={mode === 'delete-hold'} onClick={() => setMode('delete-hold')} icon={<Trash2 />} title="Usuń chwyt" />
+      <ToolbarBtn active={mode === 'add-hold'} onClick={() => setMode('add-hold')} icon={<CircleDot />} title={t('scheme_menu_add_holds')} />
+      <ToolbarBtn active={mode === 'edit-hold'} onClick={() => setMode('edit-hold')} icon={<MousePointer2 />} title={t('scheme_menu_edit')} />
+      <ToolbarBtn active={mode === 'delete-hold'} onClick={() => setMode('delete-hold')} icon={<Trash2 />} title={t('scheme_menu_delete_hold')} />
       
       <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
       <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>
 
-      <ToolbarBtn active={mode === 'draw-line'} onClick={() => setMode('draw-line')} icon={<Edit3 />} title="Rysuj linię" />
-      <ToolbarBtn active={mode === 'draw-rect'} onClick={() => setMode('draw-rect')} icon={<Square />} title="Rysuj strefę" />
-      <ToolbarBtn active={mode === 'erase-draw'} onClick={() => setMode('erase-draw')} icon={<Eraser />} title="Gumka do rysunków" />
+      <ToolbarBtn active={mode === 'draw-line'} onClick={() => setMode('draw-line')} icon={<Edit3 />} title={t('scheme_menu_draw_line')} />
+      <ToolbarBtn active={mode === 'draw-rect'} onClick={() => setMode('draw-rect')} icon={<Square />} title={t('scheme_menu_draw_rect')} />
+      <ToolbarBtn active={mode === 'erase-draw'} onClick={() => setMode('erase-draw')} icon={<Eraser />} title={t('scheme_menu_eraser')} />
       
       <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
       <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>
 
       <button 
         onClick={onClearAll} 
-        title="Wyczyść całkowicie wszystko"
+        title={t('scheme_menu_clear_all')}
         className="p-3 rounded-3xl md:rounded-lg transition-colors flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10"
       >
         <XCircle className="w-5 h-5" />

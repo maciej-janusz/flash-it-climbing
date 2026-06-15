@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import type { Route } from "@/types/api";
+import { useTranslations } from "next-intl";
 
 interface RouteCardProps {
   route: Route;
@@ -9,6 +10,7 @@ interface RouteCardProps {
  * Component for displaying an individual climbing route card.
  */
 export function RouteCard({ route }: RouteCardProps) {
+  const t = useTranslations('Crag');
   return (
     <Link 
       href={`/route/${route.id}`}
@@ -20,7 +22,7 @@ export function RouteCard({ route }: RouteCardProps) {
             {route.name}
           </h3>
           <p className="text-xs text-flash-text-muted font-black mt-1 uppercase tracking-widest">
-            {route.type === "boulder" ? "Bulder" : "Lina"}
+            {route.type === "boulder" ? t('type_boulder') : t('type_lead')}
           </p>
         </div>
         <span className="text-2xl font-black text-flash-primary drop-shadow-glow">

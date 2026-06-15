@@ -5,6 +5,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo } from 'lucide-react';
+import { useTranslations } from "next-intl";
 
 interface TextCellProps {
   initialContent?: string;
@@ -15,16 +16,17 @@ interface TextCellProps {
 
 export function TextCell({ initialContent = "", onChange, isFocused, onStatusChange }: TextCellProps) {
   const [content, setContent] = useState(initialContent);
+  const t = useTranslations('BetaDocs');
 
   useEffect(() => {
     if (onStatusChange) {
       if (isFocused) {
-        onStatusChange({ title: 'Edycja Tekstu', hint: 'Zaznacz tekst, aby otworzyć menu formatowania' });
+        onStatusChange({ title: t('text_edit_title'), hint: t('text_edit_hint') });
       } else {
         onStatusChange(null);
       }
     }
-  }, [isFocused, onStatusChange]);
+  }, [isFocused, onStatusChange, t]);
 
   const editor = useEditor({
     extensions: [
@@ -32,7 +34,7 @@ export function TextCell({ initialContent = "", onChange, isFocused, onStatusCha
         heading: { levels: [2, 3] },
       }),
       Placeholder.configure({
-        placeholder: 'Zacznij pisać tutaj...',
+        placeholder: t('text_placeholder'),
         emptyEditorClass: 'is-editor-empty',
       }),
     ],
@@ -60,64 +62,64 @@ export function TextCell({ initialContent = "", onChange, isFocused, onStatusCha
             onClick={() => editor.chain().focus().toggleBold().run()} 
             isActive={editor.isActive('bold')} 
             icon={<Bold className="w-4 h-4" />} 
-            title="Pogrubienie"
+            title={t('format_bold')}
           />
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleItalic().run()} 
             isActive={editor.isActive('italic')} 
             icon={<Italic className="w-4 h-4" />} 
-            title="Kursywa"
+            title={t('format_italic')}
           />
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleStrike().run()} 
             isActive={editor.isActive('strike')} 
             icon={<Strikethrough className="w-4 h-4" />} 
-            title="Przekreślenie"
+            title={t('format_strike')}
           />
           <div className="w-px h-5 bg-flash-border mx-1"></div>
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} 
             isActive={editor.isActive('heading', { level: 2 })} 
             label="H1" 
-            title="Nagłówek 1"
+            title={t('format_h1')}
           />
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} 
             isActive={editor.isActive('heading', { level: 3 })} 
             label="H2" 
-            title="Nagłówek 2"
+            title={t('format_h2')}
           />
           <div className="w-px h-5 bg-flash-border mx-1"></div>
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleBulletList().run()} 
             isActive={editor.isActive('bulletList')} 
             icon={<List className="w-4 h-4" />} 
-            title="Lista punktowana"
+            title={t('format_bullet')}
           />
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleOrderedList().run()} 
             isActive={editor.isActive('orderedList')} 
             icon={<ListOrdered className="w-4 h-4" />} 
-            title="Lista numerowana"
+            title={t('format_ordered')}
           />
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleBlockquote().run()} 
             isActive={editor.isActive('blockquote')} 
             icon={<Quote className="w-4 h-4" />} 
-            title="Cytat"
+            title={t('format_quote')}
           />
           <div className="w-px h-5 bg-flash-border mx-1"></div>
           <ToolbarButton 
             onClick={() => editor.chain().focus().undo().run()} 
             disabled={!editor.can().undo()}
             icon={<Undo className="w-4 h-4" />} 
-            title="Cofnij"
+            title={t('format_undo')}
           />
           <ToolbarButton 
             onClick={() => editor.chain().focus().redo().run()} 
             disabled={!editor.can().redo()}
             icon={<Redo className="w-4 h-4" />} 
-            title="Ponów"
+            title={t('format_redo')}
           />
         </div>
       )}

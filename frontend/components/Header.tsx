@@ -2,16 +2,19 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
+import { useTranslations } from "next-intl";
 import { Menu, X, LogIn, User as UserIcon, LogOut, ArrowRight } from "lucide-react";
 import { SearchBar } from "./SearchBar";
 import { useAuth } from "./providers/AuthContext";
 import { AuthModal } from "./auth/AuthModal";
 import { Button } from "./ui/Button";
+import { LocaleSwitcher } from "./LocaleSwitcher";
 
 export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, logout, openAuthModal } = useAuth();
+  const t = useTranslations('Header');
 
   return (
     <>
@@ -37,28 +40,34 @@ export function Header() {
         
         <nav className="hidden md:flex items-center gap-6">
           <Link href="/explore" className="text-sm font-bold text-flash-text-muted hover:text-white transition-colors uppercase tracking-wider">
-            Eksploruj
+            {t('explore')}
           </Link>
+          <LocaleSwitcher />
           {user ? (
             <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3 group cursor-pointer relative hover:bg-white/5 px-3 py-1.5 rounded-2xl transition-colors">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300">
-                  <UserIcon className="w-4 h-4" />
+              <Link href="/profile" className="flex items-center gap-3 group cursor-pointer relative hover:bg-white/5 px-3 py-1.5 rounded-2xl transition-colors">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300 overflow-hidden">
+                  {user.picture ? (
+                    <img src={user.picture} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    <UserIcon className="w-4 h-4" />
+                  )}
                 </div>
                 <div className="hidden lg:block">
                   <p className="text-sm font-black text-white">{user.first_name}</p>
                 </div>
                 <button 
                   onClick={(e) => {
+                    e.preventDefault();
                     e.stopPropagation();
                     logout();
                   }}
                   className="p-2 text-flash-text-muted hover:text-red-400 transition-colors ml-2"
-                  title="Wyloguj"
+                  title={t('logout')}
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
-              </div>
+              </Link>
             </div>
           ) : (
             <Button 
@@ -67,7 +76,7 @@ export function Header() {
               className="flex items-center gap-2"
               onClick={() => openAuthModal("login")}
             >
-              <LogIn className="w-4 h-4" /> Zaloguj się
+              <LogIn className="w-4 h-4" /> {t('login')}
             </Button>
           )}
         </nav>
@@ -98,7 +107,7 @@ export function Header() {
                 className="text-3xl font-black text-white hover:text-flash-primary transition-colors flex items-center justify-between group py-2"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                Eksploruj Rejony
+                {t('explore_areas')}
                 <ArrowRight className="w-8 h-8 text-flash-text-disabled group-hover:text-flash-primary group-hover:translate-x-2 transition-all" />
               </Link>
               
@@ -106,15 +115,19 @@ export function Header() {
 
               {user ? (
                 <div className="flex flex-col gap-4 mt-auto pb-8">
-                  <div className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 mb-2 shadow-inner">
-                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg">
-                      <UserIcon className="w-7 h-7" />
+                  <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 mb-2 shadow-inner hover:bg-white/10 transition-colors">
+                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg overflow-hidden border border-flash-primary/20">
+                      {user.picture ? (
+                        <img src={user.picture} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        <UserIcon className="w-7 h-7" />
+                      )}
                     </div>
                     <div>
-                      <p className="text-xs text-flash-text-muted uppercase tracking-widest font-black mb-1">Zalogowany jako</p>
+                      <p className="text-xs text-flash-text-muted uppercase tracking-widest font-black mb-1">{t('logged_in_as')}</p>
                       <p className="text-xl font-black text-white">{user.first_name} {user.last_name}</p>
                     </div>
-                  </div>
+                  </Link>
 
                   <button 
                     onClick={() => {
@@ -123,7 +136,7 @@ export function Header() {
                     }}
                     className="text-lg font-black text-red-400 py-5 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center gap-3 active:scale-95 transition-all"
                   >
-                    <LogOut className="w-5 h-5" /> Wyloguj się
+                    <LogOut className="w-5 h-5" /> {t('logout')}
                   </button>
                 </div>
               ) : (
@@ -135,10 +148,13 @@ export function Header() {
                       setIsMobileMenuOpen(false);
                     }}
                   >
-                    <LogIn className="w-6 h-6" /> Zaloguj się
+                    <LogIn className="w-6 h-6" /> {t('login')}
                   </Button>
                 </div>
               )}
+              <div className="flex justify-center pb-8">
+                <LocaleSwitcher />
+              </div>
             </nav>
           </div>
         </div>

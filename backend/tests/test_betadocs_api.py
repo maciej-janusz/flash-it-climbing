@@ -153,11 +153,10 @@ async def test_api_hold_operations(client, test_route):
     client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
     
     hold = {
-        "type": "crimp",
+        "type": "left",
         "x": 0.5,
         "y": 0.5,
-        "size": 0.1,
-        "angle": 90.0
+        "size": 0.1
     }
     
     # 1. Add hold
@@ -171,15 +170,13 @@ async def test_api_hold_operations(client, test_route):
     # Verify hold added
     db_beta = await BetaDocument.get(beta_id)
     assert len(db_beta.items[0].holds) == 1
-    assert db_beta.items[0].holds[0].type == HoldType.CRIMP.value
-    
+    assert db_beta.items[0].holds[0].type == HoldType.LEFT.value
     # 2. Update hold
     new_hold = {
-        "type": "jug",
-        "x": 0.1,
-        "y": 0.1,
-        "size": 0.2,
-        "angle": 0.0
+        "type": "right",
+        "x": 0.6,
+        "y": 0.6,
+        "size": 0.2
     }
     update_payload = {
         "hold": new_hold
@@ -189,7 +186,7 @@ async def test_api_hold_operations(client, test_route):
     
     # Verify hold updated
     db_beta = await BetaDocument.get(beta_id)
-    assert db_beta.items[0].holds[0].type == HoldType.JUG.value
+    assert db_beta.items[0].holds[0].type == HoldType.RIGHT.value
     
     # 3. Remove hold
     response = client.delete(f"/v1/betadocs/{beta_id}/section/0/hold/0")
@@ -216,18 +213,7 @@ async def test_api_update_text(client, test_route):
     
     # Update text
     text_payload = {
-        "ops": [
-            {
-                "type": "delete",
-                "pos": 0,
-                "length": 5
-            },
-            {
-                "type": "insert",
-                "pos": 0,
-                "text": "Finished"
-            }
-        ]
+        "description": "Finished"
     }
     response = client.put(f"/v1/betadocs/{beta_id}/section/0/text", json=text_payload)
     assert response.status_code == 204

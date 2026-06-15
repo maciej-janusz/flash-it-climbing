@@ -18,7 +18,7 @@ class BetaDocsMediaService(BetaDocsBaseService):
         url, thumb_url, width, height = await StorageService.upload_image_and_thumbnail(file, folder="media_images")
         
         try:
-            item.content = ImageMedia(url=url, width=width, height=height, alt_text=alt_text)
+            item.content = ImageMedia(url=url, thumbnail_url=thumb_url, width=width, height=height, alt_text=alt_text)
             BetaDocsMediaService.sync_thumbnail(beta)
             await beta.save()
         except Exception as e:

@@ -40,6 +40,7 @@ class Hold(BasicModel):
 class ImageMedia(BasicModel):
     media_type: Literal[MediaType.IMAGE] = MediaType.IMAGE
     url: str = Field(..., description="URL of the media")
+    thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
     width: int = Field(..., description="Width of the image")
     height: int = Field(..., description="Height of the image")
     alt_text: str = Field("", description="Alternative text for the image")
@@ -61,6 +62,7 @@ class RouteDesc(BasicModel):
 class RouteScheme(BasicModel):
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
     image_url: str = Field(..., description="URL of the route scheme image")
+    thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
     height: int = Field(..., description="height of image")
     width: int = Field(..., description="width of image")
     holds: List[Hold] = Field([], description="List of holds on the route")
@@ -105,6 +107,7 @@ class BetaOut(IndexedModel):
     thumbnail_url: Optional[str] = Field(None, description="Thumbnail URL of the document")
     route_id: PyObjectId = Field(..., description="ID of the associated route")
     author_id: PyObjectId = Field(..., description="ID of the author")
+    author_name: Optional[str] = Field(None, description="Full name of the author")
 
 class SchemeUpdateResponse(BasicModel):
     image_url: str = Field(..., description="URL of the route scheme image")

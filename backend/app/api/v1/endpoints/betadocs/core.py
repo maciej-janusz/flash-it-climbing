@@ -49,3 +49,8 @@ async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(
 async def get_route_betas(route_id: str):
     """Fetch betas by route id"""
     return await BetaDocsCoreService.get_route_betas(route_id)
+
+@router.get("/my/list", response_model=List[BetaOut])
+async def get_my_betas(page: int = 1, limit: int = 20, user = Depends(current_active_user)):
+    """Fetch betas created by the logged in user"""
+    return await BetaDocsCoreService.get_my_betas(user, page, limit)

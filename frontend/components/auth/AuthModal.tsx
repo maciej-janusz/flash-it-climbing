@@ -5,6 +5,7 @@ import { X, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { useTranslations } from "next-intl";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [loading, setLoading] = useState(false);
   const { login, register, googleLogin } = useAuth();
+  const t = useTranslations('Auth');
 
   React.useEffect(() => {
     if (isOpen) {
@@ -98,12 +100,12 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
         <div className="p-8 sm:p-10">
           <header className="mb-8 text-center">
             <h2 className="text-3xl font-black text-white tracking-tighter">
-              {mode === "login" ? "Witaj ponownie" : "Dołącz do nas"}
+              {mode === "login" ? t('login_title') : t('register_title')}
             </h2>
             <p className="text-flash-text-muted mt-2">
               {mode === "login" 
-                ? "Zaloguj się, aby dodawać nowe drogi." 
-                : "Utwórz konto, aby zacząć się wspinać."}
+                ? t('login_subtitle') 
+                : t('register_subtitle')}
             </p>
           </header>
 
@@ -113,21 +115,21 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
                 <div className="space-y-1">
                   <Input
                     required
-                    label="Imię"
+                    label={t('first_name_label')}
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Maciej"
-                    error={firstName && !isNameValid(firstName) ? "Min. 2 znaki" : undefined}
+                    placeholder={t('first_name_placeholder')}
+                    error={firstName && !isNameValid(firstName) ? t('min_2_chars') : undefined}
                   />
                 </div>
                 <div className="space-y-1">
                   <Input
                     required
-                    label="Nazwisko"
+                    label={t('last_name_label')}
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Janusz"
-                    error={lastName && !isNameValid(lastName) ? "Min. 2 znaki" : undefined}
+                    placeholder={t('last_name_placeholder')}
+                    error={lastName && !isNameValid(lastName) ? t('min_2_chars') : undefined}
                   />
                 </div>
               </div>
@@ -137,11 +139,11 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
               <Input
                 required
                 type="email"
-                label="Email"
+                label={t('email_label')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="twoj@email.com"
-                error={email && !isEmailValid(email) ? "Wprowadź poprawny adres email" : undefined}
+                placeholder={t('email_placeholder')}
+                error={email && !isEmailValid(email) ? t('email_error') : undefined}
               />
             </div>
             
@@ -149,25 +151,25 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
               <Input
                 required
                 type="password"
-                label="Hasło"
+                label={t('password_label')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={t('password_placeholder')}
                 error={mode === "register" && password && !isPasswordValid(password) ? " " : undefined}
               />
               {mode === "register" && password && (
                 <div className="flex flex-wrap gap-x-3 gap-y-1 ml-1 mt-1">
                   <span className={`text-[10px] ${password.length >= 8 ? "text-green-400" : "text-flash-text-muted"}`}>
-                    • Min. 8 znaków
+                    • {t('min_8_chars')}
                   </span>
                   <span className={`text-[10px] ${/[A-Z]/.test(password) ? "text-green-400" : "text-flash-text-muted"}`}>
-                    • Wielka litera
+                    • {t('uppercase_letter')}
                   </span>
                   <span className={`text-[10px] ${/[a-z]/.test(password) ? "text-green-400" : "text-flash-text-muted"}`}>
-                    • Mała litera
+                    • {t('lowercase_letter')}
                   </span>
                   <span className={`text-[10px] ${/\d/.test(password) ? "text-green-400" : "text-flash-text-muted"}`}>
-                    • Cyfra
+                    • {t('digit')}
                   </span>
                 </div>
               )}
@@ -179,7 +181,7 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
               disabled={!canSubmit || loading}
               className="w-full mt-4 py-4 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {mode === "login" ? "Zaloguj się" : "Zarejestruj się"}
+              {mode === "login" ? t('login_btn') : t('register_btn')}
             </Button>
           </form>
 
@@ -188,7 +190,7 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
               <div className="w-full border-t border-white/5"></div>
             </div>
             <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.3em]">
-              <span className="bg-flash-bg px-4 text-flash-text-disabled">lub kontynuuj przez</span>
+              <span className="bg-flash-bg px-4 text-flash-text-disabled">{t('or_continue_with')}</span>
             </div>
           </div>
 
@@ -222,13 +224,13 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
 
           <div className="mt-8 pt-8 border-t border-white/5 text-center">
             <p className="text-flash-text-muted text-sm">
-              {mode === "login" ? "Nie masz konta?" : "Masz już konto?"}
+              {mode === "login" ? t('no_account') : t('has_account')}
               <button
                 type="button"
                 onClick={() => setMode(mode === "login" ? "register" : "login")}
                 className="ml-2 text-flash-primary font-black uppercase tracking-widest text-[10px] hover:underline"
               >
-                {mode === "login" ? "Zarejestruj się" : "Zaloguj się"}
+                {mode === "login" ? t('register_btn') : t('login_btn')}
               </button>
             </p>
           </div>

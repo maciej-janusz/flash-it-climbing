@@ -4,9 +4,14 @@ from app.auth.auth_config import auth_backend, fastapi_users
 from app.core.config import get_settings
 from app.schemas.users import UserRead, UserCreate, UserUpdate
 from app.auth.user_manager import get_user_manager
+from app.services.storage import StorageService
+from fastapi import UploadFile, File, Depends, APIRouter, HTTPException
+from app.models.users import UserDocument
 
 router = APIRouter()
 settings = get_settings()
+
+current_active_user = fastapi_users.current_user(active=True)
 
 google_oauth_client = GoogleOAuth2(
     settings.google_client_id,
@@ -32,6 +37,39 @@ router.include_router(
     prefix="/users",
     tags=["users"],
 )
+
+@router.post("/users/me/avatar", tags=["users"])
+async def upload_avatar(
+    file: UploadFile = File(...),
+    user: UserDocument = Depends(current_active_user)
+):
+    if not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Plik musi być zdjęciem")
+        
+    url, width, height = await StorageService.upload_image(file, folder="avatars")
+    
+    # If the user already had a custom picture, delete it from S3
+    if user.picture and "googleusercontent.com" not in user.picture:
+        try:
+            await StorageService.delete_file(user.picture)
+        except:
+            pass
+
+    user.picture = url
+    await user.save()
+    return {"picture": url}
+
+@router.delete("/users/me/avatar", tags=["users"])
+async def delete_avatar(user: UserDocument = Depends(current_active_user)):
+    if user.picture:
+        if "googleusercontent.com" not in user.picture:
+            try:
+                await StorageService.delete_file(user.picture)
+            except:
+                pass
+        user.picture = None
+        await user.save()
+    return {"status": "ok"}
 
 # Google OAuth router
 router.include_router(

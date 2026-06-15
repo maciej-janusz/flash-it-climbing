@@ -17,6 +17,7 @@ class BetaDocsSchemeService(BetaDocsBaseService):
         
         try:
             item.image_url = url
+            item.thumbnail_url = thumb_url
             item.width = width
             item.height = height
             BetaDocsSchemeService.sync_thumbnail(beta)

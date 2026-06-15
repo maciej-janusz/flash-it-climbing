@@ -31,5 +31,7 @@ class UserCreate(schemas.BaseUserCreate, BaseUser):
 class UserRead(schemas.BaseUser[PyObjectId], BaseUser):
     pass
 
-class UserUpdate(schemas.BaseUserUpdate, BaseUser):
-    pass
+class UserUpdate(schemas.BaseUserUpdate):
+    first_name: Optional[str] = Field(None, min_length=2)
+    last_name: Optional[str] = Field(None, min_length=2)
+    picture: Optional[str] = Field(None)

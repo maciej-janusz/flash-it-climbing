@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import type { Crag } from "@/types/api";
+import { useTranslations } from "next-intl";
 
 interface CragHeaderProps {
   crag: Crag;
@@ -9,6 +10,7 @@ interface CragHeaderProps {
  * Component displaying the header section of a crag detail page.
  */
 export function CragHeader({ crag }: CragHeaderProps) {
+  const t = useTranslations('Crag');
   return (
     <div className="glass-card p-10 md:p-12 rounded-[3rem] relative overflow-hidden">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
@@ -31,7 +33,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
           href="/add-route" 
           className="bg-flash-primary text-black px-8 py-4 rounded-2xl font-bold hover:scale-105 transition-all shadow-lg shadow-flash-primary/20 whitespace-nowrap text-center"
         >
-          + Dodaj drogę tutaj
+          {t('add_route_here')}
         </Link>
       </div>
       

@@ -5,10 +5,12 @@ import { createPortal } from 'react-dom';
 import { Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
+import { useFileDrop } from '@/hooks/useFileDrop';
 import { RouteScheme, Hold as BackendHold, HoldType } from '@/types/betadocs';
 import { SchemeToolMenu, Mode } from './scheme/SchemeToolMenu';
 import { SchemeOptionMenu } from './scheme/SchemeOptionMenu';
 import { SchemeCanvas, Stroke, Rect } from './scheme/SchemeCanvas';
+import { useTranslations } from "next-intl";
 
 interface SchemeCellProps {
   isFocused: boolean;
@@ -23,7 +25,8 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const toast = useToast();
   const [bgImage, setBgImage] = useState<string | null>(initialData?.image_url || null);
   const [mounted, setMounted] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const t = useTranslations('BetaDocs');
+
   const [isUploading, setIsUploading] = useState(false);
   const exportCanvasRef = useRef<(() => Promise<Blob | null>) | null>(null);
   
@@ -74,7 +77,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
 
   const processImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      toast.error("Proszę wybrać plik graficzny (zdjęcie).");
+      toast.error(t('media_err_image_type'));
       return;
     }
     
@@ -96,7 +99,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
           }
         }
       } catch (err: any) {
-        toast.error(err.message || "Wystąpił błąd podczas wgrywania obrazu.");
+        toast.error(err.message || t('scheme_err_upload'));
       } finally {
         setIsUploading(false);
       }
@@ -121,31 +124,16 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
     if (file) processImageFile(file);
   };
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) processImageFile(file);
-  };
+  const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useFileDrop(processImageFile);
 
   const getModeInfo = () => {
     switch(mode) {
-      case 'add-hold': return { title: 'Dodawanie Chwytów', hint: 'Kliknij na zdjęcie, aby dodać' };
-      case 'draw-line': return { title: 'Rysowanie Linii', hint: 'Przeciągnij myszą, aby narysować' };
-      case 'draw-rect': return { title: 'Rysowanie Stref', hint: 'Przeciągnij, aby stworzyć strefę' };
-      case 'edit-hold': return { title: 'Edycja', hint: 'Przesuń chwyt lub kliknij, by edytować' };
-      case 'delete-hold': return { title: 'Usuwanie Chwytów', hint: 'Kliknij na chwyt, aby usunąć' };
-      case 'erase-draw': return { title: 'Gumka', hint: 'Przeciągnij po rysunkach, aby zmazać' };
+      case 'add-hold': return { title: t('scheme_mode_add'), hint: t('scheme_hint_add') };
+      case 'draw-line': return { title: t('scheme_mode_line'), hint: t('scheme_hint_line') };
+      case 'draw-rect': return { title: t('scheme_mode_rect'), hint: t('scheme_hint_rect') };
+      case 'edit-hold': return { title: t('scheme_mode_edit'), hint: t('scheme_hint_edit') };
+      case 'delete-hold': return { title: t('scheme_mode_delete'), hint: t('scheme_hint_delete') };
+      case 'erase-draw': return { title: t('scheme_mode_erase'), hint: t('scheme_hint_erase') };
       default: return { title: '', hint: '' };
     }
   };
@@ -156,7 +144,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
       if (isFocused && bgImage) {
         onStatusChange(modeInfo);
       } else if (isFocused && !bgImage) {
-        onStatusChange({ title: 'Wgrywanie Zdjęcia', hint: 'Wybierz plik ze schematem' });
+        onStatusChange({ title: t('scheme_upload_title'), hint: t('scheme_upload_hint') });
       } else {
         onStatusChange(null);
       }
@@ -255,7 +243,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
             mode={mode} 
             setMode={setMode} 
             onClearAll={() => {
-              if (window.confirm("Czy na pewno chcesz usunąć wszystko ze schematu? Tej operacji nie można cofnąć.")) {
+              if (window.confirm(t('scheme_clear_confirm'))) {
                 setStrokes([]); setRects([]); setHolds([]); setEraserStrokes([]); setSelectedHoldId(null); 
                 
                 if (onChange && bgImage) {
@@ -320,15 +308,15 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
               <Upload className="w-8 h-8 text-flash-primary" />
             </div>
             <div className="text-center">
-              <p className="font-semibold text-flash-text">Wgraj zdjęcie balda</p>
-              <p className="text-sm text-flash-text-muted">Kliknij, lub przeciągnij i upuść plik</p>
+              <p className="font-semibold text-flash-text">{t('scheme_upload_btn')}</p>
+              <p className="text-sm text-flash-text-muted">{t('scheme_upload_btn_hint')}</p>
             </div>
             <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
           </label>
         ) : isUploading ? (
           <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 w-full h-full relative z-20">
              <div className="w-12 h-12 border-4 border-flash-primary border-t-transparent rounded-full animate-spin" />
-             <p className="text-flash-text font-bold animate-pulse">Przetwarzanie obrazu...</p>
+             <p className="text-flash-text font-bold animate-pulse">{t('scheme_processing')}</p>
           </div>
         ) : (
           <SchemeCanvas

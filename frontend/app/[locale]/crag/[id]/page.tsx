@@ -1,14 +1,16 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import { useCrag } from "@/hooks/useCrag";
 import { CragHeader } from "@/components/crag/CragHeader";
 import { ArrowLeft } from "lucide-react";
 import { RouteSearch } from "@/components/crag/RouteSearch";
 import { RouteList } from "@/components/crag/RouteList";
+import { useTranslations } from "next-intl";
 
 export default function CragDetailPage() {
+  const t = useTranslations('Crag');
   const { id } = useParams() as { id: string };
   const {
     crag,
@@ -23,7 +25,7 @@ export default function CragDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
         <div className="w-12 h-12 border-4 border-flash-primary border-t-transparent rounded-full animate-spin" />
-        <p className="mt-4 text-flash-text-muted font-bold">Ładowanie rejonu...</p>
+        <p className="mt-4 text-flash-text-muted font-bold">{t('loading')}</p>
       </div>
     );
   }
@@ -32,7 +34,7 @@ export default function CragDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <h1 className="text-4xl font-black text-white mb-4">404</h1>
-        <p className="text-xl text-flash-text-muted">Nie znaleźliśmy takiego rejonu.</p>
+        <p className="text-xl text-flash-text-muted">{t('not_found')}</p>
       </div>
     );
   }
@@ -40,7 +42,7 @@ export default function CragDetailPage() {
   return (
     <div className="max-w-5xl mx-auto py-12 px-4">
       <Link href="/" className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
-        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> Powrót 
+        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> {t('back')} 
       </Link>
 
       <div className="animate-fade-in space-y-12">
@@ -50,7 +52,7 @@ export default function CragDetailPage() {
         <div className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <h2 className="text-2xl font-black text-white flex items-center gap-3">
-              Dostępne drogi <span className="text-flash-text-muted text-lg">({routes.length})</span>
+              {t('available_routes')} <span className="text-flash-text-muted text-lg">({routes.length})</span>
             </h2>
             
             <RouteSearch 

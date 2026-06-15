@@ -18,6 +18,7 @@ export default async function BetaViewPage({ params }: { params: Promise<{ id: s
         routeId={beta.route_id} 
         betaId={beta._id}
         authorId={beta.author_id}
+        authorName={beta.author_name}
       />
     </div>
   );

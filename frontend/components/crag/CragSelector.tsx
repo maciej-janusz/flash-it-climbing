@@ -6,6 +6,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import type { Crag } from "@/types/api";
 import { Search } from "lucide-react";
 import { Input } from "../ui/Input";
+import { useTranslations } from "next-intl";
 
 interface CragSelectorProps {
   selectedCrag: Crag | null;
@@ -20,6 +21,7 @@ export function CragSelector({ selectedCrag, onSelect, disabled, countryId }: Cr
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const t = useTranslations('CragSelector');
 
   useEffect(() => {
     async function fetchResults() {
@@ -68,7 +70,7 @@ export function CragSelector({ selectedCrag, onSelect, disabled, countryId }: Cr
           }}
           className="text-flash-primary hover:text-flash-primary-hover font-black text-xs uppercase tracking-widest"
         >
-          Zmień
+          {t('change')}
         </button>
       </div>
     );
@@ -78,7 +80,7 @@ export function CragSelector({ selectedCrag, onSelect, disabled, countryId }: Cr
     <div className="relative" ref={containerRef}>
       <Input
         icon={<Search className="w-4 h-4" />}
-        placeholder="Wyszukaj rejon (min. 2 znaki)..."
+        placeholder={t('search_placeholder')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         disabled={disabled}
@@ -89,7 +91,7 @@ export function CragSelector({ selectedCrag, onSelect, disabled, countryId }: Cr
       )}
       {isOpen && query.length >= 2 && results.length === 0 && !loading && (
         <div className="absolute z-30 w-full mt-2 bg-[#0a0a0a] rounded-2xl border border-white/10 p-8 text-center text-flash-text-muted shadow-2xl">
-          Nie znaleziono rejonu...
+          {t('not_found')}
         </div>
       )}
       {isOpen && results.length > 0 && (

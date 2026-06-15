@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { Upload, X, PlayCircle, Link as LinkIcon, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/useToast';
+import { useFileDrop } from '@/hooks/useFileDrop';
+import { useTranslations } from "next-intl";
 
 import { RouteMedia } from '@/types/betadocs';
 
@@ -34,6 +36,7 @@ function getEmbedUrl(url: string) {
 
 export function MediaCell({ isFocused, onStatusChange, initialData, onChange, onMediaUpload, onVideoUpdate }: MediaCellProps) {
   const toast = useToast();
+  const t = useTranslations('BetaDocs');
   const [mediaUrl, setMediaUrl] = useState<string | null>(
     initialData ? (initialData.content.media_type === 'image' ? initialData.content.url : initialData.content.video_url) : null
   );
@@ -42,15 +45,15 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
   );
   const [isPastingVideo, setIsPastingVideo] = useState(false);
   const [videoInput, setVideoInput] = useState('');
-  const [isDragging, setIsDragging] = useState(false);
+
 
   useEffect(() => {
     if (onStatusChange) {
       if (isFocused) {
         if (!mediaUrl) {
-          onStatusChange({ title: 'Dodawanie Multimediów', hint: 'Wybierz zdjęcie lub wklej link do wideo' });
+          onStatusChange({ title: t('media_add_title'), hint: t('media_add_hint') });
         } else {
-          onStatusChange({ title: 'Podgląd Multimediów', hint: 'Załączony plik ' + (mediaType === 'video' ? 'wideo' : 'graficzny') });
+          onStatusChange({ title: t('media_preview_title'), hint: mediaType === 'video' ? t('media_preview_video') : t('media_preview_image') });
         }
       } else {
         onStatusChange(null);
@@ -76,7 +79,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
 
   const processImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      toast.error("Proszę wybrać plik graficzny (zdjęcie).");
+      toast.error(t('media_err_image_type'));
       return;
     }
 
@@ -88,10 +91,10 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
           setMediaType('image');
           emitChange(result.url, 'image');
         } else {
-          toast.error("Wystąpił błąd podczas przesyłania zdjęcia.");
+          toast.error(t('media_err_image_upload'));
         }
       } catch (e) {
-        toast.error("Wystąpił błąd podczas przesyłania zdjęcia.");
+        toast.error(t('media_err_image_upload'));
       }
     } else {
       setMediaType('image');
@@ -112,22 +115,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
     if (file) processImageFile(file);
   };
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) processImageFile(file);
-  };
+  const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useFileDrop(processImageFile);
 
   const handleAddVideo = async () => {
     const url = videoInput.trim();
@@ -138,7 +126,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
     const vimeoRegExp = /(?:www\.|player\.)?vimeo.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)(?:[a-zA-Z0-9_\-]+)?/i;
     
     if (!url.match(ytRegExp) && !url.match(vimeoRegExp)) {
-      toast.error("Proszę podać poprawny link do filmu z serwisu YouTube lub Vimeo.");
+      toast.error(t('media_err_video_link'));
       return;
     }
 
@@ -151,10 +139,10 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
           setIsPastingVideo(false);
           emitChange(result.video_url, 'video');
         } else {
-          toast.error("Wystąpił błąd podczas zapisywania wideo.");
+          toast.error(t('media_err_video_save'));
         }
       } catch (e) {
-        toast.error("Wystąpił błąd podczas zapisywania wideo.");
+        toast.error(t('media_err_video_save'));
       }
     } else {
       setMediaUrl(url);
@@ -165,7 +153,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
   };
 
   const removeMedia = () => {
-    if (window.confirm("Czy na pewno chcesz usunąć to medium?")) {
+    if (window.confirm(t('media_delete_confirm'))) {
       setMediaUrl(null);
       setMediaType(null);
       setVideoInput('');
@@ -192,8 +180,8 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
                   <Upload className="w-6 h-6" />
                 </div>
                 <div className="text-center">
-                  <p className="font-semibold text-sm">Wgraj zdjęcie</p>
-                  <p className="text-xs text-flash-text-muted mt-1">Z dysku lub przeciągnij i upuść</p>
+                  <p className="font-semibold text-sm">{t('media_upload_img')}</p>
+                  <p className="text-xs text-flash-text-muted mt-1">{t('media_upload_img_hint')}</p>
                 </div>
                 <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
               </label>
@@ -206,8 +194,8 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
                   <LinkIcon className="w-6 h-6" />
                 </div>
                 <div className="text-center">
-                  <p className="font-semibold text-sm">Link do Wideo</p>
-                  <p className="text-xs text-flash-text-muted mt-1">YouTube / Vimeo</p>
+                  <p className="font-semibold text-sm">{t('media_video_link')}</p>
+                  <p className="text-xs text-flash-text-muted mt-1">{t('media_video_link_hint')}</p>
                 </div>
               </button>
             </div>
@@ -217,8 +205,8 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
                 <div className="inline-flex p-3 bg-purple-500/10 rounded-full text-purple-500 mb-3">
                   <PlayCircle className="w-6 h-6" />
                 </div>
-                <p className="font-semibold text-flash-text">Wklej link do wideo</p>
-                <p className="text-xs text-flash-text-muted mt-1">Obsługiwane: YouTube, Vimeo</p>
+                <p className="font-semibold text-flash-text">{t('media_paste_link')}</p>
+                <p className="text-xs text-flash-text-muted mt-1">{t('media_supported_links')}</p>
               </div>
               
               <div className="flex gap-2">
@@ -235,14 +223,14 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
                   disabled={!videoInput.trim()}
                   className="bg-flash-primary text-white px-4 py-2 rounded-lg font-medium text-sm hover:bg-[#D94A00] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
-                  <Check className="w-4 h-4" /> Dodaj
+                  <Check className="w-4 h-4" /> {t('media_add_btn')}
                 </button>
               </div>
               <button 
                 onClick={() => setIsPastingVideo(false)}
                 className="text-xs text-flash-text-muted hover:text-white transition-colors"
               >
-                Anuluj
+                {t('media_cancel_btn')}
               </button>
             </div>
           )}
@@ -265,7 +253,7 @@ export function MediaCell({ isFocused, onStatusChange, initialData, onChange, on
               }}
               className="px-3 py-1.5 text-xs font-bold text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:text-white hover:border-flash-primary rounded-lg transition-colors"
             >
-              Zmień plik / Wyczyść
+              {t('media_change_clear')}
             </button>
           </div>
 

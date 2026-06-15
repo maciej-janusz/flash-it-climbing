@@ -77,8 +77,9 @@ async def test_hold_operations(test_user, test_route):
     scheme_item = RouteScheme(image_url="http://scheme.png", height=100, width=200, holds=[])
     await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(order=-1, data=scheme_item), test_user)
     
-    hold1 = Hold(type=HoldType.CRIMP, x=0.1, y=0.2, size=0.05, angle=90.0)
-    hold2 = Hold(type=HoldType.JUG, x=0.5, y=0.6, size=0.1, angle=0.0)
+    hold1 = Hold(type=HoldType.LEFT, x=0.1, y=0.2, size=0.05)
+    hold1_updated = Hold(type=HoldType.RIGHT, x=0.5, y=0.5, size=0.1)
+    hold2 = Hold(type=HoldType.RIGHT, x=0.5, y=0.6, size=0.1)
     
     await BetaDocsSchemeService.add_hold(beta_id_str, 0, AddHold(order=-1, hold=hold1), test_user)
     await BetaDocsSchemeService.add_hold(beta_id_str, 0, AddHold(order=0, hold=hold2), test_user)
@@ -86,18 +87,18 @@ async def test_hold_operations(test_user, test_route):
     db_beta = await BetaDocument.get(beta_data["id"])
     holds = db_beta.items[0].holds
     assert len(holds) == 2
-    assert holds[0].type == HoldType.JUG.value
-    assert holds[1].type == HoldType.CRIMP.value
+    assert holds[0].type == HoldType.RIGHT.value
+    assert holds[1].type == HoldType.LEFT.value
     
-    hold3 = Hold(type=HoldType.SLOPER, x=0.9, y=0.9, size=0.2, angle=180.0)
+    hold3 = Hold(type=HoldType.FOOT, x=0.9, y=0.9, size=0.2)
     await BetaDocsSchemeService.update_hold(beta_id_str, 0, 1, UpdateHold(hold=hold3), test_user)
     
     db_beta = await BetaDocument.get(beta_data["id"])
-    assert db_beta.items[0].holds[1].type == HoldType.SLOPER.value
+    assert db_beta.items[0].holds[1].type == HoldType.FOOT.value
     
     await BetaDocsSchemeService.update_hold(beta_id_str, 0, -1, UpdateHold(hold=hold1), test_user)
     db_beta = await BetaDocument.get(beta_data["id"])
-    assert db_beta.items[0].holds[-1].type == HoldType.CRIMP.value
+    assert db_beta.items[0].holds[-1].type == HoldType.LEFT.value
     
     await BetaDocsSchemeService.remove_hold(beta_id_str, 0, 0, test_user)
     db_beta = await BetaDocument.get(beta_data["id"])

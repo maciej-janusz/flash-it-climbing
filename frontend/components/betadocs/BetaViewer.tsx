@@ -3,23 +3,23 @@
 import React from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
 import { ArrowLeft, Edit2 } from 'lucide-react';
-import Link from 'next/link';
+import { Link } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/AuthContext';
+import { useTranslations } from 'next-intl';
 
-import { ReadOnlyScheme } from './viewer/ReadOnlyScheme';
-import { ReadOnlyText } from './viewer/ReadOnlyText';
-import { ReadOnlyMedia } from './viewer/ReadOnlyMedia';
+import { BetaViewerCellRenderer } from './BetaViewerCellRenderer';
 
-export function BetaViewer({ name, items, routeId, betaId, authorId }: { name: string; items: BetaItem[]; routeId: string; betaId: string; authorId: string; }) {
+export function BetaViewer({ name, items, routeId, betaId, authorId, authorName }: { name: string; items: BetaItem[]; routeId: string; betaId: string; authorId: string; authorName?: string; }) {
   const { user } = useAuth();
   const isAuthor = user && (user.id === authorId || (user as any)._id === authorId);
+  const t = useTranslations('BetaDocs');
 
   return (
     <div className="max-w-4xl mx-auto pt-24 pb-12 px-4 md:px-0">
       <div className="flex items-center justify-between mb-8">
         <Link href={`/route/${routeId}`} className="inline-flex items-center gap-2 text-flash-primary font-bold hover:underline">
           <ArrowLeft className="w-5 h-5" />
-          Wróć do drogi
+          {t('back_to_route')}
         </Link>
         
         {isAuthor && (
@@ -28,34 +28,30 @@ export function BetaViewer({ name, items, routeId, betaId, authorId }: { name: s
             className="inline-flex items-center gap-2 px-4 py-2 bg-flash-primary text-white rounded-xl font-bold hover:bg-flash-primary/90 transition-colors"
           >
             <Edit2 className="w-4 h-4" />
-            Edytuj Patent
+            {t('edit_beta')}
           </Link>
         )}
       </div>
       
-      <h1 className="text-4xl md:text-5xl font-black text-white mb-12 tracking-tight">{name}</h1>
+      <div className="mb-12">
+        <h1 className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tight">{name}</h1>
+        {authorName && (
+          <div className="flex items-center gap-2 text-flash-text-muted">
+            <span className="text-sm font-medium px-3 py-1 bg-white/5 rounded-full border border-white/10">
+              {t('author')}: <span className="text-white">{authorName}</span>
+            </span>
+          </div>
+        )}
+      </div>
 
       {items.length === 0 ? (
         <div className="glass-card p-12 text-center rounded-3xl">
-          <p className="text-flash-text-muted text-lg">Ten dokument BetaDocs nie zawiera jeszcze żadnych sekcji.</p>
+          <p className="text-flash-text-muted text-lg">{t('no_sections')}</p>
         </div>
       ) : (
         <div className="space-y-8">
           {items.map((item, index) => {
-            if (item.item_type === 'desc') {
-              return <ReadOnlyText key={index} item={item as RouteDesc} />;
-            }
-            if (item.item_type === 'media') {
-              return <ReadOnlyMedia key={index} item={item as RouteMedia} />;
-            }
-            if (item.item_type === 'scheme') {
-              return (
-                <div key={index} className="glass-card p-6 md:p-8 rounded-3xl">
-                  <ReadOnlyScheme item={item as RouteScheme} />
-                </div>
-              );
-            }
-            return null;
+            return <BetaViewerCellRenderer key={index} item={item} />;
           })}
         </div>
       )}

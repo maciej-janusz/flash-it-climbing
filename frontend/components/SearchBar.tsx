@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import { Search, ArrowRight } from "lucide-react";
 import { searchRoutes, searchCrags } from "@/lib/api";
 import type { Route, Crag } from "@/types/api";
 import { Input } from "./ui/Input";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useTranslations } from "next-intl";
 
 type Tab = "routes" | "crags";
 
@@ -21,6 +22,7 @@ export function SearchBar() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const t = useTranslations('SearchBar');
 
   useEffect(() => {
     async function performSearch() {
@@ -82,7 +84,7 @@ export function SearchBar() {
         >
           <div className="flex items-center gap-3">
             <Search className="w-5 h-5 md:w-4 md:h-4 text-flash-primary opacity-80" />
-            <span className="hidden md:inline">Szukaj dróg i rejonów...</span>
+            <span className="hidden md:inline">{t('placeholder_all')}</span>
           </div>
           <kbd className="hidden md:inline-flex h-5 items-center gap-1 rounded border border-white/10 bg-black/30 px-1.5 font-mono text-[10px] font-medium text-flash-text-disabled">
             <span className="text-xs">⌘</span>K
@@ -103,23 +105,22 @@ export function SearchBar() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={tab === "routes" ? "Szukaj dróg..." : "Szukaj rejonów..."}
+              placeholder={tab === "routes" ? t('placeholder_routes') : t('placeholder_crags')}
               className="flex-1 bg-transparent border-none outline-none text-lg text-white placeholder:text-flash-text-disabled"
             />
-            {/* Quick tabs inside the input row */}
             <div className="hidden sm:flex bg-white/5 p-1 rounded-xl border border-white/5">
-              {(["routes", "crags"] as const).map((t) => (
+              {(["routes", "crags"] as const).map((tabName) => (
                 <button
-                  key={t}
+                  key={tabName}
                   type="button"
-                  onClick={() => setTab(t)}
+                  onClick={() => setTab(tabName)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
-                    tab === t 
+                    tab === tabName 
                       ? "bg-flash-primary text-black shadow-lg shadow-flash-primary/20" 
                       : "text-flash-text-muted hover:text-white"
                   }`}
                 >
-                  {t === "routes" ? "Drogi" : "Rejony"}
+                  {tabName === "routes" ? t('tab_routes') : t('tab_crags')}
                 </button>
               ))}
             </div>
@@ -127,18 +128,18 @@ export function SearchBar() {
 
           {/* Mobile Quick Tabs (Visible only on small screens) */}
           <div className="sm:hidden flex bg-black/40 p-1 border-b border-white/5">
-            {(["routes", "crags"] as const).map((t) => (
+            {(["routes", "crags"] as const).map((tabName) => (
               <button
-                key={t}
+                key={tabName}
                 type="button"
-                onClick={() => setTab(t)}
+                onClick={() => setTab(tabName)}
                 className={`flex-1 py-2 text-xs font-black transition-all ${
-                  tab === t 
+                  tab === tabName 
                     ? "text-flash-primary bg-white/5 rounded-lg" 
                     : "text-flash-text-muted"
                 }`}
               >
-                {t === "routes" ? "Drogi" : "Rejony"}
+                {tabName === "routes" ? t('tab_routes') : t('tab_crags')}
               </button>
             ))}
           </div>
@@ -147,19 +148,19 @@ export function SearchBar() {
           <div className="max-h-[350px] overflow-y-auto p-3 bg-black/40">
             {!searched && query.length < 2 ? (
               <div className="py-8 text-center text-flash-text-disabled text-sm font-medium">
-                Wpisz przynajmniej 2 znaki, aby rozpocząć wyszukiwanie...
+                {t('min_chars')}
               </div>
             ) : loading ? (
               <div className="py-12 flex flex-col items-center justify-center gap-3">
                  <div className="w-6 h-6 border-2 border-flash-primary border-t-transparent rounded-full animate-spin" />
-                 <p className="text-[10px] font-black text-flash-text-disabled uppercase tracking-[0.3em]">Szukanie w bazie</p>
+                 <p className="text-[10px] font-black text-flash-text-disabled uppercase tracking-[0.3em]">{t('searching')}</p>
               </div>
             ) : results.length === 0 ? (
                <div className="py-12 text-center flex flex-col items-center gap-2">
                  <p className="text-sm font-bold text-flash-text-disabled uppercase tracking-widest opacity-80">
-                   Brak wyników dla „{debouncedQuery.trim()}"
+                   {t('no_results')} „{debouncedQuery.trim()}"
                  </p>
-                 <span className="text-xs text-flash-text-muted">Spróbuj wpisać inną frazę.</span>
+                 <span className="text-xs text-flash-text-muted">{t('try_different')}</span>
                </div>
             ) : tab === "routes" ? (
               <ul className="space-y-1">
@@ -215,13 +216,13 @@ export function SearchBar() {
 
           {/* Footer Area with Add Route Link */}
           <div className="p-4 bg-[#0a0a0a] border-t border-white/5 flex items-center justify-between shadow-inner">
-            <span className="text-xs text-flash-text-muted font-medium">Nie znalazłeś tego, czego szukasz?</span>
+            <span className="text-xs text-flash-text-muted font-medium">{t('not_found')}</span>
             <Link 
               href="/add-route" 
               onClick={() => setIsOpen(false)}
               className="text-xs font-bold text-flash-primary hover:text-white transition-colors flex items-center gap-1.5 group px-3 py-1.5 bg-flash-primary/10 rounded-lg hover:bg-flash-primary/20"
             >
-               Dodaj nową drogę <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+               {t('add_route')} <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
         </div>

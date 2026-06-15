@@ -1,0 +1,95 @@
+import React from 'react';
+import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
+import { TextCell } from './cells/TextCell';
+import { SchemeCell } from './cells/SchemeCell';
+import { MediaCell } from './cells/MediaCell';
+import { uploadBetaMediaImage, updateBetaMediaVideo, uploadBetaImage } from '@/lib/api';
+import { processImage } from '@/lib/image';
+
+interface BetaEditorCellRendererProps {
+  section: { id: string; type: string; data: BetaItem };
+  index: number;
+  betaId: string;
+  isFocused: boolean;
+  updateSectionData: (id: string, data: BetaItem) => void;
+  handleStatusChange: (id: string, status: {title: string, hint: string} | null) => void;
+  debouncedCanvasSave: (id: string, blob: Blob | null) => void;
+  sectionsRef: React.MutableRefObject<{ id: string; type: string; data: BetaItem }[]>;
+  withSaveState: <T>(fn: () => Promise<T>) => Promise<T>;
+}
+
+export function BetaEditorCellRenderer({
+  section,
+  index,
+  betaId,
+  isFocused,
+  updateSectionData,
+  handleStatusChange,
+  debouncedCanvasSave,
+  sectionsRef,
+  withSaveState
+}: BetaEditorCellRendererProps) {
+  switch (section.type) {
+    case 'text':
+      return (
+        <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px] cursor-text">
+          <TextCell 
+            initialContent={(section.data as RouteDesc).description} 
+            onChange={(description) => updateSectionData(section.id, { ...section.data, description } as RouteDesc)}
+            isFocused={isFocused} 
+            onStatusChange={(status) => handleStatusChange(section.id, status)} 
+          />
+        </div>
+      );
+    case 'media':
+      return (
+        <div className="w-full">
+          <MediaCell 
+            initialData={section.data as RouteMedia}
+            onChange={(data) => updateSectionData(section.id, data)}
+            isFocused={isFocused} 
+            onStatusChange={(status) => handleStatusChange(section.id, status)} 
+            onMediaUpload={async (file) => {
+              try {
+                const response = await uploadBetaMediaImage(betaId, index, file, "Zdjęcie beta");
+                return { url: response.url, width: response.width, height: response.height };
+              } catch (err) {
+                console.error("Failed to upload media image:", err);
+                return null;
+              }
+            }}
+            onVideoUpdate={async (url) => {
+              try {
+                const response = await updateBetaMediaVideo(betaId, index, url);
+                return { video_url: response.video_url };
+              } catch (err) {
+                console.error("Failed to update media video:", err);
+                throw err;
+              }
+            }}
+          />
+        </div>
+      );
+    case 'scheme':
+      return (
+        <div className="w-full">
+          <SchemeCell 
+            initialData={section.data as RouteScheme}
+            onChange={(data) => updateSectionData(section.id, data)}
+            isFocused={isFocused} 
+            onStatusChange={(status) => handleStatusChange(section.id, status)} 
+            onCanvasSaveRequest={(blob) => debouncedCanvasSave(section.id, blob)}
+            onImageUpload={async (file) => {
+              const processed = await processImage(file);
+              const sectionIndex = sectionsRef.current.findIndex(s => s.id === section.id);
+              if (sectionIndex === -1) throw new Error("Section not found");
+              const result = await withSaveState(() => uploadBetaImage(betaId, sectionIndex, processed));
+              return { url: result.image_url, width: result.width, height: result.height };
+            }}
+          />
+        </div>
+      );
+    default:
+      return null;
+  }
+}

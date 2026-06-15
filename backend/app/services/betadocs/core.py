@@ -10,12 +10,20 @@ from .base import BetaDocsBaseService
 
 class BetaDocsCoreService(BetaDocsBaseService):
     @staticmethod
-    async def get_beta(beta_id: str) -> BetaDocument:
+    async def get_beta(beta_id: str) -> dict:
         beta_id = validate_id(beta_id)
         beta = await BetaDocument.get(beta_id)
         if not beta:
             raise HTTPException(status_code=404, detail="Beta not found")
-        return beta
+        
+        beta_dict = beta.model_dump()
+        author = await UserDocument.get(beta.author_id)
+        if author:
+            beta_dict["author_name"] = f"{author.first_name} {author.last_name}"
+        else:
+            beta_dict["author_name"] = "Nieznany autor"
+            
+        return beta_dict
 
     @staticmethod
     async def create_beta(beta_info: BetaCreate, user: UserDocument) -> dict:
@@ -52,11 +60,15 @@ class BetaDocsCoreService(BetaDocsBaseService):
             if isinstance(item, RouteScheme):
                 if item.image_url:
                     urls_to_delete.append(item.image_url)
+                if getattr(item, "thumbnail_url", None):
+                    urls_to_delete.append(item.thumbnail_url)
                 if item.canvas_url:
                     urls_to_delete.append(item.canvas_url)
             elif isinstance(item, RouteMedia):
                 if isinstance(item.content, ImageMedia):
                     urls_to_delete.append(item.content.url)
+                    if getattr(item.content, "thumbnail_url", None):
+                        urls_to_delete.append(item.content.thumbnail_url)
 
         await beta.delete()
 
@@ -115,6 +127,11 @@ class BetaDocsCoreService(BetaDocsBaseService):
                     await StorageService.delete_file(deleted_item.image_url)
                 except Exception:
                     pass
+            if getattr(deleted_item, "thumbnail_url", None):
+                try:
+                    await StorageService.delete_file(deleted_item.thumbnail_url)
+                except Exception:
+                    pass
             if deleted_item.canvas_url:
                 try:
                     await StorageService.delete_file(deleted_item.canvas_url)
@@ -126,6 +143,11 @@ class BetaDocsCoreService(BetaDocsBaseService):
                     await StorageService.delete_file(deleted_item.content.url)
                 except Exception:
                     pass
+                if getattr(deleted_item.content, "thumbnail_url", None):
+                    try:
+                        await StorageService.delete_file(deleted_item.content.thumbnail_url)
+                    except Exception:
+                        pass
         return None
 
     @staticmethod
@@ -143,11 +165,43 @@ class BetaDocsCoreService(BetaDocsBaseService):
         return None
 
     @staticmethod
-    async def get_route_betas(route_id: str) -> list[BetaDocument]:
+    async def get_route_betas(route_id: str) -> list[dict]:
         from beanie import PydanticObjectId
         try:
             route_oid = PydanticObjectId(route_id)
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid route ID")
         betas = await BetaDocument.find(BetaDocument.route_id == route_oid).to_list()
-        return betas
+        
+        result = []
+        users_cache = {}
+        for beta in betas:
+            beta_dict = beta.model_dump()
+            author_id = beta.author_id
+            if author_id not in users_cache:
+                users_cache[author_id] = await UserDocument.get(author_id)
+            
+            author = users_cache[author_id]
+            if author:
+                beta_dict["author_name"] = f"{author.first_name} {author.last_name}"
+            else:
+                beta_dict["author_name"] = "Nieznany autor"
+            result.append(beta_dict)
+            
+        return result
+
+    @staticmethod
+    async def get_my_betas(user: UserDocument, page: int = 1, limit: int = 20) -> list[dict]:
+        skip = (page - 1) * limit
+        betas = await BetaDocument.find(
+            BetaDocument.author_id == user.id
+        ).sort("-id").skip(skip).limit(limit).to_list()
+        
+        result = []
+        author_name = f"{user.first_name} {user.last_name}"
+        for beta in betas:
+            beta_dict = beta.model_dump()
+            beta_dict["author_name"] = author_name
+            result.append(beta_dict)
+            
+        return result

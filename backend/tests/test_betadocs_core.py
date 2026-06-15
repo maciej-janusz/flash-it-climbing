@@ -32,7 +32,8 @@ async def test_get_beta(test_user, test_route):
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     
     beta = await BetaDocsCoreService.get_beta(str(beta_data["id"]))
-    assert beta.name == "My First Beta"
+    assert beta["name"] == "My First Beta"
+    assert len(beta["items"]) == 0
 
 async def test_get_beta_not_found():
     from beanie import PydanticObjectId

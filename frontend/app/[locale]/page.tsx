@@ -1,12 +1,15 @@
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import { Plus, Mountain, MapPin } from "lucide-react";
 import { FeatureCard } from "@/components/home/FeatureCard";
+import { getTranslations } from "next-intl/server";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const t = await getTranslations('Home');
+
   const features = [
-    { title: "Niesamowite Rejony", desc: "Tysiące zweryfikowanych miejsc wspinaczkowych.", icon: <Mountain className="w-8 h-8 text-flash-primary" /> },
-    { title: "Precyzyjne Mapy", desc: "Zawsze trafisz pod właściwy sektor.", icon: <MapPin className="w-8 h-8 text-flash-primary" /> },
-    { title: "Społeczność", desc: "Dziel się z innymi swoimi przejściami.", icon: <Mountain className="w-8 h-8 text-flash-primary" /> }
+    { title: t('features_1_title'), desc: t('features_1_desc'), icon: <Mountain className="w-8 h-8 text-flash-primary" /> },
+    { title: t('features_2_title'), desc: t('features_2_desc'), icon: <MapPin className="w-8 h-8 text-flash-primary" /> },
+    { title: t('features_3_title'), desc: t('features_3_desc'), icon: <Mountain className="w-8 h-8 text-flash-primary" /> }
   ];
 
   return (
@@ -21,17 +24,17 @@ export default function HomePage() {
         
         <div className="relative z-10 max-w-2xl">
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
-            Twoja kolejna <span className="text-flash-primary text-glow inline-block hover:scale-105 transition-transform duration-500">życiówka</span> zaczyna się tutaj.
+            {t('hero_title_1')}<span className="text-flash-primary text-glow inline-block hover:scale-105 transition-transform duration-500">{t('hero_highlight')}</span>{t('hero_title_2')}
           </h1>
           <p className="text-lg md:text-xl text-flash-text-muted mb-10 leading-relaxed font-light">
-            Odkrywaj ukryte sektory, analizuj ruchy z BetaDocs i śledź swoje projekty w całkowicie nowym, zapierającym dech standardzie.
+            {t('hero_desc')}
           </p>
           <div className="flex flex-wrap gap-4">
             <Link href="/add-route" className="px-8 py-4 bg-gradient-to-r from-flash-primary to-flash-accent hover:from-flash-primary-hover hover:to-flash-primary text-black font-extrabold rounded-2xl transition-all duration-300 shadow-[0_0_40px_-10px_rgba(242,92,5,0.6)] hover:shadow-[0_0_60px_-10px_rgba(242,92,5,0.8)] active:scale-95 flex items-center gap-2">
-              <Plus className="w-5 h-5" /> Rozpocznij projekt
+              <Plus className="w-5 h-5" /> {t('start_project')}
             </Link>
             <Link href="/explore" className="px-8 py-4 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white font-bold rounded-2xl transition-all duration-300 active:scale-95 backdrop-blur-md">
-              Eksploruj rejony
+              {t('explore_areas')}
             </Link>
           </div>
         </div>

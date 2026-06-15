@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { getCountries } from "@/lib/api";
 import type { Country, Crag } from "@/types/api";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/routing";
 
 /**
  * A custom hook for the explore page.

@@ -1,37 +1,44 @@
 import React from 'react';
-import { Edit2, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Edit2, Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useRouter } from "@/i18n/routing";
+import { useTranslations } from "next-intl";
 
 interface EditorHeaderProps {
   documentName: string;
   handleNameChange: (name: string) => void;
-  setIsEditingName: (isEditing: boolean) => void;
   saveState: 'idle' | 'saving' | 'saved' | 'error';
   retryFailedTasks: () => void;
+  onDelete?: () => void;
 }
 
 export function EditorHeader({
   documentName,
   handleNameChange,
-  setIsEditingName,
   saveState,
-  retryFailedTasks
+  retryFailedTasks,
+  onDelete
 }: EditorHeaderProps) {
+  const router = useRouter();
+  const t = useTranslations('BetaDocs');
+
   return (
     <div className="doc-title mb-8 md:mb-12 border-b border-flash-border pb-6 px-4 md:px-0">
       <div className="flex items-center gap-4 py-8">
-        <div className="flex items-center justify-center w-12 h-12 bg-flash-primary/10 rounded-xl border border-flash-primary/20 shrink-0">
-          <Edit2 className="w-6 h-6 text-flash-primary" />
-        </div>
+        <button 
+          onClick={() => router.back()}
+          title={t('header_back')}
+          className="flex items-center justify-center w-12 h-12 bg-flash-primary/10 hover:bg-flash-primary/20 rounded-xl border border-flash-primary/20 shrink-0 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-6 h-6 text-flash-primary" />
+        </button>
         <div className="flex-1 relative">
           <input 
             type="text" 
             value={documentName}
             onChange={(e) => handleNameChange(e.target.value)}
-            onBlur={() => setIsEditingName(false)}
-            onKeyDown={(e) => e.key === 'Enter' && setIsEditingName(false)}
             className="text-2xl md:text-4xl font-light tracking-tight bg-transparent border border-transparent hover:border-flash-border focus:border-flash-primary rounded-md px-3 py-1 outline-none text-flash-text w-full transition-all"
-            placeholder="Nazwa dokumentu..."
+            placeholder={t('header_doc_name')}
           />
         </div>
         
@@ -50,19 +57,29 @@ export function EditorHeader({
               <button 
                 onClick={retryFailedTasks}
                 className="flex items-center gap-1.5 hover:bg-red-500/20 px-2 py-1 -mx-2 -my-1 rounded-md transition-colors"
-                title="Kliknij, aby spróbować ponownie"
+                title={t('header_save_error_hint')}
               >
                 <AlertCircle className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                <span className="hidden md:inline">Błąd zapisu. Ponów</span>
+                <span className="hidden md:inline">{t('header_save_error')}</span>
               </button>
             )}
             {saveState !== 'error' && (
               <span className="hidden md:inline">
-                {saveState === 'saving' && "Zapisywanie..."}
-                {saveState === 'saved' && "Zapisano zmiany"}
+                {saveState === 'saving' && t('header_saving')}
+                {saveState === 'saved' && t('header_saved')}
               </span>
             )}
           </div>
+          
+          {onDelete && (
+            <button 
+              onClick={onDelete}
+              title={t('header_delete')}
+              className="flex items-center justify-center w-10 h-10 md:w-12 md:h-12 bg-red-500/10 hover:bg-red-500/20 rounded-xl border border-red-500/20 shrink-0 transition-colors cursor-pointer text-red-500 ml-2"
+            >
+              <Trash2 className="w-5 h-5" />
+            </button>
+          )}
         </div>
       </div>
     </div>

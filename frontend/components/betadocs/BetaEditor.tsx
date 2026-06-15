@@ -4,20 +4,19 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { GripVertical, Trash2, Type, Image as ImageIcon, Map, Check, Edit2, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { TextCell } from './cells/TextCell';
-import { SchemeCell } from './cells/SchemeCell';
-import { MediaCell } from './cells/MediaCell';
+import { BetaEditorCellRenderer } from './BetaEditorCellRenderer';
 import { EditorHeader } from './editor/EditorHeader';
 import { SortableBetaSection } from './editor/SortableBetaSection';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
 import { useDebouncedCallback } from '@/lib/hooks';
 import { useSaveState } from '@/hooks/useSaveState';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
-import { updateBetaName, updateBetaText, addBetaSection, deleteBetaSection, reorderBetaSection, uploadBetaImage, updateBetaHolds, uploadBetaCanvas, uploadBetaMediaImage, updateBetaMediaVideo } from '@/lib/api';
+import { updateBetaName, updateBetaText, addBetaSection, deleteBetaSection, reorderBetaSection, uploadBetaImage, updateBetaHolds, uploadBetaCanvas, uploadBetaMediaImage, updateBetaMediaVideo, deleteBeta } from '@/lib/api';
 import { processImage } from '@/lib/image';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
-import { useRouter } from 'next/navigation';
+import { useRouter } from "@/i18n/routing";
+import { useTranslations } from "next-intl";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -47,36 +46,24 @@ export function BetaEditor({
   const toast = useToast();
   const { user, loading: userLoading } = useAuth();
   const router = useRouter();
+  const t = useTranslations('BetaDocs');
 
   useEffect(() => {
     if (!userLoading) {
       if (!user) {
-        toast.error("Zaloguj się, aby edytować");
+        toast.error(t('login_to_edit'));
         router.push(`/beta/${betaId}`);
-      } else if (authorId && user.id !== authorId && user.id !== authorId) {
-        toast.error("Nie masz uprawnień do edycji tego dokumentu");
+      } else if (authorId && user.id !== authorId) {
+        toast.error(t('no_edit_permission'));
         router.push(`/beta/${betaId}`);
+      } else {
+        setIsAuthorized(true);
       }
     }
   }, [user, userLoading, authorId, betaId, router, toast]);
 
   const [documentName, setDocumentName] = useState(initialName);
-  const [isEditingName, setIsEditingName] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
-
-  useEffect(() => {
-    if (!userLoading) {
-      if (!user) {
-        toast.error("Zaloguj się, aby edytować");
-        router.back();
-      } else if (authorId && user.id !== authorId) {
-        toast.error("Nie masz uprawnień do edycji tego dokumentu");
-        router.back();
-      } else {
-        setIsAuthorized(true);
-      }
-    }
-  }, [user, userLoading, authorId, router, toast]);
 
   const [sections, setSections] = useState<BetaSection[]>(
     initialItems.map(item => ({
@@ -96,10 +83,10 @@ export function BetaEditor({
       lastSavedName.current = name;
     } catch (err: any) {
       if (err.message && err.message.includes("exists")) {
-        toast.error("Patent o takiej nazwie już istnieje na tej drodze!");
+        toast.error(t('name_exists'));
         setDocumentName(lastSavedName.current);
       } else {
-        toast.error("Nie udało się zaktualizować nazwy");
+        toast.error(t('name_update_failed'));
       }
     }
   }, 1000);
@@ -154,7 +141,7 @@ export function BetaEditor({
       setFocusedId(newId);
     } catch (err) {
       console.error("Failed to add section:", err);
-      toast.error("Nie udało się dodać sekcji.");
+      toast.error(t('section_add_failed'));
     }
   };
 
@@ -228,7 +215,7 @@ export function BetaEditor({
 
   const removeSection = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (window.confirm("Czy na pewno chcesz usunąć tę sekcję? Tej operacji nie można cofnąć.")) {
+    if (window.confirm(t('section_delete_confirm'))) {
       const index = sections.findIndex(s => s.id === id);
       if (index === -1) return;
       try {
@@ -237,7 +224,7 @@ export function BetaEditor({
         if (focusedId === id) setFocusedId(null);
       } catch (err) {
         console.error("Failed to delete section:", err);
-        toast.error("Nie udało się usunąć sekcji.");
+        toast.error(t('section_delete_failed'));
       }
     }
   };
@@ -259,10 +246,21 @@ export function BetaEditor({
   const focusedSection = sections.find(s => s.id === focusedId);
   const isSchemeFocusedWithImage = focusedSection?.type === 'scheme' && !!(focusedSection.data as RouteScheme).image_url;
 
+  const handleDeleteBeta = async () => {
+    if (!window.confirm(t('beta_delete_confirm'))) return;
+    try {
+      await deleteBeta(betaId);
+      toast.success(t('beta_deleted'));
+      router.push("/profile");
+    } catch (err) {
+      toast.error(t('beta_delete_failed'));
+    }
+  };
+
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-flash-bg">
-        <Loader2 className="w-8 h-8 text-flash-primary animate-spin" />
+      <div className="min-h-[80vh] flex items-center justify-center pt-24 bg-flash-bg text-white">
+        <Loader2 className="w-10 h-10 animate-spin text-flash-primary" />
       </div>
     );
   }
@@ -273,11 +271,11 @@ export function BetaEditor({
       isSchemeFocusedWithImage ? "pt-20 pb-28" : "pt-4 pb-12"
     )}>
       <EditorHeader 
-        documentName={documentName}
+        documentName={documentName} 
         handleNameChange={handleNameChange}
-        setIsEditingName={setIsEditingName}
         saveState={saveState}
         retryFailedTasks={retryFailedTasks}
+        onDelete={handleDeleteBeta}
       />
 
       <div className="space-y-4 md:space-y-6">
@@ -303,64 +301,17 @@ export function BetaEditor({
               onDrop={handleDrop}
               onRemove={removeSection}
             >
-                {section.type === 'text' && (
-                  <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px] cursor-text">
-                    <TextCell 
-                      initialContent={(section.data as RouteDesc).description} 
-                      onChange={(description) => updateSectionData(section.id, { ...section.data, description } as RouteDesc)}
-                      isFocused={isFocused} 
-                      onStatusChange={(status) => handleStatusChange(section.id, status)} 
-                    />
-                  </div>
-                )}
-                
-                {section.type === 'media' && (
-                  <div className="w-full">
-                    <MediaCell 
-                      initialData={section.data as RouteMedia}
-                      onChange={(data) => updateSectionData(section.id, data)}
-                      isFocused={isFocused} 
-                      onStatusChange={(status) => handleStatusChange(section.id, status)} 
-                      onMediaUpload={async (file) => {
-                        try {
-                          const response = await uploadBetaMediaImage(betaId, index, file, "Zdjęcie beta");
-                          return { url: response.url, width: response.width, height: response.height };
-                        } catch (err) {
-                          console.error("Failed to upload media image:", err);
-                          return null;
-                        }
-                      }}
-                      onVideoUpdate={async (url) => {
-                        try {
-                          const response = await updateBetaMediaVideo(betaId, index, url);
-                          return { video_url: response.video_url };
-                        } catch (err) {
-                          console.error("Failed to update media video:", err);
-                          throw err;
-                        }
-                      }}
-                    />
-                  </div>
-                )}
-                
-                {section.type === 'scheme' && (
-                  <div className="w-full">
-                    <SchemeCell 
-                      initialData={section.data as RouteScheme}
-                      onChange={(data) => updateSectionData(section.id, data)}
-                      isFocused={isFocused} 
-                      onStatusChange={(status) => handleStatusChange(section.id, status)} 
-                      onCanvasSaveRequest={(blob) => debouncedCanvasSave(section.id, blob)}
-                      onImageUpload={async (file) => {
-                        const processed = await processImage(file);
-                        const sectionIndex = sectionsRef.current.findIndex(s => s.id === section.id);
-                        if (sectionIndex === -1) throw new Error("Section not found");
-                        const result = await withSaveState(() => uploadBetaImage(betaId, sectionIndex, processed));
-                        return { url: result.image_url, width: result.width, height: result.height };
-                      }}
-                    />
-                  </div>
-                )}
+                <BetaEditorCellRenderer
+                  section={section}
+                  index={index}
+                  betaId={betaId}
+                  isFocused={isFocused}
+                  updateSectionData={updateSectionData}
+                  handleStatusChange={handleStatusChange}
+                  debouncedCanvasSave={debouncedCanvasSave}
+                  sectionsRef={sectionsRef}
+                  withSaveState={withSaveState}
+                />
             </SortableBetaSection>
           );
         })}
@@ -373,19 +324,19 @@ export function BetaEditor({
             onClick={() => addSection('text')}
             className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-emerald-500/50 hover:text-emerald-500 hover:bg-emerald-500/10 rounded-full transition-all shadow-sm"
           >
-            <Type className="w-4 h-4" /> Text
+            <Type className="w-4 h-4" /> {t('btn_text')}
           </button>
           <button 
             onClick={() => addSection('media')}
             className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-purple-500/50 hover:text-purple-500 hover:bg-purple-500/10 rounded-full transition-all shadow-sm"
           >
-            <ImageIcon className="w-4 h-4" /> Media
+            <ImageIcon className="w-4 h-4" /> {t('btn_media')}
           </button>
           <button 
             onClick={() => addSection('scheme')}
             className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-flash-primary/50 hover:text-flash-primary hover:bg-flash-primary-muted rounded-full transition-all shadow-sm"
           >
-            <Map className="w-4 h-4" /> Scheme
+            <Map className="w-4 h-4" /> {t('btn_scheme')}
           </button>
 
           <div className="h-px bg-gradient-to-r from-flash-border via-flash-border to-transparent flex-grow"></div>

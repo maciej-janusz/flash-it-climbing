@@ -1,7 +1,8 @@
 'use client';
 
 import { Suspense, useEffect, useRef } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { authService } from '@/lib/auth';
