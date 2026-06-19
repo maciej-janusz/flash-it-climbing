@@ -195,7 +195,7 @@ class RoutebaseService:
 
         if country_id is not None:
             country_id = validate_id(country_id)
-            match_filter["country"] = country_id
+            match_filter["country_id"] = country_id
 
         pipeline = [
             {"$match": match_filter},
