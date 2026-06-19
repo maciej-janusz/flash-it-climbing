@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthContext";
-import { getMyBetas, updateProfile, uploadAvatar, deleteAvatar } from "@/lib/api";
+import { getMyBetas, getLikedBetas, updateProfile, uploadAvatar, deleteAvatar } from "@/lib/api";
 import { BetaCard } from "@/components/route/BetaCard";
-import { User, Mail, Calendar, Loader2, Edit3, Save, X, Camera, Trash2 } from "lucide-react";
+import { User, Mail, Calendar, Loader2, Edit3, Save, X, Camera, Trash2, Heart } from "lucide-react";
 import { useRouter } from "@/i18n/routing";
 import { useRef } from "react";
 import { useToast } from "@/hooks/useToast";
@@ -16,6 +16,8 @@ export default function ProfilePage() {
   const t = useTranslations('Profile');
   
   const [betas, setBetas] = useState<any[]>([]);
+  const [likedBetas, setLikedBetas] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<'my_betas' | 'liked_betas'>('my_betas');
   const [loading, setLoading] = useState(true);
   
   const [isEditing, setIsEditing] = useState(false);
@@ -88,8 +90,12 @@ export default function ProfilePage() {
       try {
         setLoading(true);
         // Using large limit to fetch all for now, or just limit=20 as default
-        const data = await getMyBetas(1, 20);
-        setBetas(data);
+        const [myBetasData, likedBetasData] = await Promise.all([
+          getMyBetas(1, 20),
+          getLikedBetas(1, 20)
+        ]);
+        setBetas(myBetasData);
+        setLikedBetas(likedBetasData);
       } catch (err) {
         console.error("Failed to load user betas:", err);
       } finally {
@@ -224,35 +230,64 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {/* Tabs Section */}
+        <div className="flex items-center gap-4 mb-8 border-b border-white/10 pb-4">
+          <button 
+            onClick={() => setActiveTab('my_betas')}
+            className={`text-xl font-bold transition-colors ${activeTab === 'my_betas' ? 'text-white' : 'text-flash-text-muted hover:text-white/80'}`}
+          >
+            {t('your_betas')} <span className="text-sm font-normal px-2 py-0.5 bg-white/10 rounded-full">{betas.length}</span>
+          </button>
+          <button 
+            onClick={() => setActiveTab('liked_betas')}
+            className={`text-xl font-bold transition-colors ${activeTab === 'liked_betas' ? 'text-white' : 'text-flash-text-muted hover:text-white/80'}`}
+          >
+            {t('liked_betas')} <span className="text-sm font-normal px-2 py-0.5 bg-white/10 rounded-full">{likedBetas.length}</span>
+          </button>
+        </div>
+
         {/* Betas List Section */}
         <div>
-          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
-            {t('your_betas')}
-            <span className="text-sm font-normal px-3 py-1 bg-white/10 rounded-full text-flash-text-muted">
-              {betas.length}
-            </span>
-          </h2>
-          
           {loading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-flash-primary" />
             </div>
-          ) : betas.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {betas.map((beta) => (
-                <BetaCard key={beta._id || beta.id} beta={beta} />
-              ))}
-            </div>
-          ) : (
-            <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                <Calendar className="w-8 h-8 text-white/20" />
+          ) : activeTab === 'my_betas' ? (
+            betas.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {betas.map((beta) => (
+                  <BetaCard key={beta._id || beta.id} beta={beta} />
+                ))}
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">{t('no_betas_title')}</h3>
-              <p className="text-flash-text-muted max-w-md">
-                {t('no_betas_desc')}
-              </p>
-            </div>
+            ) : (
+              <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
+                <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
+                  <Calendar className="w-8 h-8 text-white/20" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">{t('no_betas_title')}</h3>
+                <p className="text-flash-text-muted max-w-md">
+                  {t('no_betas_desc')}
+                </p>
+              </div>
+            )
+          ) : (
+            likedBetas.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {likedBetas.map((beta) => (
+                  <BetaCard key={beta._id || beta.id} beta={beta} />
+                ))}
+              </div>
+            ) : (
+              <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
+                <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
+                  <Heart className="w-8 h-8 text-white/20" />
+                </div>
+                <h3 className="text-xl font-bold text-white mb-2">{t('no_liked_betas_title')}</h3>
+                <p className="text-flash-text-muted max-w-md">
+                  {t('no_liked_betas_desc')}
+                </p>
+              </div>
+            )
           )}
         </div>
 

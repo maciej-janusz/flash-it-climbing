@@ -20,6 +20,18 @@ class RoutebaseService:
         return crags
     
     @staticmethod
+    async def fetch_all_crags() -> List[CragDocument]:
+        """Fetch all crags."""
+        crags = await CragDocument.find_all().sort(+CragDocument.name).to_list()
+        return crags
+
+    @staticmethod
+    async def fetch_popular_crags(limit: int = 6) -> List[CragDocument]:
+        """Fetch popular crags based on betas and routes."""
+        crags = await CragDocument.find_all().sort([("beta_cnt", -1), ("routes_cnt", -1)]).limit(limit).to_list()
+        return crags
+    
+    @staticmethod
     async def fetch_all_countries() -> List[CountryDocument]:
         """Fetch all countries sorted by name."""
         countries = await CountryDocument.find_all().sort(+CountryDocument.name).to_list()
@@ -81,14 +93,30 @@ class RoutebaseService:
 
         try:
             route = await route.insert()
+            await crag.update({"$inc": {"routes_cnt": 1}})
         except DuplicateKeyError:
             raise HTTPException(status_code=400, detail="Route already exists")
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid fields")
         return route
+
+    @staticmethod
+    async def update_crag_location(crag_id: str, location: Any, user: UserDocument) -> CragDocument:
+        """Update the location of an existing crag."""
+        crag_id = validate_id(crag_id)
+        crag = await CragDocument.get(crag_id)
+        if not crag:
+            raise HTTPException(status_code=404, detail="Crag not found")
+        
+        crag.location = location
+        try:
+            await crag.save()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid fields")
+        return crag
     
     @staticmethod
-    async def add_crag(country_id: str, name: str, area: str, user: UserDocument) -> CragDocument:
+    async def add_crag(country_id: str, name: str, area: str, description: Optional[str], location: Optional[Any], user: UserDocument) -> CragDocument:
         """Add a new crag to the database."""
         country_id = validate_id(country_id)
 
@@ -102,6 +130,8 @@ class RoutebaseService:
             name=name, 
             area=area,  
             country_name=country.name,
+            description=description,
+            location=location,
             search_tokens = search_tokens,
             author_id=user.id
         )
@@ -212,7 +242,7 @@ class RoutebaseService:
         async def safe_add(p: CragCreate):
             async with sem:
                 return await RoutebaseService.add_crag(
-                    p.country_id, p.name, p.area, user
+                    p.country_id, p.name, p.area, p.description, p.location, user
                 )
 
         return await RoutebaseService._grouped_insert(safe_add, payloads)

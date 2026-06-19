@@ -49,7 +49,7 @@ async def test_add_route_and_crag(db, test_user):
     await country.insert()
     
     crag = await RoutebaseService.add_crag(
-        str(country.id), "Margalef", "Catalonia", test_user
+        str(country.id), "Margalef", "Catalonia", None, None, test_user
     )
     assert crag.name == "Margalef"
     assert crag.author_id == test_user.id
@@ -64,7 +64,7 @@ async def test_add_route_and_crag(db, test_user):
     
     # Check duplicate crag -> 400
     with pytest.raises(HTTPException) as exc_info:
-        await RoutebaseService.add_crag(str(country.id), "Margalef", "Catalonia", test_user)
+        await RoutebaseService.add_crag(str(country.id), "Margalef", "Catalonia", None, None, test_user)
     assert exc_info.value.status_code == 400
     
     # Check duplicate route -> 400
@@ -76,8 +76,9 @@ async def test_search_crag_and_route(db, test_user):
     country = CountryDocument(name="Poland", flag="PL")
     await country.insert()
     
-    crag1 = await RoutebaseService.add_crag(str(country.id), "Sokoliki Biale", "Karpacz", test_user)
-    crag2 = await RoutebaseService.add_crag(str(country.id), "Jura Polnocna", "Olsztyn", test_user)
+    crag1 = await RoutebaseService.add_crag(str(country.id), "Sokoliki Biale", "Karpacz", None, None, test_user)
+    crag2 = await RoutebaseService.add_crag(str(country.id), "Jura Polnocna", "Olsztyn", None, None, test_user)
+    crag3 = await RoutebaseService.add_crag(str(country.id), "Jura Północna", "Jura", None, None, test_user)
     
     await RoutebaseService.add_route(str(crag1.id), "Super Droga", "6a", RouteType.BOULDER, test_user)
     await RoutebaseService.add_route(str(crag2.id), "Droga Do Nieba", "7b", RouteType.LEAD, test_user)

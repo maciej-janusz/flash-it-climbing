@@ -64,16 +64,20 @@
     "explore_areas": "Eksploruj rejony"
   },
   "Explore": {
-    "title": "Odkrywaj ",
+    "title": "Eksploruj ",
     "title_highlight": "Świat",
-    "subtitle": "Wybierz kraj i wyszukaj rejon wspinaczkowy, aby zobaczyć dostępne drogi.",
+    "subtitle": "Wybierz kraj i wyszukaj rejon wspinaczkowy, aby sprawdzić dostępne drogi.",
     "country_label": "Kraj",
     "all_countries": "Wszystkie kraje",
-    "search_crag": "Szukaj Rejonu",
-    "cant_find_crag": "Nie możesz znaleźć rejonu?",
+    "search_crag": "Wyszukaj rejon",
+    "cant_find_crag": "Nie widzisz swojego rejonu?",
     "add_new_crag": "Dodaj nowy rejon",
+    "add_new_route": "Dodaj nową drogę",
     "add_route": "Dodaj drogę",
-    "search_route_placeholder": "Szukaj drogi w rejonie..."
+    "search_route_placeholder": "Szukaj drogi w rejonie...",
+    "view_list": "Widok listy",
+    "view_map": "Widok mapy",
+    "view_crag": "Przejdź do rejonu"
   },
   "Profile": {
     "save_profile_success": "Zapisano profil",
@@ -92,8 +96,11 @@
     "cancel": "Anuluj",
     "creator_badge": "Twórca BetaDocs",
     "your_betas": "Twoje Bety",
+    "liked_betas": "Polubione",
     "no_betas_title": "Nie masz jeszcze żadnych bet",
-    "no_betas_desc": "Przejdź do wybranej drogi w sekcji eksploracji i dodaj swój pierwszy dokument z patentami!"
+    "no_betas_desc": "Przejdź do wybranej drogi w sekcji eksploracji i dodaj swój pierwszy dokument z patentami!",
+    "no_liked_betas_title": "Brak polubień",
+    "no_liked_betas_desc": "Nie polubiłeś jeszcze żadnej bety."
   },
   "AddCrag": {
     "validation_error": "Proszę poprawnie wypełnić wszystkie pola.",
@@ -109,12 +116,21 @@
   "Crag": {
     "loading": "Ładowanie rejonu...",
     "not_found": "Nie znaleziono rejonu.",
-    "back": "Wróć",
+    "back": "Powrót",
     "available_routes": "Dostępne drogi",
-    "add_route_here": "+ Dodaj drogę tutaj",
+    "add_route_here": "+ Dodaj tutaj drogę",
     "no_routes_matching": "Brak dróg spełniających kryteria.",
-    "type_boulder": "Bulder",
-    "type_lead": "Lina"
+    "type_boulder": "Boulder",
+    "type_lead": "Lina",
+    "exact_location": "Dokładna lokalizacja",
+    "open_in_maps": "Otwórz w Google Maps",
+    "edit": "Edytuj",
+    "add_coordinates": "Dodaj współrzędne",
+    "coordinates_placeholder": "Wklej link do map lub np. 50.123, 19.456",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "add_exact_location": "Dodaj dokładną lokalizację (GPS)",
+    "invalid_coordinates": "Niepoprawny format współrzędnych."
   },
   "AddRoute": {
     "validation_error": "Proszę poprawnie wypełnić wszystkie pola.",
@@ -141,29 +157,26 @@
     "publish_route": "Opublikuj drogę"
   },
   "Route": {
-    "not_found_title": "404",
-    "not_found_desc": "Nie znaleźliśmy takiej drogi.",
+    "not_found_title": "Nie znaleziono drogi",
+    "not_found_desc": "Przykro nam, ale żądana droga nie istnieje lub została usunięta.",
     "back_to_home": "Wróć do strony głównej",
-    "back": "Powrót",
-    "betadocs_subtitle": "Patenty, przejścia i wskazówki od wspinaczy dla wspinaczy.",
-    "no_videos_title": "Brak patentów",
-    "no_videos_desc": "Bądź pierwszym, który nagra i rozrysuje patent (betę) na tę drogę. Pomożesz w ten sposób innym wspinaczom pokonać trudności!",
-    "sections_count": "sekcji",
-    "edit": "Edytuj",
-    "view": "Zobacz",
-    "delete_confirm": "Czy na pewno chcesz usunąć tę betę? Tej operacji nie można cofnąć.",
-    "delete_success": "Beta została usunięta",
-    "delete_error": "Nie udało się usunąć bety",
-    "delete_beta_title": "Usuń betę",
-    "add_betadocs": "Dodaj BetaDocs",
-    "login_to_add": "Zaloguj się, aby dodać",
-    "be_pioneer": "Bądź pionierem, dodaj BetaDocs",
-    "login_btn": "Zaloguj się",
-    "ascent_type": "Typ Przejścia",
-    "type_lead_desc": "Z liną",
+    "back": "Wróć do rejonu",
+    "betadocs_subtitle": "Dodaj własne rozwiązania lub sprawdź, jak inni pokonali tę drogę.",
+    "no_videos_title": "Brak BetaDocs",
+    "no_videos_desc": "Bądź pierwszą osobą, która podzieli się swoim przejściem i pomoże innym zdobyć tę drogę!",
+    "add_beta_empty": "Dodaj pierwszego BetaDoca",
+    "add_beta": "Dodaj BetaDoc",
+    "ascent_type": "Typ drogi",
+    "type_lead_desc": "Z Dolną",
     "type_boulder_desc": "Bouldering",
     "location": "Lokalizacja",
-    "see_all_routes": "Zobacz wszystkie drogi w tym rejonie →"
+    "see_all_routes": "Zobacz wszystkie drogi w rejonie →",
+    "create_beta_title": "Nowy BetaDoc",
+    "beta_name_label": "Nazwa BetaDoca (np. Twój styl, Wzrost)",
+    "beta_name_placeholder": "np. Krótkie zasięgi, Flash",
+    "cancel": "Anuluj",
+    "create": "Utwórz BetaDoc",
+    "add_beta_tooltip_guest": "Zaloguj się aby móc dodawać betadocs"
   },
   "CragSelector": {
     "change": "Zmień",
@@ -178,7 +191,9 @@
     "crag_country_label": "Kraj",
     "crag_country_placeholder": "Wybierz kraj...",
     "crag_country_error": "Wymagane wybranie kraju",
-    "min_2_chars": "Min. 2 znaki"
+    "min_2_chars": "Min. 2 znaki",
+    "crag_coords_label": "Współrzędne geograficzne (opcjonalnie)",
+    "crag_coords_placeholder": "np. 50.123, 19.456 lub link z Google Maps"
   },
   "BetaDocs": {
     "back_to_route": "Wróć do drogi",
@@ -274,6 +289,9 @@
     "scheme_opt_line_thickness": "Grubość linii",
     "scheme_opt_eraser_size": "Rozmiar gumki",
     "move_section": "Przenieś sekcję",
-    "remove_section": "Usuń sekcję"
+    "remove_section": "Usuń sekcję",
+    "likes_count": "polubień",
+    "login_required_to_like": "Zaloguj się, aby polubić.",
+    "like_update_failed": "Nie udało się zaktualizować polubienia."
   }
 }

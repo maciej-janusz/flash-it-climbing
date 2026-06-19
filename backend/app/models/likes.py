@@ -1,0 +1,17 @@
+from datetime import datetime
+from beanie import Document, PydanticObjectId
+from pymongo import IndexModel
+from pydantic import Field
+
+class BetaLike(Document):
+    user_id: PydanticObjectId = Field(..., description="ID of the user who liked the beta")
+    beta_id: PydanticObjectId = Field(..., description="ID of the liked beta")
+    created_at: datetime = Field(default_factory=datetime.now)
+
+    class Settings:
+        name = "beta_likes"
+        indexes = [
+            IndexModel([("user_id", 1)]), 
+            IndexModel([("beta_id", 1)]),
+            IndexModel([("user_id", 1), ("beta_id", 1)], unique=True)
+        ]

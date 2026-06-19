@@ -9,13 +9,21 @@ export type Route = {
   type: RouteType;
 };
 
-export type Crag = {
+export type GeoPoint = {
+  type: string; // "Point"
+  coordinates: number[]; // [longitude, latitude]
+};
+
+export interface Crag {
   id: string;
   name: string;
   area: string;
   country_id: string;
   country_name: string;
   description?: string | null;
+  location?: GeoPoint | null;
+  routes_cnt: number;
+  beta_cnt: number;
 };
 
 export type CreateRouteRequest = {
@@ -29,6 +37,8 @@ export type CreateCragRequest = {
   name: string;
   area: string;
   country_id: string;
+  description?: string;
+  location?: GeoPoint | null;
 };
 
 export type Country = {

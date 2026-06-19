@@ -185,31 +185,23 @@ export function BetaEditor({
     }
   }, 1000);
 
-  const updateSectionData = useCallback((id: string, data: BetaItem) => {
+  const updateSectionData = useCallback((id: string, partialData: any) => {
     setSections(prev => {
       const index = prev.findIndex(s => s.id === id);
       if (index === -1) return prev;
       
       const newSections = [...prev];
-      
-      // Preserve canvas_url to prevent stale closures from wiping it
-      let finalData = { ...data };
-      if (data.item_type === 'scheme' && newSections[index].data.item_type === 'scheme') {
-        const oldCanvasUrl = (newSections[index].data as RouteScheme).canvas_url;
-        const newCanvasUrl = (data as RouteScheme).canvas_url;
-        if (!newCanvasUrl && oldCanvasUrl) {
-          (finalData as RouteScheme).canvas_url = oldCanvasUrl;
-        }
-      }
-
-      newSections[index] = { ...newSections[index], data: finalData };
+      newSections[index] = { 
+        ...newSections[index], 
+        data: { ...newSections[index].data, ...partialData } 
+      };
       return newSections;
     });
 
-    if (data.item_type === 'desc') {
-      debouncedTextSave(id, data.description);
-    } else if (data.item_type === 'scheme') {
-      debouncedHoldsSave(id, data.holds);
+    if (partialData.description !== undefined) {
+      debouncedTextSave(id, partialData.description);
+    } else if (partialData.holds !== undefined) {
+      debouncedHoldsSave(id, partialData.holds);
     }
   }, [debouncedTextSave, debouncedHoldsSave]);
 

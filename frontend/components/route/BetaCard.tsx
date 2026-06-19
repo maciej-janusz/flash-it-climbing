@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/i18n/routing";
-import { Video, Trash2, Loader2 } from "lucide-react";
+import { Video, Trash2, Loader2, Heart } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useState } from "react";
 import { deleteBeta } from "@/lib/api";
@@ -11,16 +11,20 @@ import { useTranslations } from "next-intl";
 interface BetaCardProps {
   beta: {
     _id: string;
+    id?: string;
     name: string;
     author_id: string;
     author_name?: string;
     thumbnail_url?: string;
     items?: any[];
+    likes_count?: number;
+    is_liked_by_me?: boolean;
   };
 }
 
 export function BetaCard({ beta }: BetaCardProps) {
   const { user } = useAuth();
+  const betaId = beta._id || beta.id || "";
   const isOwner = user && (beta.author_id === user.id);
   const [isDeleting, setIsDeleting] = useState(false);
   const toast = useToast();
@@ -32,7 +36,7 @@ export function BetaCard({ beta }: BetaCardProps) {
     
     try {
       setIsDeleting(true);
-      await deleteBeta(beta._id);
+      await deleteBeta(betaId);
       toast.success(t('delete_success'));
       window.location.reload();
     } catch (err) {
@@ -62,10 +66,18 @@ export function BetaCard({ beta }: BetaCardProps) {
           <Video className="w-8 h-8 text-white/10" />
         </div>
       )}
-      <h3 className="text-xl font-bold text-white mb-1">{beta.name}</h3>
+      <div className="flex items-start justify-between mb-1">
+        <h3 className="text-xl font-bold text-white pr-2 truncate">{beta.name}</h3>
+        {beta.likes_count !== undefined && (
+          <div className="flex items-center gap-1 text-sm font-medium text-flash-text-muted">
+            <Heart className={`w-4 h-4 ${beta.is_liked_by_me ? 'fill-flash-primary text-flash-primary' : ''}`} />
+            <span className={beta.is_liked_by_me ? 'text-flash-primary' : ''}>{beta.likes_count}</span>
+          </div>
+        )}
+      </div>
       <div className="flex flex-col gap-1 mb-6 flex-1">
         {beta.author_name && (
-          <p className="text-xs font-medium text-flash-primary/80 uppercase tracking-widest">
+          <p className="text-xs font-medium text-flash-primary/80 uppercase tracking-widest truncate">
             {beta.author_name}
           </p>
         )}
@@ -75,11 +87,11 @@ export function BetaCard({ beta }: BetaCardProps) {
       </div>
       <div className="flex items-center gap-3">
         {isOwner && (
-          <Link href={`/beta/${beta._id}/edit`} className="flex-1 text-center py-3 bg-flash-bg-secondary text-flash-text hover:bg-flash-primary/20 hover:text-flash-primary font-bold rounded-xl transition-colors text-sm">
+          <Link href={`/beta/${betaId}/edit`} className="flex-1 text-center py-3 bg-flash-bg-secondary text-flash-text hover:bg-flash-primary/20 hover:text-flash-primary font-bold rounded-xl transition-colors text-sm">
             {t('edit')}
           </Link>
         )}
-        <Link href={`/beta/${beta._id}`} className="flex-1 text-center py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl transition-colors text-sm">
+        <Link href={`/beta/${betaId}`} className="flex-1 text-center py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl transition-colors text-sm">
           {t('view')}
         </Link>
       </div>

@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import { updateCragLocation } from "@/lib/api";
+import type { Crag, GeoPoint } from "@/types/api";
+import { parseCoordinates } from "@/lib/geo";
+import { useTranslations } from "next-intl";
+import { MapPin, Check, Loader2, Edit2, ExternalLink, X } from "lucide-react";
+
+export function CragLocationBar({ crag }: { crag: Crag }) {
+  const t = useTranslations('Crag');
+  const [isEditing, setIsEditing] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [parsedLocation, setParsedLocation] = useState<GeoPoint | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleInputChange = (val: string) => {
+    setInputValue(val);
+    setError("");
+    const parsed = parseCoordinates(val);
+    if (parsed) {
+      setParsedLocation({
+        type: "Point",
+        coordinates: [parsed.longitude, parsed.latitude]
+      });
+    } else {
+      setParsedLocation(null);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!parsedLocation) {
+      setError(t('invalid_coordinates') || "Niepoprawny format współrzędnych.");
+      return;
+    }
+    
+    setIsSubmitting(true);
+    const res = await updateCragLocation(crag.id, parsedLocation);
+    setIsSubmitting(false);
+
+    if (res.success) {
+      setIsEditing(false);
+      window.location.reload();
+    } else {
+      setError(res.error || "Wystąpił błąd");
+    }
+  };
+
+  if (isEditing) {
+    return (
+      <div className="flex flex-col sm:flex-row items-center gap-4 w-full max-w-2xl animate-fade-in">
+        <div className="flex items-center bg-black/30 border border-white/10 rounded-xl px-4 py-2 flex-1 shadow-inner">
+          <MapPin className="w-4 h-4 text-flash-text-muted mr-3" />
+          <input
+            type="text"
+            className="flex-1 bg-transparent border-none text-sm text-white placeholder-white/30 focus:outline-none"
+            placeholder={t('coordinates_placeholder') || "Wklej link z Google Maps lub np. 50.12, 19.45"}
+            value={inputValue}
+            onChange={(e) => handleInputChange(e.target.value)}
+            disabled={isSubmitting}
+            autoFocus
+          />
+        </div>
+        <div className="flex items-center gap-4 shrink-0">
+          <button
+            onClick={handleSubmit}
+            disabled={!parsedLocation || isSubmitting}
+            className="text-flash-primary font-bold text-sm hover:text-flash-primary-hover disabled:opacity-50 transition-colors flex items-center gap-1"
+          >
+            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('save') || "Zapisz"}
+          </button>
+          <button
+            onClick={() => setIsEditing(false)}
+            disabled={isSubmitting}
+            className="text-flash-text-muted hover:text-white font-bold text-sm transition-colors"
+          >
+            {t('cancel') || "Anuluj"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (crag.location) {
+    const lat = crag.location.coordinates[1];
+    const lng = crag.location.coordinates[0];
+    return (
+      <div className="flex items-center gap-6 text-sm">
+        <div className="flex items-center gap-2 text-flash-text-muted">
+          <MapPin className="w-4 h-4" />
+          <span className="font-medium tracking-wide">
+            {Math.abs(lat).toFixed(4)}° {lat >= 0 ? 'N' : 'S'}, {Math.abs(lng).toFixed(4)}° {lng >= 0 ? 'E' : 'W'}
+          </span>
+        </div>
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-flash-primary font-bold hover:underline flex items-center gap-1"
+        >
+          <ExternalLink className="w-3 h-3" /> {t('open_in_maps') || "Mapy"}
+        </a>
+        <button
+          onClick={() => setIsEditing(true)}
+          className="text-flash-text-muted hover:text-white font-bold flex items-center gap-1 transition-colors"
+        >
+          <Edit2 className="w-3 h-3" /> {t('edit') || "Edytuj"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex justify-start">
+      <button
+        onClick={() => setIsEditing(true)}
+        className="flex items-center gap-2 text-sm font-bold text-flash-text-muted hover:text-flash-primary transition-colors"
+      >
+        <MapPin className="w-4 h-4" /> {t('add_exact_location') || "Dodaj dokładną lokalizację (GPS)"}
+      </button>
+    </div>
+  );
+}

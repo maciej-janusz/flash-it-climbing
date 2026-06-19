@@ -1,10 +1,11 @@
 from typing import Optional, List
 
+import pymongo
 from pymongo import IndexModel
 from beanie import PydanticObjectId
 from pydantic import Field
 from app.models.utils import BaseDocument
-from app.schemas.routebase import RouteType
+from app.schemas.routebase import RouteType, GeoPoint
 
 class RouteDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the route")
@@ -38,12 +39,17 @@ class CragDocument(BaseDocument):
     country_id: PydanticObjectId = Field(..., description="ID of the associated country")
     country_name: str = Field(..., min_length=2, max_length=64, description="Country where the crag is located")
     description: Optional[str] = Field(None, min_length=2, max_length=512, description="Description of the crag")
+    location: Optional[GeoPoint] = Field(None, description="GeoJSON Point representing coordinates")
     search_tokens: List[str] = []
+    routes_cnt: int = Field(0, description="Total number of routes in this crag")
+    beta_cnt: int = Field(0, description="Total number of betas across all routes in this crag")
 
     class Settings:
         name = "crags"
         indexes = [
             IndexModel([("country_id", 1)]),
+            IndexModel([("location", pymongo.GEOSPHERE)]),
+            IndexModel([("beta_cnt", -1), ("routes_cnt", -1)]),
             IndexModel(
                 [
                     ("name", 1), 

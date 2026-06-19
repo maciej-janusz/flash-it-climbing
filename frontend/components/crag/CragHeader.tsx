@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/routing";
 import type { Crag } from "@/types/api";
 import { useTranslations } from "next-intl";
+import { CragLocationBar } from "./CragLocationBar";
 
 interface CragHeaderProps {
   crag: Crag;
@@ -12,7 +13,7 @@ interface CragHeaderProps {
 export function CragHeader({ crag }: CragHeaderProps) {
   const t = useTranslations('Crag');
   return (
-    <div className="glass-card p-10 md:p-12 rounded-[3rem] relative overflow-hidden">
+    <div className="glass-card p-10 md:p-12 rounded-[3rem] relative overflow-hidden flex flex-col gap-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
@@ -35,6 +36,10 @@ export function CragHeader({ crag }: CragHeaderProps) {
         >
           {t('add_route_here')}
         </Link>
+      </div>
+
+      <div className="relative z-10 pt-6 border-t border-white/10">
+        <CragLocationBar crag={crag} />
       </div>
       
       <div className="absolute -right-24 -top-24 w-64 h-64 bg-flash-primary/10 rounded-full blur-3xl" />

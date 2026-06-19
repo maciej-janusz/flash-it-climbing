@@ -11,6 +11,7 @@ class BetaDocument(BaseDocument):
     items: List[BetaItem] = Field([], description="items for this document")
     thumbnail_url: Optional[str] = Field(None, description="Thumbnail URL of the document")
     route_id: PydanticObjectId = Field(..., description="ID of the associated route")
+    likes_count: int = Field(default=0, description="Number of likes")
 
     class Settings:
         name = "betadocs"

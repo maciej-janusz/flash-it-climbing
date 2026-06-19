@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Link } from "@/i18n/routing";
 import { useCrag } from "@/hooks/useCrag";
 import { CragHeader } from "@/components/crag/CragHeader";
@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 
 export default function CragDetailPage() {
   const t = useTranslations('Crag');
+  const router = useRouter();
   const { id } = useParams() as { id: string };
   const {
     crag,
@@ -41,9 +42,9 @@ export default function CragDetailPage() {
 
   return (
     <div className="max-w-5xl mx-auto py-12 px-4">
-      <Link href="/" className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
+      <button onClick={() => router.back()} className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> {t('back')} 
-      </Link>
+      </button>
 
       <div className="animate-fade-in space-y-12">
         <CragHeader crag={crag} />

@@ -74,7 +74,10 @@
     "add_new_crag": "Add new crag",
     "add_new_route": "Add new route",
     "add_route": "Add route",
-    "search_route_placeholder": "Search for a route in crag..."
+    "search_route_placeholder": "Search for a route in crag...",
+    "view_list": "List View",
+    "view_map": "Map View",
+    "view_crag": "View crag"
   },
   "Profile": {
     "save_profile_success": "Profile saved",
@@ -93,8 +96,11 @@
     "cancel": "Cancel",
     "creator_badge": "BetaDocs Creator",
     "your_betas": "Your Betas",
+    "liked_betas": "Liked Betas",
     "no_betas_title": "You don't have any betas yet",
-    "no_betas_desc": "Go to a selected route in the explore section and add your first beta document!"
+    "no_betas_desc": "Go to a selected route in the explore section and add your first beta document!",
+    "no_liked_betas_title": "No likes",
+    "no_liked_betas_desc": "You haven't liked any betas yet."
   },
   "AddCrag": {
     "validation_error": "Please fill in all fields correctly.",
@@ -115,7 +121,16 @@
     "add_route_here": "+ Add route here",
     "no_routes_matching": "No routes match the criteria.",
     "type_boulder": "Boulder",
-    "type_lead": "Lead"
+    "type_lead": "Lead",
+    "exact_location": "Exact location",
+    "open_in_maps": "Open in Google Maps",
+    "edit": "Edit",
+    "add_coordinates": "Add coordinates",
+    "coordinates_placeholder": "Paste map link or e.g. 50.123, 19.456",
+    "save": "Save",
+    "cancel": "Cancel",
+    "add_exact_location": "Add exact location (GPS)",
+    "invalid_coordinates": "Invalid coordinates format."
   },
   "AddRoute": {
     "validation_error": "Please fill in all fields correctly.",
@@ -179,7 +194,9 @@
     "crag_country_label": "Country",
     "crag_country_placeholder": "Select country...",
     "crag_country_error": "Selecting a country is required",
-    "min_2_chars": "Min. 2 characters"
+    "min_2_chars": "Min. 2 characters",
+    "crag_coords_label": "Geographic coordinates (optional)",
+    "crag_coords_placeholder": "e.g. 50.123, 19.456 or a Google Maps link"
   },
   "BetaDocs": {
     "back_to_route": "Back to route",
@@ -275,6 +292,9 @@
     "scheme_opt_line_thickness": "Line thickness",
     "scheme_opt_eraser_size": "Eraser size",
     "move_section": "Move section",
-    "remove_section": "Remove section"
+    "remove_section": "Remove section",
+    "likes_count": "likes",
+    "login_required_to_like": "Log in to like.",
+    "like_update_failed": "Failed to update like status."
   }
 }

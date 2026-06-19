@@ -18,10 +18,20 @@ async def get_route_by_id(route_id: str):
     """Fetch a single route by its ID."""
     return await RoutebaseService.fetch_route(route_id)
 
+@router.get("/crags/popular", response_model=List[CragOut])
+async def get_popular_crags(limit: int = 6):
+    """Fetch popular crags limited by amount."""
+    return await RoutebaseService.fetch_popular_crags(limit)
+
 @router.get("/crags/{country_id}", response_model=List[CragOut])
 async def get_crags_by_country(country_id: str):
     """Fetch all crags for a given country ID."""
     return await RoutebaseService.fetch_crags_by_country(country_id)
+
+@router.get("/crags", response_model=List[CragOut])
+async def get_all_crags():
+    """Fetch all crags."""
+    return await RoutebaseService.fetch_all_crags()
 
 @router.get("/crag/{crag_id}", response_model=CragOut)
 async def get_crag_by_id(crag_id: str):
@@ -50,10 +60,17 @@ async def add_route(payload: RouteCreate, user=Depends(current_active_user)):
     """Add a new route to a crag. Requires authentication."""
     return await RoutebaseService.add_route(payload.crag_id, payload.name, payload.grade, payload.type, user)
 
+from app.schemas.routebase import CragUpdateLocation
+
+@router.patch("/crag/{crag_id}/location", response_model=CragOut)
+async def update_crag_location(crag_id: str, payload: CragUpdateLocation, user=Depends(current_active_user)):
+    """Update the location of a crag. Requires authentication."""
+    return await RoutebaseService.update_crag_location(crag_id, payload.location, user)
+
 @router.post("/crag", response_model=CragOut)
 async def add_crag(payload: CragCreate, user=Depends(current_active_user)):
     """Add a new crag. Requires authentication."""
-    return await RoutebaseService.add_crag(payload.country_id, payload.name, payload.area, user)
+    return await RoutebaseService.add_crag(payload.country_id, payload.name, payload.area, payload.description, payload.location, user)
 
 @router.post("/routes", response_model=List[RouteOut])
 async def add_routes(payloads: List[RouteCreate], user=Depends(current_active_user)):

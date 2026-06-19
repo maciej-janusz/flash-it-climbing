@@ -9,6 +9,7 @@ from app.main import app
 from app.models.users import UserDocument
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument
 from app.models.betadocs import BetaDocument
+from app.models.likes import BetaLike
 
 @pytest.fixture(scope="session")
 def event_loop():
@@ -25,7 +26,7 @@ async def db():
     # Initialize Beanie with all models
     await init_beanie(
         database=client.test_db,
-        document_models=[RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument]
+        document_models=[RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, BetaLike]
     )
     yield client.test_db
 

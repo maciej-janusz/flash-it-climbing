@@ -16,7 +16,7 @@ interface SchemeCellProps {
   isFocused: boolean;
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
   initialData?: RouteScheme;
-  onChange?: (data: RouteScheme) => void;
+  onChange?: (data: Partial<RouteScheme>) => void;
   onImageUpload?: (file: File) => Promise<{url: string, width: number, height: number} | null>;
   onCanvasSaveRequest?: (blob: Blob | null) => void;
 }
@@ -65,12 +65,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const emitChange = (newHolds: BackendHold[]) => {
     if (onChange) {
       onChange({
-        item_type: 'scheme',
-        image_url: bgImage || '',
-        holds: newHolds,
-        height: 0,
-        width: 0,
-        canvas_url: null
+        holds: newHolds
       });
     }
   };
@@ -89,7 +84,6 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
           setBgImage(result.url);
           if (onChange) {
             onChange({
-              item_type: 'scheme',
               image_url: result.url,
               height: result.height,
               width: result.width,
@@ -108,10 +102,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
       setBgImage(url);
       if (onChange) {
         onChange({
-          item_type: 'scheme',
           image_url: url,
-          height: 0,
-          width: 0,
           holds: holds,
           canvas_url: null
         });
@@ -248,7 +239,6 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
                 
                 if (onChange && bgImage) {
                   onChange({
-                    item_type: 'scheme',
                     image_url: bgImage,
                     height: canvasHeight,
                     width: canvasWidth,

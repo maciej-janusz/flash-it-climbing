@@ -6,6 +6,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo } from 'lucide-react';
 import { useTranslations } from "next-intl";
+import { useDebouncedCallback } from '@/lib/hooks';
 
 interface TextCellProps {
   initialContent?: string;
@@ -17,6 +18,10 @@ interface TextCellProps {
 export function TextCell({ initialContent = "", onChange, isFocused, onStatusChange }: TextCellProps) {
   const [content, setContent] = useState(initialContent);
   const t = useTranslations('BetaDocs');
+  
+  const debouncedOnChange = useDebouncedCallback((html: string) => {
+    onChange?.(html);
+  }, 400);
 
   useEffect(() => {
     if (onStatusChange) {
@@ -42,7 +47,7 @@ export function TextCell({ initialContent = "", onChange, isFocused, onStatusCha
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       setContent(html);
-      onChange?.(html);
+      debouncedOnChange(html);
     },
     editorProps: {
       attributes: {

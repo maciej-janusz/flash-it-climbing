@@ -1,15 +1,29 @@
 from fastapi import APIRouter, Depends, status, Response
 from app.services.betadocs import BetaDocsCoreService
+from app.services.betadocs.likes import BetaDocsLikesService
 from typing import List
 from app.schemas.betadocs import BetaOut, BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, BetaItem
-from .deps import current_active_user
+from .deps import current_active_user, current_active_user_optional
+from app.models.users import UserDocument
 
 router = APIRouter()
 
 @router.get("/beta/{beta_id}", response_model=BetaOut)
-async def get_beta(beta_id: str):
+async def get_beta(beta_id: str, user: UserDocument = Depends(current_active_user_optional)):
     """Fetch beta"""
-    return await BetaDocsCoreService.get_beta(beta_id)
+    return await BetaDocsCoreService.get_beta(beta_id, user)
+
+@router.post("/beta/{beta_id}/like", status_code=status.HTTP_204_NO_CONTENT)
+async def like_beta(beta_id: str, user: UserDocument = Depends(current_active_user)):
+    """Like a beta"""
+    await BetaDocsLikesService.like_beta(beta_id, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.delete("/beta/{beta_id}/like", status_code=status.HTTP_204_NO_CONTENT)
+async def unlike_beta(beta_id: str, user: UserDocument = Depends(current_active_user)):
+    """Unlike a beta"""
+    await BetaDocsLikesService.unlike_beta(beta_id, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.post("/beta", response_model=BetaOut)
 async def create_beta(payload: BetaCreate, user = Depends(current_active_user)):
@@ -46,11 +60,16 @@ async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get("/route/{route_id}", response_model=List[BetaOut])
-async def get_route_betas(route_id: str):
+async def get_route_betas(route_id: str, user: UserDocument = Depends(current_active_user_optional)):
     """Fetch betas by route id"""
-    return await BetaDocsCoreService.get_route_betas(route_id)
+    return await BetaDocsCoreService.get_route_betas(route_id, user)
 
 @router.get("/my/list", response_model=List[BetaOut])
 async def get_my_betas(page: int = 1, limit: int = 20, user = Depends(current_active_user)):
     """Fetch betas created by the logged in user"""
     return await BetaDocsCoreService.get_my_betas(user, page, limit)
+
+@router.get("/my/liked", response_model=List[BetaOut])
+async def get_my_liked_betas(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
+    """Fetch betas liked by the logged in user"""
+    return await BetaDocsLikesService.get_user_liked_betas(user, page, limit)

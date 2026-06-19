@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.models.betadocs import BetaDocument
+from app.models.likes import BetaLike
 from app.models.users import UserDocument
 
 from app.core.config import get_settings
@@ -24,7 +25,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     client = create_client()
     db = client[settings.mongo_db]
 
-    await init_beanie_for_models(db, [RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument])
+    await init_beanie_for_models(db, [RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, BetaLike])
     await seed_countries()
     await StorageService.initialize_bucket()
 

@@ -1,4 +1,4 @@
-import type { Route, Crag, CreateRouteRequest, CreateCragRequest, Country } from "@/types/api";
+import type { Route, Crag, CreateRouteRequest, CreateCragRequest, Country, GeoPoint } from "@/types/api";
 
 const BASE =
   typeof window !== "undefined"
@@ -141,10 +141,6 @@ export async function searchCrags(query: string, countryId?: string, page = 1): 
   }
 }
 
-/**
- * Fetches a list of all countries.
- * @returns An array of country objects.
- */
 export async function getCountries(): Promise<Country[]> {
   try {
     const res = await api(`/v1/routebase/countries`);
@@ -156,6 +152,32 @@ export async function getCountries(): Promise<Country[]> {
     }));
   } catch (err) {
     console.error("Error in getCountries:", err);
+    return [];
+  }
+}
+
+/**
+ * Fetches all crags, optionally filtered by country.
+ */
+export async function getCrags(countryId?: string): Promise<Crag[]> {
+  try {
+    const path = countryId ? `/v1/routebase/crags/${countryId}` : `/v1/routebase/crags`;
+    const res = await api(path);
+    const data = await res.json();
+    return Array.isArray(data) ? data.map(item => normalizeId<Crag>(item)) : [];
+  } catch (err) {
+    console.error("Error fetching crags:", err);
+    return [];
+  }
+}
+
+export async function getPopularCrags(limit: number = 6): Promise<Crag[]> {
+  try {
+    const res = await api(`/v1/routebase/crags/popular?limit=${limit}`);
+    const data = await res.json();
+    return Array.isArray(data) ? data.map(item => normalizeId<Crag>(item)) : [];
+  } catch (err) {
+    console.error("Error fetching popular crags:", err);
     return [];
   }
 }
@@ -176,6 +198,23 @@ export async function createRoute(route: CreateRouteRequest): Promise<{ success:
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Error creating route:", message);
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * Updates the location of an existing crag.
+ */
+export async function updateCragLocation(cragId: string, location: GeoPoint): Promise<{ success: boolean; error?: string }> {
+  try {
+    const res = await api(`/v1/routebase/crag/${cragId}/location`, {
+      method: "PATCH",
+      body: JSON.stringify({ location }),
+    });
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Error updating crag location:", message);
     return { success: false, error: message };
   }
 }
@@ -381,6 +420,26 @@ export async function getMyBetas(page = 1, limit = 20) {
   const res = await api(`/v1/betadocs/my/list?page=${page}&limit=${limit}`);
   const data = await res.json();
   return data.map((beta: Record<string, unknown>) => normalizeId(beta));
+}
+
+export async function getLikedBetas(page = 1, limit = 20) {
+  const res = await api(`/v1/betadocs/my/liked?page=${page}&limit=${limit}`);
+  const data = await res.json();
+  return data.map((beta: Record<string, unknown>) => normalizeId(beta));
+}
+
+export async function likeBeta(beta_id: string) {
+  const res = await api(`/v1/betadocs/beta/${beta_id}/like`, {
+    method: "POST"
+  });
+  return res.ok;
+}
+
+export async function unlikeBeta(beta_id: string) {
+  const res = await api(`/v1/betadocs/beta/${beta_id}/like`, {
+    method: "DELETE"
+  });
+  return res.ok;
 }
 
 export async function updateProfile(data: { first_name?: string; last_name?: string }) {

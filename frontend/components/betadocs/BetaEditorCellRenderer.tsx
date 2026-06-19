@@ -11,7 +11,7 @@ interface BetaEditorCellRendererProps {
   index: number;
   betaId: string;
   isFocused: boolean;
-  updateSectionData: (id: string, data: BetaItem) => void;
+  updateSectionData: (id: string, partialData: any) => void;
   handleStatusChange: (id: string, status: {title: string, hint: string} | null) => void;
   debouncedCanvasSave: (id: string, blob: Blob | null) => void;
   sectionsRef: React.MutableRefObject<{ id: string; type: string; data: BetaItem }[]>;
@@ -35,7 +35,7 @@ export function BetaEditorCellRenderer({
         <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px] cursor-text">
           <TextCell 
             initialContent={(section.data as RouteDesc).description} 
-            onChange={(description) => updateSectionData(section.id, { ...section.data, description } as RouteDesc)}
+            onChange={(description) => updateSectionData(section.id, { description })}
             isFocused={isFocused} 
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
           />

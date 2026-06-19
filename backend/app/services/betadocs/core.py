@@ -1,8 +1,10 @@
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
+from typing import Optional
 from app.models.betadocs import BetaDocument
 from app.models.routebase import RouteDocument
 from app.models.users import UserDocument
+from app.models.likes import BetaLike
 from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, RouteScheme, RouteMedia, ImageMedia, VideoMedia, BetaItem
 from app.services.storage import StorageService
 from app.services.utils import validate_id
@@ -10,7 +12,7 @@ from .base import BetaDocsBaseService
 
 class BetaDocsCoreService(BetaDocsBaseService):
     @staticmethod
-    async def get_beta(beta_id: str) -> dict:
+    async def get_beta(beta_id: str, user: Optional[UserDocument] = None) -> dict:
         beta_id = validate_id(beta_id)
         beta = await BetaDocument.get(beta_id)
         if not beta:
@@ -23,6 +25,12 @@ class BetaDocsCoreService(BetaDocsBaseService):
         else:
             beta_dict["author_name"] = "Nieznany autor"
             
+        beta_dict["is_liked_by_me"] = False
+        if user:
+            liked = await BetaLike.find_one({"user_id": user.id, "beta_id": beta.id})
+            if liked:
+                beta_dict["is_liked_by_me"] = True
+                
         return beta_dict
 
     @staticmethod
@@ -43,12 +51,16 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
         try:
             beta = await beta.insert()
+            crag = await CragDocument.get(route.crag_id)
+            if crag:
+                await crag.update({"$inc": {"beta_cnt": 1}})
         except DuplicateKeyError:
             raise HTTPException(status_code=400, detail="Beta with this name already exists in the route")
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid fields") 
         beta_data = dict(beta)
         beta_data['route'] = route.name
+        beta_data["is_liked_by_me"] = False
         return beta_data
 
     @staticmethod
@@ -71,6 +83,16 @@ class BetaDocsCoreService(BetaDocsBaseService):
                         urls_to_delete.append(item.content.thumbnail_url)
 
         await beta.delete()
+        
+        from app.models.routebase import RouteDocument, CragDocument
+        route = await RouteDocument.get(beta.route_id)
+        if route:
+            crag = await CragDocument.get(route.crag_id)
+            if crag:
+                await crag.update({"$inc": {"beta_cnt": -1}})
+
+        # Also clean up likes
+        await BetaLike.find({"beta_id": beta.id}).delete()
 
         for url in urls_to_delete:
             try:
@@ -165,13 +187,20 @@ class BetaDocsCoreService(BetaDocsBaseService):
         return None
 
     @staticmethod
-    async def get_route_betas(route_id: str) -> list[dict]:
+    async def get_route_betas(route_id: str, user: Optional[UserDocument] = None) -> list[dict]:
         from beanie import PydanticObjectId
         try:
             route_oid = PydanticObjectId(route_id)
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid route ID")
         betas = await BetaDocument.find(BetaDocument.route_id == route_oid).to_list()
+        
+        # Prefetch liked betas for this user
+        liked_beta_ids = set()
+        if user and betas:
+            beta_ids = [b.id for b in betas]
+            likes = await BetaLike.find({"user_id": user.id, "beta_id": {"$in": beta_ids}}).to_list()
+            liked_beta_ids = {like.beta_id for like in likes}
         
         result = []
         users_cache = {}
@@ -186,6 +215,8 @@ class BetaDocsCoreService(BetaDocsBaseService):
                 beta_dict["author_name"] = f"{author.first_name} {author.last_name}"
             else:
                 beta_dict["author_name"] = "Nieznany autor"
+            
+            beta_dict["is_liked_by_me"] = beta.id in liked_beta_ids
             result.append(beta_dict)
             
         return result
@@ -197,11 +228,18 @@ class BetaDocsCoreService(BetaDocsBaseService):
             BetaDocument.author_id == user.id
         ).sort("-id").skip(skip).limit(limit).to_list()
         
+        liked_beta_ids = set()
+        if betas:
+            beta_ids = [b.id for b in betas]
+            likes = await BetaLike.find({"user_id": user.id, "beta_id": {"$in": beta_ids}}).to_list()
+            liked_beta_ids = {like.beta_id for like in likes}
+        
         result = []
         author_name = f"{user.first_name} {user.last_name}"
         for beta in betas:
             beta_dict = beta.model_dump()
             beta_dict["author_name"] = author_name
+            beta_dict["is_liked_by_me"] = beta.id in liked_beta_ids
             result.append(beta_dict)
             
         return result

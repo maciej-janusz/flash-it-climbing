@@ -1,18 +1,84 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
-import { ArrowLeft, Edit2 } from 'lucide-react';
+import { ArrowLeft, Edit2, Heart } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useTranslations } from 'next-intl';
+import { likeBeta, unlikeBeta, getBeta } from '@/lib/api';
+import { useToast } from '@/hooks/useToast';
 
 import { BetaViewerCellRenderer } from './BetaViewerCellRenderer';
 
-export function BetaViewer({ name, items, routeId, betaId, authorId, authorName }: { name: string; items: BetaItem[]; routeId: string; betaId: string; authorId: string; authorName?: string; }) {
+export function BetaViewer({ 
+  name, 
+  items, 
+  routeId, 
+  betaId, 
+  authorId, 
+  authorName,
+  initialLikesCount = 0,
+  initialIsLikedByMe = false
+}: { 
+  name: string; 
+  items: BetaItem[]; 
+  routeId: string; 
+  betaId: string; 
+  authorId: string; 
+  authorName?: string;
+  initialLikesCount?: number;
+  initialIsLikedByMe?: boolean;
+}) {
   const { user } = useAuth();
   const isAuthor = user && (user.id === authorId || (user as any)._id === authorId);
   const t = useTranslations('BetaDocs');
+  const toast = useToast();
+
+  const [likesCount, setLikesCount] = useState(initialLikesCount);
+  const [isLiked, setIsLiked] = useState(initialIsLikedByMe);
+  const [isLikeLoading, setIsLikeLoading] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      // Fetch beta on client to get user-specific like status
+      getBeta(betaId).then(data => {
+        if (data) {
+          setLikesCount(data.likes_count || 0);
+          setIsLiked(data.is_liked_by_me || false);
+        }
+      });
+    }
+  }, [user, betaId]);
+
+  const handleLike = async () => {
+    if (!user) {
+      toast.error(t('login_required_to_like') || "You must be logged in to like.");
+      return;
+    }
+    if (isLikeLoading) return;
+
+    const previousLiked = isLiked;
+    const previousCount = likesCount;
+
+    setIsLiked(!previousLiked);
+    setLikesCount(prev => prev + (previousLiked ? -1 : 1));
+    setIsLikeLoading(true);
+
+    try {
+      if (previousLiked) {
+        await unlikeBeta(betaId);
+      } else {
+        await likeBeta(betaId);
+      }
+    } catch (err) {
+      setIsLiked(previousLiked);
+      setLikesCount(previousCount);
+      toast.error(t('like_update_failed') || "Failed to update like status");
+    } finally {
+      setIsLikeLoading(false);
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto pt-24 pb-12 px-4 md:px-0">
@@ -35,13 +101,23 @@ export function BetaViewer({ name, items, routeId, betaId, authorId, authorName 
       
       <div className="mb-12">
         <h1 className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tight">{name}</h1>
-        {authorName && (
-          <div className="flex items-center gap-2 text-flash-text-muted">
-            <span className="text-sm font-medium px-3 py-1 bg-white/5 rounded-full border border-white/10">
-              {t('author')}: <span className="text-white">{authorName}</span>
-            </span>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          {authorName && (
+            <div className="flex items-center gap-2 text-flash-text-muted">
+              <span className="text-sm font-medium px-3 py-1 bg-white/5 rounded-full border border-white/10">
+                {t('author')}: <span className="text-white">{authorName}</span>
+              </span>
+            </div>
+          )}
+          <button 
+            onClick={handleLike}
+            className={`flex items-center gap-2 px-4 py-1.5 rounded-full border text-sm font-medium transition-all ${isLiked ? 'bg-flash-primary/10 border-flash-primary text-flash-primary' : 'bg-white/5 border-white/10 text-flash-text-muted hover:text-white hover:border-white/30'}`}
+            disabled={isLikeLoading}
+          >
+            <Heart className={`w-4 h-4 ${isLiked ? 'fill-flash-primary' : ''} transition-transform active:scale-90`} />
+            <span>{likesCount} {t('likes_count') || "likes"}</span>
+          </button>
+        </div>
       </div>
 
       {items.length === 0 ? (

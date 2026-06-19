@@ -53,9 +53,15 @@ export interface RouteScheme {
 export type BetaItem = RouteMedia | RouteDesc | RouteScheme;
 
 export interface BetaDocument {
+  id: string;
   name: string;
   items: BetaItem[];
   route_id: string;
+  author_id: string;
+  author_name?: string;
+  thumbnail_url?: string;
+  likes_count: number;
+  is_liked_by_me: boolean;
 }
 
 export type SectionType = 'text' | 'media' | 'scheme';

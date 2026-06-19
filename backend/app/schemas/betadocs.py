@@ -108,6 +108,8 @@ class BetaOut(IndexedModel):
     route_id: PyObjectId = Field(..., description="ID of the associated route")
     author_id: PyObjectId = Field(..., description="ID of the author")
     author_name: Optional[str] = Field(None, description="Full name of the author")
+    likes_count: int = Field(default=0, description="Number of likes")
+    is_liked_by_me: bool = Field(default=False, description="Whether the current user liked this beta")
 
 class SchemeUpdateResponse(BasicModel):
     image_url: str = Field(..., description="URL of the route scheme image")
