@@ -7,6 +7,7 @@ export type Route = {
   crag_id: string;
   crag_name: string;
   type: RouteType;
+  tag_stats?: Record<string, number>;
 };
 
 export type GeoPoint = {

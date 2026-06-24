@@ -11,6 +11,7 @@ interface SortableBetaSectionProps {
   isFocused: boolean;
   isDragging: boolean;
   isOver: boolean;
+  refId?: string;
   cellStatus: { title: string; hint: string } | null;
   onFocus: () => void;
   onDragStart: (e: React.DragEvent, index: number) => void;
@@ -28,6 +29,7 @@ export function SortableBetaSection({
   isFocused,
   isDragging,
   isOver,
+  refId,
   cellStatus,
   onFocus,
   onDragStart,
@@ -79,6 +81,7 @@ export function SortableBetaSection({
               {sectionType === 'text' && <Type size={14} className="text-emerald-500" />}
               {sectionType === 'scheme' && <Map size={14} className="text-flash-primary" />}
               {sectionType === 'media' && <ImageIcon size={14} className="text-purple-500" />}
+              {refId && <span className="ml-1 bg-flash-bg/50 px-1.5 py-0.5 rounded border border-flash-border/30">{refId}</span>}
             </span>
           )}
         </div>

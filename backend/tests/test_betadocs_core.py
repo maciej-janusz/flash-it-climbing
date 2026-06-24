@@ -16,23 +16,23 @@ from app.schemas.betadocs import (
 pytestmark = pytest.mark.asyncio
 
 async def test_create_beta(test_user, test_route):
-    payload = BetaCreate(name="My First Beta", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     
-    assert beta_data["name"] == "My First Beta"
+    assert beta_data["name"] == f"{test_route.name} {test_route.grade} by {test_user.first_name} {test_user.last_name}"
     assert beta_data["route"] == test_route.name
     
     db_beta = await BetaDocument.get(beta_data["id"])
     assert db_beta is not None
-    assert db_beta.name == "My First Beta"
+    assert db_beta.name == f"{test_route.name} {test_route.grade} by {test_user.first_name} {test_user.last_name}"
     assert db_beta.author_id == test_user.id
 
 async def test_get_beta(test_user, test_route):
-    payload = BetaCreate(name="My First Beta", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     
     beta = await BetaDocsCoreService.get_beta(str(beta_data["id"]))
-    assert beta["name"] == "My First Beta"
+    assert beta["name"] == f"{test_route.name} {test_route.grade} by {test_user.first_name} {test_user.last_name}"
     assert len(beta["items"]) == 0
 
 async def test_get_beta_not_found():
@@ -42,7 +42,7 @@ async def test_get_beta_not_found():
     assert exc_info.value.status_code == 404
 
 async def test_delete_beta(test_user, test_route, other_user):
-    payload = BetaCreate(name="To Delete", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     
@@ -56,7 +56,7 @@ async def test_delete_beta(test_user, test_route, other_user):
     assert db_beta is None
 
 async def test_update_name(test_user, test_route, other_user):
-    payload = BetaCreate(name="Old Name", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     
@@ -69,7 +69,7 @@ async def test_update_name(test_user, test_route, other_user):
     assert db_beta.name == "New Name"
 
 async def test_insert_and_delete_section(test_user, test_route):
-    payload = BetaCreate(name="Sections Beta", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     
@@ -95,7 +95,7 @@ async def test_insert_and_delete_section(test_user, test_route):
 
 async def test_delete_beta_atomic_cleanup(test_user, test_route):
     from unittest.mock import patch
-    payload = BetaCreate(name="Atomic Delete", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     

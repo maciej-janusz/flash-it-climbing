@@ -227,7 +227,11 @@ export function BetaEditor({
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest('.beta-cell') && !target.closest('.add-section-buttons') && !target.closest('.doc-title') && !target.closest('.scheme-menu')) {
+      
+      // If the target is no longer in the DOM (e.g. a destroyed popup like MentionList), ignore the click
+      if (!target.isConnected) return;
+      
+      if (!target.closest('.beta-cell') && !target.closest('.add-section-buttons') && !target.closest('.doc-title') && !target.closest('.scheme-menu') && !target.closest('.tippy-box')) {
         setFocusedId(null);
       }
     };
@@ -282,6 +286,7 @@ export function BetaEditor({
               sectionId={section.id}
               sectionType={section.type}
               index={index}
+              refId={(section.data as any).ref_id}
               isFocused={isFocused}
               isDragging={isDragging}
               isOver={isOver}
@@ -303,6 +308,7 @@ export function BetaEditor({
                   debouncedCanvasSave={debouncedCanvasSave}
                   sectionsRef={sectionsRef}
                   withSaveState={withSaveState}
+                  allSections={sections}
                 />
             </SortableBetaSection>
           );

@@ -6,9 +6,9 @@ import { useCreateBeta } from "@/hooks/useCreateBeta";
 import type { Route } from "@/types/api";
 import { useTranslations } from "next-intl";
 
-export function CreateBetaEmptyState({ route, betasNames }: { route: Route; betasNames: string[] }) {
+export function CreateBetaEmptyState({ route }: { route: Route }) {
   const { user, openAuthModal } = useAuth();
-  const { handleCreateBeta, creating } = useCreateBeta({ route, betasNames });
+  const { handleCreateBeta, creating } = useCreateBeta({ route });
   const t = useTranslations('Route');
 
   if (user) {

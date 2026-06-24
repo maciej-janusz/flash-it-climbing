@@ -14,6 +14,7 @@ export interface Hold {
   y: number; // 0-1 (percentage of height)
   size: number; // 0-1
   angle: number; // 0-360
+  label?: string;
 }
 
 export interface ImageMedia {
@@ -33,16 +34,19 @@ export interface VideoMedia {
 
 export interface RouteMedia {
   item_type: 'media';
+  ref_id?: string;
   content: ImageMedia | VideoMedia;
 }
 
 export interface RouteDesc {
   item_type: 'desc';
+  ref_id?: string;
   description: string;
 }
 
 export interface RouteScheme {
   item_type: 'scheme';
+  ref_id?: string;
   image_url: string;
   height: number;
   width: number;

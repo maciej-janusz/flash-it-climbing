@@ -23,7 +23,7 @@ def create_test_image(width: int, height: int, format: str = "PNG") -> bytes:
 async def test_update_media_section(test_user, test_route):
     from unittest.mock import patch
     
-    payload = BetaCreate(name="Media Beta", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     

@@ -60,6 +60,12 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
 
   useEffect(() => {
     setMounted(true);
+    
+    // Check if any holds were missing IDs and were generated on mount
+    const hasGeneratedIds = (initialData?.holds || []).some(h => !h.id);
+    if (hasGeneratedIds && holds.length > 0) {
+      emitChange(holds);
+    }
   }, []);
 
   const emitChange = (newHolds: BackendHold[]) => {

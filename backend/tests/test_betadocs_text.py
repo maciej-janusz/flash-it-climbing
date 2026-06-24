@@ -11,7 +11,7 @@ from app.schemas.betadocs import (
 pytestmark = pytest.mark.asyncio
 
 async def test_update_text(test_user, test_route):
-    payload = BetaCreate(name="Text Beta", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     

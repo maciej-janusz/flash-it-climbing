@@ -1,27 +1,45 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo } from 'lucide-react';
 import { useTranslations } from "next-intl";
 import { useDebouncedCallback } from '@/lib/hooks';
+import Mention from '@tiptap/extension-mention';
+import getSuggestion from './text/mentionSuggestion';
+import getHashtagSuggestion from './text/hashtagSuggestion';
+import { HoldTagExtension } from './text/HoldTagExtension';
+
+const Hashtag = Mention.extend({
+  name: 'hashtag',
+});
 
 interface TextCellProps {
   initialContent?: string;
   onChange?: (content: string) => void;
   isFocused: boolean;
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
+  allSections?: { id: string; type: string; data: any }[];
 }
 
-export function TextCell({ initialContent = "", onChange, isFocused, onStatusChange }: TextCellProps) {
+export function TextCell({ initialContent = "", onChange, isFocused, onStatusChange, allSections }: TextCellProps) {
   const [content, setContent] = useState(initialContent);
   const t = useTranslations('BetaDocs');
+  const tTags = useTranslations('Tags');
   
   const debouncedOnChange = useDebouncedCallback((html: string) => {
     onChange?.(html);
   }, 400);
+
+  const allSectionsRef = useRef(allSections);
+  const listenersRef = useRef<Set<Function>>(new Set());
+  
+  useEffect(() => {
+    allSectionsRef.current = allSections;
+    listenersRef.current.forEach(cb => cb(allSections));
+  }, [allSections]);
 
   useEffect(() => {
     if (onStatusChange) {
@@ -41,6 +59,30 @@ export function TextCell({ initialContent = "", onChange, isFocused, onStatusCha
       Placeholder.configure({
         placeholder: t('text_placeholder'),
         emptyEditorClass: 'is-editor-empty',
+      }),
+      HoldTagExtension.configure({
+        getAllSections: () => allSectionsRef.current || [],
+        subscribeToSections: (cb: Function) => {
+          listenersRef.current.add(cb);
+          return () => listenersRef.current.delete(cb);
+        }
+      }),
+      Mention.configure({
+        HTMLAttributes: {
+          class: 'mention font-bold text-flash-primary bg-flash-primary/10 px-1.5 py-0.5 rounded cursor-pointer hover:bg-flash-primary/20 transition-colors',
+        },
+        suggestion: getSuggestion(
+          () => allSectionsRef.current || [],
+          t('mention_no_holds'),
+          t('mention_hand'),
+          t('mention_foot')
+        ),
+      }),
+      Hashtag.configure({
+        HTMLAttributes: {
+          class: 'hashtag font-bold text-flash-primary bg-flash-primary/10 px-1.5 py-0.5 rounded cursor-pointer hover:bg-flash-primary/20 transition-colors',
+        },
+        suggestion: getHashtagSuggestion(tTags),
       }),
     ],
     content: initialContent,

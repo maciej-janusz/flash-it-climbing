@@ -1,6 +1,7 @@
 from fastapi import HTTPException
 from app.models.betadocs import BetaDocument
 from app.services.utils import validate_id
+from app.schemas.betadocs import RouteScheme, RouteMedia, ImageMedia, VideoMedia
 
 class BetaDocsBaseService:
     @staticmethod
@@ -27,22 +28,15 @@ class BetaDocsBaseService:
     @staticmethod
     def sync_thumbnail(beta: BetaDocument) -> None:
         """Iterates over beta items and sets the thumbnail to the first available image or video thumbnail."""
-        from app.schemas.betadocs import RouteScheme, RouteMedia, ImageMedia, VideoMedia
         for item in beta.items:
             if isinstance(item, RouteScheme):
                 if getattr(item, "thumbnail_url", None):
                     beta.thumbnail_url = item.thumbnail_url
                     return
-                elif getattr(item, "image_url", None):
-                    beta.thumbnail_url = item.image_url
-                    return
             elif isinstance(item, RouteMedia):
                 if isinstance(item.content, ImageMedia):
                     if getattr(item.content, "thumbnail_url", None):
                         beta.thumbnail_url = item.content.thumbnail_url
-                        return
-                    elif getattr(item.content, "url", None):
-                        beta.thumbnail_url = item.content.url
                         return
                 elif isinstance(item.content, VideoMedia) and item.content.thumbnail_url:
                     beta.thumbnail_url = item.content.thumbnail_url
@@ -51,9 +45,6 @@ class BetaDocsBaseService:
                     if item.content.get("thumbnail_url"):
                         beta.thumbnail_url = item.content.get("thumbnail_url")
                         return
-                    elif item.content.get("media_type") == "image" and item.content.get("url"):
-                        beta.thumbnail_url = item.content.get("url")
-                        return
         
-        # If no image/video is found
+        # If no thumbnail is found
         beta.thumbnail_url = ""

@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/useToast";
 import { createBeta } from "@/lib/api";
 import type { Route } from "@/types/api";
 
-export function useCreateBeta({ route, betasNames }: { route: Route; betasNames: string[] }) {
+export function useCreateBeta({ route }: { route: Route }) {
   const router = useRouter();
   const { user } = useAuth();
   const toast = useToast();
@@ -14,15 +14,8 @@ export function useCreateBeta({ route, betasNames }: { route: Route; betasNames:
   const handleCreateBeta = async () => {
     if (!user || creating || !route) return;
     setCreating(true);
-    const baseName = `Beta: ${route.name}`;
-    let finalName = baseName;
-    let counter = 2;
-    while (betasNames.includes(finalName)) {
-      finalName = `${baseName} #${counter}`;
-      counter++;
-    }
     
-    const result = await createBeta(route.id, finalName);
+    const result = await createBeta(route.id);
     if (result.success && result.id) {
       router.push(`/beta/${result.id}/edit`);
     } else {

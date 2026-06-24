@@ -24,7 +24,7 @@ def create_test_image(width: int, height: int, format: str = "PNG") -> bytes:
     return out.getvalue()
 
 async def test_update_scheme_image_and_canvas(test_user, test_route):
-    payload = BetaCreate(name="Scheme Beta", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     
@@ -70,7 +70,7 @@ async def test_update_scheme_image_and_canvas(test_user, test_route):
     assert exc_info.value.status_code == 400
 
 async def test_hold_operations(test_user, test_route):
-    payload = BetaCreate(name="Hold Beta", route_id=test_route.id)
+    payload = BetaCreate(route_id=test_route.id)
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     

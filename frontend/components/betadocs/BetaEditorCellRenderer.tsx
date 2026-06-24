@@ -16,6 +16,7 @@ interface BetaEditorCellRendererProps {
   debouncedCanvasSave: (id: string, blob: Blob | null) => void;
   sectionsRef: React.MutableRefObject<{ id: string; type: string; data: BetaItem }[]>;
   withSaveState: <T>(fn: () => Promise<T>) => Promise<T>;
+  allSections: { id: string; type: string; data: BetaItem }[];
 }
 
 export function BetaEditorCellRenderer({
@@ -27,7 +28,8 @@ export function BetaEditorCellRenderer({
   handleStatusChange,
   debouncedCanvasSave,
   sectionsRef,
-  withSaveState
+  withSaveState,
+  allSections
 }: BetaEditorCellRendererProps) {
   switch (section.type) {
     case 'text':
@@ -38,6 +40,7 @@ export function BetaEditorCellRenderer({
             onChange={(description) => updateSectionData(section.id, { description })}
             isFocused={isFocused} 
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
+            allSections={allSections}
           />
         </div>
       );

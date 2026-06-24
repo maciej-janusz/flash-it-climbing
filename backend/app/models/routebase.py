@@ -14,6 +14,7 @@ class RouteDocument(BaseDocument):
     crag_name: str = Field(..., min_length=2, max_length=64, description="Name of the associated crag")
     type: RouteType = Field(..., description="Either lead or boulder")
     search_tokens: List[str] = []
+    tag_stats: dict[str, int] = Field(default={}, description="Atomic counts of tags from BetaDocs")
 
     class Settings:
         name = "routes"

@@ -1,3 +1,4 @@
+import uuid
 from enum import Enum
 from pydantic import Field, ConfigDict
 from typing import Literal, Optional, Union, Annotated, List
@@ -30,12 +31,13 @@ class HoldType(Enum):
     LEFT = "left"
     RIGHT = "right"
     FOOT = "foot"
-
 class Hold(BasicModel):
+    id: str = Field(default_factory=lambda: uuid.uuid4().hex[:8], description="Unique ID of the hold")
     type: HoldType = Field(..., description="Type of hold")
     x: float = Field(..., ge=0, le=1, description="X coordinate of the hold (0-1)")
     y: float = Field(..., ge=0, le=1, description="Y coordinate of the hold (0-1)")
     size: float = Field(..., ge=0, le=1, description="Size of the hold (0-1)")
+    label: str = Field("", description="Label of the hold, e.g. L1, R1, F1")
 
 class ImageMedia(BasicModel):
     media_type: Literal[MediaType.IMAGE] = MediaType.IMAGE
@@ -53,14 +55,17 @@ class VideoMedia(BasicModel):
 
 class RouteMedia(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
+    ref_id: str = Field("", description="Reference ID (e.g., M1)")
     content: Annotated[Union[ImageMedia, VideoMedia], Field(discriminator="media_type")]
 
 class RouteDesc(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
-    description: str = Field("", min_length=0, max_length=512, description="Description of the route")
+    ref_id: str = Field("", description="Reference ID (e.g., T1)")
+    description: str = Field("", min_length=0, max_length=20000, description="Description of the route")
 
 class RouteScheme(BasicModel):
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
+    ref_id: str = Field("", description="Reference ID (e.g., S1)")
     image_url: str = Field(..., description="URL of the route scheme image")
     thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
     height: int = Field(..., description="height of image")
@@ -73,7 +78,7 @@ BetaItem = Annotated[Union[RouteMedia, RouteDesc, RouteScheme], Field(discrimina
 class BetaSetName(BasicModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the beta")
 
-class BetaCreate(BetaSetName):
+class BetaCreate(BasicModel):
     route_id: PyObjectId = Field(..., description="ID of the associated route")
 
 class SectionInsert(BasicModel):
@@ -99,7 +104,7 @@ class UpdateAllHolds(BasicModel):
     holds: List[Hold]
 
 class UpdateText(BasicModel):
-    description: str = Field(..., min_length=0, max_length=512, description="New text for the section")
+    description: str = Field(..., min_length=0, max_length=20000, description="New text for the section")
 
 class BetaOut(IndexedModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the document")

@@ -15,20 +15,19 @@ def create_test_image(width: int, height: int, format: str = "PNG") -> bytes:
 async def test_api_create_get_delete_beta(client, test_route):
     # 1. Create Beta
     payload = {
-        "name": "API Test Beta",
         "route_id": str(test_route.id)
     }
     response = client.post("/v1/betadocs/beta", json=payload)
     assert response.status_code == 200
     res_data = response.json()
-    assert res_data["name"] == "API Test Beta"
+    assert res_data["name"].startswith(test_route.name)
     beta_id = res_data["_id"]
     
     # 2. Get Beta
     response = client.get(f"/v1/betadocs/beta/{beta_id}")
     assert response.status_code == 200
     res_data = response.json()
-    assert res_data["name"] == "API Test Beta"
+    assert res_data["name"].startswith(test_route.name)
     assert res_data["items"] == []
     
     # 3. Delete Beta
@@ -41,7 +40,7 @@ async def test_api_create_get_delete_beta(client, test_route):
 
 async def test_api_update_name(client, test_route):
     # Setup
-    payload = {"name": "Old API Name", "route_id": str(test_route.id)}
+    payload = {"route_id": str(test_route.id)}
     beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
     
     # Rename
@@ -54,7 +53,7 @@ async def test_api_update_name(client, test_route):
 
 async def test_api_insert_and_delete_section(client, test_route):
     # Setup
-    payload = {"name": "Sections API", "route_id": str(test_route.id)}
+    payload = {"route_id": str(test_route.id)}
     beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
     
     # Insert Section
@@ -87,7 +86,7 @@ async def test_api_insert_and_delete_section(client, test_route):
 
 async def test_api_scheme_image_and_canvas(client, test_route):
     # Setup
-    payload = {"name": "Scheme API", "route_id": str(test_route.id)}
+    payload = {"route_id": str(test_route.id)}
     beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
     
     # Insert scheme section
@@ -136,7 +135,7 @@ async def test_api_scheme_image_and_canvas(client, test_route):
 
 async def test_api_hold_operations(client, test_route):
     # Setup
-    payload = {"name": "Hold API", "route_id": str(test_route.id)}
+    payload = {"route_id": str(test_route.id)}
     beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
     
     # Insert scheme section
@@ -198,7 +197,7 @@ async def test_api_hold_operations(client, test_route):
 
 async def test_api_update_text(client, test_route):
     # Setup
-    payload = {"name": "Text API", "route_id": str(test_route.id)}
+    payload = {"route_id": str(test_route.id)}
     beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
     
     # Insert description section

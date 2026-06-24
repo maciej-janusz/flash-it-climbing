@@ -52,7 +52,6 @@ export default async function RouteDetailPage(props: Props) {
     );
   }
 
-  const betasNames = betas.map((b: { name: string }) => b.name);
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-4">
@@ -74,7 +73,7 @@ export default async function RouteDetailPage(props: Props) {
               <p className="text-flash-text-muted mt-2 text-lg">{t('betadocs_subtitle')}</p>
             </div>
             
-            <CreateBetaButton route={route} betasNames={betasNames} />
+            <CreateBetaButton route={route} />
           </div>
           
           {betas.length > 0 ? (
@@ -92,7 +91,7 @@ export default async function RouteDetailPage(props: Props) {
                <p className="text-flash-text-muted text-lg max-w-lg mb-8 leading-relaxed">
                  {t('no_videos_desc')}
                </p>
-               <CreateBetaEmptyState route={route} betasNames={betasNames} />
+               <CreateBetaEmptyState route={route} />
             </div>
           )}
         </div>

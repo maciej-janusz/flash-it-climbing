@@ -5,7 +5,16 @@ const BASE =
     ? (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000")
     : (process.env.INTERNAL_API_URL ?? "http://backend:8000");
 
-async function api(path: string, options?: RequestInit) {
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export async function api(path: string, options?: RequestInit) {
   const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -45,7 +54,7 @@ async function api(path: string, options?: RequestInit) {
     } catch {
       errorMessage = res.statusText;
     }
-    throw new Error(errorMessage);
+    throw new ApiError(errorMessage, res.status);
   }
   return res;
 }
@@ -245,11 +254,11 @@ export async function createCrag(crag: CreateCragRequest): Promise<{ success: bo
  * @param name The initial name for the beta.
  * @returns An object indicating success, the new beta ID, or an error message.
  */
-export async function createBeta(routeId: string, name: string): Promise<{ success: boolean; id?: string; error?: string }> {
+export async function createBeta(routeId: string): Promise<{ success: boolean; id?: string; error?: string }> {
   try {
     const res = await api(`/v1/betadocs/beta`, {
       method: "POST",
-      body: JSON.stringify({ route_id: routeId, name }),
+      body: JSON.stringify({ route_id: routeId }),
     });
     const data = await res.json();
     return { success: true, id: data.id ?? data._id };

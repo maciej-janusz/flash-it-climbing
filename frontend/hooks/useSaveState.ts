@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { ApiError } from '@/lib/api';
 
 export function useSaveState() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -27,7 +28,12 @@ export function useSaveState() {
     } catch (err) {
       setSaveState('error');
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-      setFailedTasks(prev => [...prev, action]);
+      
+      const isValidationError = err instanceof ApiError && (err.status === 422 || err.status === 400);
+      if (!isValidationError) {
+        setFailedTasks(prev => [...prev, action]);
+      }
+      
       throw err;
     }
   };
@@ -44,7 +50,10 @@ export function useSaveState() {
         await task();
       } catch (err) {
         hasError = true;
-        setFailedTasks(prev => [...prev, task]);
+        const isValidationError = err instanceof ApiError && (err.status === 422 || err.status === 400);
+        if (!isValidationError) {
+          setFailedTasks(prev => [...prev, task]);
+        }
       }
     }
 

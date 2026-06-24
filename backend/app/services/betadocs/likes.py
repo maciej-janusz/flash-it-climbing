@@ -68,7 +68,7 @@ class BetaDocsLikesService:
             if author:
                 beta_data["author_name"] = f"{author.first_name} {author.last_name}"
             else:
-                beta_data["author_name"] = "Nieznany autor"
+                beta_data["author_name"] = "-"
             
             # Since these are explicitly from the user's liked list:
             beta_data["is_liked_by_me"] = True
