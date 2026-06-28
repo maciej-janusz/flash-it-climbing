@@ -1,4 +1,3 @@
-from bson.errors import InvalidId
 from typing import List, Optional, Iterable, Callable, Coroutine, Any, Union
 from fastapi import HTTPException, status
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument
@@ -7,6 +6,8 @@ from app.schemas.routebase import RouteType
 from pymongo.errors import DuplicateKeyError
 from app.schemas.routebase import RouteCreate, CragCreate
 from app.services.utils import clean_string, validate_id
+from app.models.betadocs import BetaDocument
+from app.services.betadocs.core import BetaDocsCoreService
 import asyncio
 import re
 
@@ -281,3 +282,33 @@ class RoutebaseService:
                     tokens.add(word[:i])
         
         return list(tokens)
+
+    @staticmethod
+    async def delete_route(route_id: str, user: UserDocument) -> None:
+        route_id = validate_id(route_id)
+        route = await RouteDocument.get(route_id)
+        if not route:
+            raise HTTPException(status_code=404, detail="Route not found")
+        
+        crag = await CragDocument.get(route.crag_id)
+        if crag:
+            await crag.update({"$inc": {"routes_cnt": -1}})
+            
+        betas = await BetaDocument.find(BetaDocument.route_id == route.id).to_list()
+        for b in betas:
+            await BetaDocsCoreService.delete_beta(str(b.id), user)
+            
+        await route.delete()
+
+    @staticmethod
+    async def delete_crag(crag_id: str, user: UserDocument) -> None:
+        crag_id = validate_id(crag_id)
+        crag = await CragDocument.get(crag_id)
+        if not crag:
+            raise HTTPException(status_code=404, detail="Crag not found")
+            
+        routes = await RouteDocument.find(RouteDocument.crag_id == crag.id).to_list()
+        for route in routes:
+            await RoutebaseService.delete_route(str(route.id), user)
+            
+        await crag.delete()

@@ -27,14 +27,14 @@ export default async function RootLayout({ children, params }: { children: React
   return (
     <html lang={locale} className={outfit.variable}>
       <body className="min-h-screen bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
-        <AuthProvider>
-          <NextIntlClientProvider messages={messages}>
+        <NextIntlClientProvider messages={messages}>
+          <AuthProvider>
             <Header />
             <main className="mx-auto max-w-7xl w-full px-4 md:px-8 py-8 md:py-12 animate-fade-in">{children}</main>
             <ToastContainer />
             <AuthModalWrapper />
-          </NextIntlClientProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

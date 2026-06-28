@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response, status
 from typing import List, Optional
 
 from app.services.routebase import RoutebaseService
@@ -54,28 +54,42 @@ async def search_crag(query: str, page: int = 1, country_id: Optional[str] = Non
     return await RoutebaseService.search_crag(query, page=page, country_id=country_id)
 
 current_active_user = fastapi_users.current_user(active=True)
+current_active_verified_user = fastapi_users.current_user(active=True, verified=True)
+current_superuser = fastapi_users.current_user(active=True, verified=True, superuser=True)
 
 @router.post("/route", response_model=RouteOut)
-async def add_route(payload: RouteCreate, user=Depends(current_active_user)):
+async def add_route(payload: RouteCreate, user=Depends(current_active_verified_user)):
     """Add a new route to a crag. Requires authentication."""
     return await RoutebaseService.add_route(payload.crag_id, payload.name, payload.grade, payload.type, user)
 
 @router.patch("/crag/{crag_id}/location", response_model=CragOut)
-async def update_crag_location(crag_id: str, payload: CragUpdateLocation, user=Depends(current_active_user)):
+async def update_crag_location(crag_id: str, payload: CragUpdateLocation, user=Depends(current_active_verified_user)):
     """Update the location of a crag. Requires authentication."""
     return await RoutebaseService.update_crag_location(crag_id, payload.location, user)
 
 @router.post("/crag", response_model=CragOut)
-async def add_crag(payload: CragCreate, user=Depends(current_active_user)):
+async def add_crag(payload: CragCreate, user=Depends(current_active_verified_user)):
     """Add a new crag. Requires authentication."""
     return await RoutebaseService.add_crag(payload.country_id, payload.name, payload.area, payload.description, payload.location, user)
 
 @router.post("/routes", response_model=List[RouteOut])
-async def add_routes(payloads: List[RouteCreate], user=Depends(current_active_user)):
+async def add_routes(payloads: List[RouteCreate], user=Depends(current_active_verified_user)):
     """Batch add multiple routes. Requires authentication."""
     return await RoutebaseService.add_routes(payloads, user)
 
 @router.post("/crags", response_model=List[CragOut])
-async def add_crags(payloads: List[CragCreate], user=Depends(current_active_user)):
+async def add_crags(payloads: List[CragCreate], user=Depends(current_active_verified_user)):
     """Batch add multiple crags. Requires authentication."""
     return await RoutebaseService.add_crags(payloads, user)
+
+@router.delete("/route/{route_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_route(route_id: str, user=Depends(current_superuser)):
+    """Delete a route. Requires superuser."""
+    await RoutebaseService.delete_route(route_id, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.delete("/crag/{crag_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_crag(crag_id: str, user=Depends(current_superuser)):
+    """Delete a crag. Requires superuser."""
+    await RoutebaseService.delete_crag(crag_id, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

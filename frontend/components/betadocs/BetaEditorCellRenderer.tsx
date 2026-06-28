@@ -5,6 +5,7 @@ import { SchemeCell } from './cells/SchemeCell';
 import { MediaCell } from './cells/MediaCell';
 import { uploadBetaMediaImage, updateBetaMediaVideo, uploadBetaImage } from '@/lib/api';
 import { processImage } from '@/lib/image';
+import { useTranslations } from 'next-intl';
 
 interface BetaEditorCellRendererProps {
   section: { id: string; type: string; data: BetaItem };
@@ -31,6 +32,8 @@ export function BetaEditorCellRenderer({
   withSaveState,
   allSections
 }: BetaEditorCellRendererProps) {
+  const t = useTranslations("BetaDocs");
+
   switch (section.type) {
     case 'text':
       return (
@@ -54,7 +57,7 @@ export function BetaEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const response = await uploadBetaMediaImage(betaId, index, file, "Zdjęcie beta");
+                const response = await uploadBetaMediaImage(betaId, index, file, t("image_upload_name"));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err) {
                 console.error("Failed to upload media image:", err);

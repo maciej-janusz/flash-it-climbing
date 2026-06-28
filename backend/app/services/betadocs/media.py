@@ -1,4 +1,4 @@
-from fastapi import UploadFile
+from fastapi import UploadFile, HTTPException
 from app.models.users import UserDocument
 from app.schemas.betadocs import RouteMedia, ImageMedia, VideoMedia, MediaImageUpdateResponse, MediaVideoUpdateRequest
 from app.services.storage import StorageService
@@ -8,7 +8,8 @@ from .base import BetaDocsBaseService
 class BetaDocsMediaService(BetaDocsBaseService):
     @staticmethod
     async def update_media_image(beta_id: str, section_id: int, file: UploadFile, alt_text: str, user: UserDocument) -> MediaImageUpdateResponse:
-        beta = await BetaDocsMediaService.get_authorized_beta(beta_id, user.id)
+        
+        beta = await BetaDocsMediaService.get_authorized_beta(beta_id, user)
         item = BetaDocsMediaService.get_section(beta, section_id, RouteMedia)
             
         old_url = None
@@ -39,7 +40,7 @@ class BetaDocsMediaService(BetaDocsBaseService):
 
     @staticmethod
     async def update_media_video(beta_id: str, section_id: int, payload: MediaVideoUpdateRequest, user: UserDocument) -> VideoMedia:
-        beta = await BetaDocsMediaService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsMediaService.get_authorized_beta(beta_id, user)
         item = BetaDocsMediaService.get_section(beta, section_id, RouteMedia)
             
         old_url = None

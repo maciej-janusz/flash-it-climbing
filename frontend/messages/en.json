@@ -47,7 +47,27 @@
     "register_btn": "Sign up",
     "or_continue_with": "or continue with",
     "no_account": "Don't have an account?",
-    "has_account": "Already have an account?"
+    "has_account": "Already have an account?",
+    "oauth_success": "Welcome back! Logged in successfully.",
+    "oauth_error": "An error occurred during authorization.",
+    "login_success": "Logged in successfully!",
+    "login_error": "Login error",
+    "register_success": "Account created! You can now log in.",
+    "register_error": "Registration error",
+    "login_required_desc": "Log in to access this functionality.",
+    "login_now": "Log in now",
+    "verifying_auth": "Verifying authorization...",
+    "page_requires_login": "This page requires login",
+    "email_resent": "Verification email has been resent.",
+    "email_resend_error": "Failed to send email. Try again later.",
+    "verify_email_notice": "To add new items, you must first confirm your email address by clicking the link sent to {email}.",
+    "resend_email_btn": "Resend email",
+    "go_home": "Go back to home page",
+    "redirecting_to_profile": "Redirecting to profile...",
+    "verify_email_title": "Verify your email address",
+    "verify_error": "A verification error occurred.",
+    "verify_success": "Email address verified successfully!",
+    "verifying": "Verifying..."
   },
   "Home": {
     "features_1_title": "Amazing Crags",
@@ -77,7 +97,11 @@
     "search_route_placeholder": "Search for a route in crag...",
     "view_list": "List View",
     "view_map": "Map View",
-    "view_crag": "View crag"
+    "view_crag": "View crag",
+    "crags_not_found": "No climbing crags found.",
+    "routes_count": "routes",
+    "popular_regions": "Popular Regions",
+    "discover_routes": "Discover routes in this region"
   },
   "Profile": {
     "save_profile_success": "Profile saved",
@@ -100,7 +124,39 @@
     "no_betas_title": "You don't have any betas yet",
     "no_betas_desc": "Go to a selected route in the explore section and add your first beta document!",
     "no_liked_betas_title": "No likes",
-    "no_liked_betas_desc": "You haven't liked any betas yet."
+    "no_liked_betas_desc": "You haven't liked any betas yet.",
+    "user_data": "Profile Data",
+    "delete_account": "Delete account",
+    "delete_account_confirm": "Are you sure you want to delete your account? You will lose access to all your betas and likes.",
+    "delete_account_confirm_secondary": "WARNING! This action is IRREVERSIBLE. Are you absolutely sure?",
+    "account_deleted": "Account deleted successfully",
+    "delete_account_error": "Failed to delete account"
+  },
+  "ProfileSetup": {
+    "title": "Complete your profile",
+    "height": "Height (cm)",
+    "height_placeholder": "e.g. 180",
+    "gender": "Gender",
+    "select_gender": "Select gender...",
+    "gender_male": "Male",
+    "gender_female": "Female",
+    "gender_placeholder": "Select gender",
+    "birth_year": "Birth year",
+    "birth_year_placeholder": "e.g. 1995",
+    "sport_level": "Sport Level",
+    "sport_level_os": "Max OS",
+    "sport_level_rp": "Max RP",
+    "sport_level_flash": "Max Flash",
+    "select_grade": "Select grade",
+    "preferences": "Climbing preferences",
+    "submit": "Finish setup",
+    "verify_email_title": "Email confirmation required",
+    "verify_email_desc": "We sent a verification link to your email address. You must confirm your account to add new routes and betas.",
+    "subtitle": "Complete your data so we can better match routes for you and make searching easier.",
+    "invalid_height": "Enter a valid height (50-250 cm)",
+    "invalid_year": "Enter a valid birth year",
+    "fav_style": "Favorite climbing style",
+    "save_continue": "Save profile and continue"
   },
   "AddCrag": {
     "validation_error": "Please fill in all fields correctly.",
@@ -130,7 +186,10 @@
     "save": "Save",
     "cancel": "Cancel",
     "add_exact_location": "Add exact location (GPS)",
-    "invalid_coordinates": "Invalid coordinates format."
+    "invalid_coordinates": "Invalid coordinates format.",
+    "invalid_coords": "Invalid coordinates format.",
+    "add_exact_loc": "Add exact location (GPS)",
+    "unexpected_error": "An error occurred"
   },
   "AddRoute": {
     "validation_error": "Please fill in all fields correctly.",
@@ -172,14 +231,24 @@
     "delete_error": "Failed to delete beta",
     "delete_beta_title": "Delete beta",
     "add_betadocs": "Add BetaDocs",
-    "login_to_add": "Log in to add",
-    "be_pioneer": "Be a pioneer, add BetaDocs",
+    "login_to_add": "Log in to add an ascent",
+    "be_pioneer": "Be the first to add a beta!",
     "login_btn": "Log in",
     "ascent_type": "Ascent Type",
     "type_lead_desc": "Lead",
     "type_boulder_desc": "Bouldering",
     "location": "Location",
-    "see_all_routes": "See all routes in this crag →"
+    "see_all_routes": "See all routes in this crag →",
+    "verify_email_to_add": "Verify email to add",
+    "meta_description": "Discover betas (BetaDocs) and ascents for {name} ({grade}) at {crag}.",
+    "add_beta": "Add beta",
+    "add_beta_empty": "Be the first to add a beta!",
+    "add_beta_tooltip_guest": "You must be logged in to add a beta",
+    "beta_name_label": "Title (optional)",
+    "beta_name_placeholder": "e.g. Brittle hold, heel hook...",
+    "cancel": "Cancel",
+    "create": "Create",
+    "create_beta_title": "Add a new beta"
   },
   "CragSelector": {
     "change": "Change",
@@ -196,7 +265,8 @@
     "crag_country_error": "Selecting a country is required",
     "min_2_chars": "Min. 2 characters",
     "crag_coords_label": "Geographic coordinates (optional)",
-    "crag_coords_placeholder": "e.g. 50.123, 19.456 or a Google Maps link"
+    "crag_coords_placeholder": "e.g. 50.123, 19.456 or a Google Maps link",
+    "coords_unrecognized": "Unrecognized coordinates format. Use decimal format."
   },
   "BetaDocs": {
     "back_to_route": "Back to route",
@@ -298,7 +368,10 @@
     "like_update_failed": "Failed to update like status.",
     "mention_no_holds": "No holds on schemes",
     "mention_hand": "Hand",
-    "mention_foot": "Foot"
+    "mention_foot": "Foot",
+    "image_upload_name": "Beta image",
+    "no_tags": "No tags",
+    "create_error": "Error creating Beta document: "
   },
   "Tags": {
     "overhang": "overhang",
@@ -322,5 +395,9 @@
     "heel_hook": "heel hook",
     "toe_hook": "toe hook",
     "kneebar": "kneebar"
+  },
+  "NotFound": {
+    "route_not_found": "We couldn't find your route...",
+    "back_to_db": "Back to database"
   }
 }

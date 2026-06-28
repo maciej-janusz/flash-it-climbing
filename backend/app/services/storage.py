@@ -4,6 +4,7 @@ from botocore.exceptions import ClientError
 from fastapi import HTTPException, UploadFile
 from app.core.config import get_settings
 import anyio
+from app.services.image import ImageProcessor
 
 class StorageService:
     @staticmethod
@@ -81,6 +82,11 @@ class StorageService:
     @staticmethod
     async def upload_image(file: UploadFile, folder: str = "media") -> tuple[str, int, int]:
         """Uploads an image, processes it, and returns the URL, width, and height."""
+        if not file.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="File must be an image")
+        if file.size and file.size > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="File is to large (max 5 MB)")
+        
         settings = get_settings()
         client = StorageService._get_client()
         file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
@@ -88,7 +94,6 @@ class StorageService:
         
         file_content = await file.read()
         
-        from app.services.image import ImageProcessor
         file_content, width, height = ImageProcessor.process_and_resize(file_content)
         
         def _upload():
@@ -127,6 +132,11 @@ class StorageService:
     @staticmethod
     async def upload_image_and_thumbnail(file: UploadFile, folder: str = "media") -> tuple[str, str, int, int]:
         """Uploads an image, processes it, generates a thumbnail, and returns URLs and dimensions."""
+        if not file.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="File must be an image")
+        if file.size and file.size > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="File is to large (max 5 MB)")
+        
         settings = get_settings()
         client = StorageService._get_client()
         file_ext = file.filename.split(".")[-1] if "." in file.filename else ""

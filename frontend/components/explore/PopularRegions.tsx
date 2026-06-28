@@ -2,10 +2,13 @@ interface PopularRegion {
   name: string;
 }
 
+import { useTranslations } from "next-intl";
+
 /**
  * A component that displays a grid of popular climbing regions.
  */
 export function PopularRegions() {
+  const t = useTranslations("Explore");
   const regions: PopularRegion[] = [
     { name: "Siurana" },
     { name: "Ceuse" },
@@ -14,7 +17,7 @@ export function PopularRegions() {
 
   return (
     <section className="animate-fade-in" style={{ animationDelay: "200ms" }}>
-      <h3 className="text-2xl font-black text-white mb-8 px-2 tracking-tight">Popularne Rejony</h3>
+      <h3 className="text-2xl font-black text-white mb-8 px-2 tracking-tight">{t("popular_regions")}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {regions.map((region) => (
           <div 
@@ -27,7 +30,7 @@ export function PopularRegions() {
              <h4 className="font-bold text-xl text-white group-hover:text-flash-primary transition-colors">
                {region.name}
              </h4>
-             <p className="text-flash-text-muted text-sm mt-1">Odkryj drogi w tym rejonie</p>
+             <p className="text-flash-text-muted text-sm mt-1">{t("discover_routes")}</p>
           </div>
         ))}
       </div>

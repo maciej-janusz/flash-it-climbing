@@ -2,6 +2,7 @@ from io import BytesIO
 from typing import Tuple
 from fastapi import HTTPException
 from app.core.config import get_settings
+from PIL import Image
 
 class ImageProcessor:
     @staticmethod
@@ -11,7 +12,6 @@ class ImageProcessor:
         along with its final width and height.
         """
         settings = get_settings()
-        from PIL import Image
         
         try:
             img = Image.open(BytesIO(file_content))
@@ -50,7 +50,6 @@ class ImageProcessor:
 
     @staticmethod
     def create_thumbnail(file_content: bytes, max_size: int = 400) -> bytes:
-        from PIL import Image
         try:
             img = Image.open(BytesIO(file_content))
             img_format = img.format or "JPEG"

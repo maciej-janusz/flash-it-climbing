@@ -3,7 +3,7 @@ from app.services.betadocs import BetaDocsCoreService
 from app.services.betadocs.likes import BetaDocsLikesService
 from typing import List
 from app.schemas.betadocs import BetaOut, BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, BetaItem
-from .deps import current_active_user, current_active_user_optional
+from .deps import current_active_user, current_active_user_optional, current_active_verified_user
 from app.models.users import UserDocument
 
 router = APIRouter()
@@ -14,47 +14,47 @@ async def get_beta(beta_id: str, user: UserDocument = Depends(current_active_use
     return await BetaDocsCoreService.get_beta(beta_id, user)
 
 @router.post("/beta/{beta_id}/like", status_code=status.HTTP_204_NO_CONTENT)
-async def like_beta(beta_id: str, user: UserDocument = Depends(current_active_user)):
+async def like_beta(beta_id: str, user: UserDocument = Depends(current_active_verified_user)):
     """Like a beta"""
     await BetaDocsLikesService.like_beta(beta_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.delete("/beta/{beta_id}/like", status_code=status.HTTP_204_NO_CONTENT)
-async def unlike_beta(beta_id: str, user: UserDocument = Depends(current_active_user)):
+async def unlike_beta(beta_id: str, user: UserDocument = Depends(current_active_verified_user)):
     """Unlike a beta"""
     await BetaDocsLikesService.unlike_beta(beta_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.post("/beta", response_model=BetaOut)
-async def create_beta(payload: BetaCreate, user: UserDocument = Depends(current_active_user)):
+async def create_beta(payload: BetaCreate, user: UserDocument = Depends(current_active_verified_user)):
     """Creates empty beta"""
     return await BetaDocsCoreService.create_beta(payload, user)
 
 @router.delete("/beta/{beta_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_beta(beta_id: str, user = Depends(current_active_user)):
+async def delete_beta(beta_id: str, user = Depends(current_active_verified_user)):
     """Deletes beta by id"""
     await BetaDocsCoreService.delete_beta(beta_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.put("/name/{beta_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def update_name(beta_id: str, payload: BetaSetName, user: UserDocument = Depends(current_active_user)):
+async def update_name(beta_id: str, payload: BetaSetName, user: UserDocument = Depends(current_active_verified_user)):
     """Updates name of the beta"""
     await BetaDocsCoreService.update_name(beta_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.post("/section/{beta_id}", response_model=BetaItem)
-async def insert_section(beta_id: str, payload: SectionInsert, user: UserDocument = Depends(current_active_user)):
+async def insert_section(beta_id: str, payload: SectionInsert, user: UserDocument = Depends(current_active_verified_user)):
     """Adds section to the document"""
     return await BetaDocsCoreService.insert_section(beta_id, payload, user)
 
 @router.delete("/section/{beta_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_section(beta_id: str, payload: SectionDelete, user: UserDocument = Depends(current_active_user)):
+async def delete_section(beta_id: str, payload: SectionDelete, user: UserDocument = Depends(current_active_verified_user)):
     """Removes section to the document"""
     await BetaDocsCoreService.delete_section(beta_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.put("/section/{beta_id}/reorder", status_code=status.HTTP_204_NO_CONTENT)
-async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(current_active_user)):
+async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(current_active_verified_user)):
     """Changes the order of a section"""
     await BetaDocsCoreService.reorder_section(beta_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

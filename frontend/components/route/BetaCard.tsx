@@ -25,7 +25,7 @@ interface BetaCardProps {
 export function BetaCard({ beta }: BetaCardProps) {
   const { user } = useAuth();
   const betaId = beta._id || beta.id || "";
-  const isOwner = user && (beta.author_id === user.id);
+  const isOwner = user && (beta.author_id === user.id || user.is_superuser);
   const [isDeleting, setIsDeleting] = useState(false);
   const toast = useToast();
   const t = useTranslations('Route');

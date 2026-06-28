@@ -2,6 +2,9 @@
 
 import React, { useEffect } from "react";
 import { useAuth } from "@/components/providers/AuthContext";
+import { VerificationRequiredView } from "./VerificationRequiredView";
+import { useRouter, usePathname } from "@/i18n/routing";
+import { useTranslations } from "next-intl";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -9,6 +12,9 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { user, loading, openAuthModal } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const t = useTranslations("Auth");
 
   useEffect(() => {
     if (!loading && !user) {
@@ -20,7 +26,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
         <div className="w-10 h-10 border-4 border-flash-primary border-t-transparent rounded-full animate-spin" />
-        <p className="text-flash-text-muted font-bold animate-pulse">Weryfikacja autoryzacji...</p>
+        <p className="text-flash-text-muted font-bold animate-pulse">{t("verifying_auth")}</p>
       </div>
     );
   }
@@ -34,17 +40,28 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
           </svg>
         </div>
         <div>
-          <h2 className="text-2xl font-black text-white mb-2">Ta strona wymaga zalogowania</h2>
-          <p className="text-flash-text-muted">Zaloguj się, aby uzyskać dostęp do tej funkcjonalności.</p>
+          <h2 className="text-2xl font-black text-white mb-2">{t("page_requires_login")}</h2>
+          <p className="text-flash-text-muted">{t("login_required_desc")}</p>
         </div>
         <button
           onClick={() => openAuthModal("login")}
           className="px-8 py-3 bg-flash-primary text-black font-bold rounded-2xl hover:scale-105 transition-all shadow-lg shadow-flash-primary/20"
         >
-          Zaloguj się teraz
+          {t("login_now")}
         </button>
       </div>
     );
+  }
+
+  useEffect(() => {
+    if (!loading && user && !user.is_verified) {
+      router.push(`/verify-required?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [user, loading, pathname, router]);
+
+  if (!user || !user.is_verified) {
+    // Return null while redirecting or waiting for auth
+    return null;
   }
 
   return <>{children}</>;

@@ -4,12 +4,18 @@ from fastapi_users import schemas
 from app.schemas.utils import Hidden, BasicModel, PyObjectId
 import re
 
+class SportLevelDict(BasicModel):
+    os: Optional[str] = None
+    rp: Optional[str] = None
+    flash: Optional[str] = None
+
 class BaseUser(BasicModel):
-    first_name: str = Field(..., min_length=2)
-    last_name: str = Field(..., min_length=2)
-    picture: Optional[str] = Field(None)
+    first_name: str
+    last_name: str
 
 class UserCreate(schemas.BaseUserCreate, BaseUser):
+    first_name: str = Field(..., min_length=2)
+    last_name: str = Field(..., min_length=2)
     email: EmailStr
     password: str = Field(..., min_length=8)
     
@@ -29,9 +35,21 @@ class UserCreate(schemas.BaseUserCreate, BaseUser):
         return v
 
 class UserRead(schemas.BaseUser[PyObjectId], BaseUser):
-    pass
+    picture: Optional[str] = Field(None)
+    height: Optional[int] = Field(None, description="Height in cm")
+    gender: Optional[str] = Field(None)
+    birth_year: Optional[int] = Field(None, description="Birth year")
+    sport_level: Optional[SportLevelDict] = Field(default_factory=SportLevelDict)
+    route_preferences: list[str] = Field(default_factory=list)
+    is_profile_completed: bool = Field(False)
 
 class UserUpdate(schemas.BaseUserUpdate):
     first_name: Optional[str] = Field(None, min_length=2)
     last_name: Optional[str] = Field(None, min_length=2)
     picture: Optional[str] = Field(None)
+    height: Optional[int] = Field(None, ge=50, le=250, description="Height in cm")
+    gender: Optional[str] = Field(None, pattern="^(male|female)$")
+    birth_year: Optional[int] = Field(None, ge=1900, le=2100, description="Birth year")
+    sport_level: Optional[SportLevelDict] = Field(None)
+    route_preferences: Optional[list[str]] = Field(None)
+    is_profile_completed: Optional[bool] = Field(None)

@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     
     google_client_id: str = Field(..., description="Auth secret")
     google_client_secret: str = Field(..., description="Auth secret")
+    
+    resend_api_key: str = Field(default="re_dummy_key", description="Resend API Key")
 
     frontend_url: str = Field(default="http://localhost:3000", description="Frontend URL")
     api_base_url: str = Field(default="http://localhost:8000", description="API base URL")

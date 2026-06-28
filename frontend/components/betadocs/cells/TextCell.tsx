@@ -35,7 +35,20 @@ export function TextCell({ initialContent = "", onChange, isFocused, onStatusCha
 
   const allSectionsRef = useRef(allSections);
   const listenersRef = useRef<Set<Function>>(new Set());
+  const tagsRef = useRef<string[]>([]);
   
+  useEffect(() => {
+    // Fetch tags from backend
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/v1/metadata/tags`)
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) {
+          tagsRef.current = data;
+        }
+      })
+      .catch(err => console.error("Failed to fetch tags", err));
+  }, []);
+
   useEffect(() => {
     allSectionsRef.current = allSections;
     listenersRef.current.forEach(cb => cb(allSections));
@@ -82,7 +95,7 @@ export function TextCell({ initialContent = "", onChange, isFocused, onStatusCha
         HTMLAttributes: {
           class: 'hashtag font-bold text-flash-primary bg-flash-primary/10 px-1.5 py-0.5 rounded cursor-pointer hover:bg-flash-primary/20 transition-colors',
         },
-        suggestion: getHashtagSuggestion(tTags),
+        suggestion: getHashtagSuggestion(tTags, () => tagsRef.current),
       }),
     ],
     content: initialContent,

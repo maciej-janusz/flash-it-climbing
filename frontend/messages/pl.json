@@ -47,7 +47,27 @@
     "register_btn": "Zarejestruj się",
     "or_continue_with": "lub kontynuuj przez",
     "no_account": "Nie masz konta?",
-    "has_account": "Masz już konto?"
+    "has_account": "Masz już konto?",
+    "oauth_success": "Witaj z powrotem! Zalogowano pomyślnie.",
+    "oauth_error": "Wystąpił błąd podczas autoryzacji.",
+    "login_success": "Zalogowano pomyślnie!",
+    "login_error": "Błąd logowania",
+    "register_success": "Konto zostało utworzone! Możesz się teraz zalogować.",
+    "register_error": "Błąd rejestracji",
+    "login_required_desc": "Zaloguj się, aby uzyskać dostęp do tej funkcjonalności.",
+    "login_now": "Zaloguj się teraz",
+    "verifying_auth": "Weryfikacja autoryzacji...",
+    "page_requires_login": "Ta strona wymaga zalogowania",
+    "email_resent": "E-mail z linkiem został wysłany ponownie.",
+    "email_resend_error": "Nie udało się wysłać e-maila. Spróbuj ponownie później.",
+    "verify_email_notice": "Aby dodawać nowe elementy, musisz najpierw potwierdzić swój adres e-mail klikając w link wysłany na {email}.",
+    "resend_email_btn": "Wyślij e-mail ponownie",
+    "go_home": "Wróć do strony głównej",
+    "redirecting_to_profile": "Przekierowywanie do profilu...",
+    "verify_email_title": "Zweryfikuj adres e-mail",
+    "verify_error": "Wystąpił błąd weryfikacji.",
+    "verify_success": "Adres e-mail zweryfikowany pomyślnie!",
+    "verifying": "Trwa weryfikacja..."
   },
   "Home": {
     "features_1_title": "Niesamowite Rejony",
@@ -77,7 +97,11 @@
     "search_route_placeholder": "Szukaj drogi w rejonie...",
     "view_list": "Widok listy",
     "view_map": "Widok mapy",
-    "view_crag": "Przejdź do rejonu"
+    "view_crag": "Przejdź do rejonu",
+    "crags_not_found": "Nie znaleziono żadnych rejonów wspinaczkowych.",
+    "routes_count": "dróg",
+    "popular_regions": "Popularne Rejony",
+    "discover_routes": "Odkryj drogi w tym rejonie"
   },
   "Profile": {
     "save_profile_success": "Zapisano profil",
@@ -100,7 +124,39 @@
     "no_betas_title": "Nie masz jeszcze żadnych bet",
     "no_betas_desc": "Przejdź do wybranej drogi w sekcji eksploracji i dodaj swój pierwszy dokument z patentami!",
     "no_liked_betas_title": "Brak polubień",
-    "no_liked_betas_desc": "Nie polubiłeś jeszcze żadnej bety."
+    "no_liked_betas_desc": "Nie polubiłeś jeszcze żadnej bety.",
+    "user_data": "Dane profilowe",
+    "delete_account": "Usuń konto",
+    "delete_account_confirm": "Czy na pewno chcesz usunąć swoje konto? Stracisz dostęp do wszystkich swoich rozwiązań i polubień.",
+    "delete_account_confirm_secondary": "OSTRZEŻENIE! Ta operacja jest NIEODWRACALNA. Czy jesteś absolutnie pewien?",
+    "account_deleted": "Konto zostało pomyślnie usunięte",
+    "delete_account_error": "Wystąpił błąd podczas usuwania konta"
+  },
+  "ProfileSetup": {
+    "title": "Uzupełnij swój profil",
+    "height": "Wzrost (cm)",
+    "height_placeholder": "np. 180",
+    "gender": "Płeć",
+    "select_gender": "Wybierz płeć...",
+    "gender_male": "Mężczyzna",
+    "gender_female": "Kobieta",
+    "gender_placeholder": "Wybierz płeć",
+    "birth_year": "Rok urodzenia",
+    "birth_year_placeholder": "np. 1995",
+    "sport_level": "Poziom sportowy",
+    "sport_level_os": "Max OS",
+    "sport_level_rp": "Max RP",
+    "sport_level_flash": "Max Flash",
+    "select_grade": "Wybierz wycenę",
+    "preferences": "Preferencje wspinaczkowe",
+    "submit": "Zakończ konfigurację",
+    "verify_email_title": "Wymagane potwierdzenie email",
+    "verify_email_desc": "Na podany adres e-mail wysłaliśmy link weryfikacyjny. Aby dodawać nowe drogi i patenty (Bety), musisz potwierdzić swoje konto.",
+    "subtitle": "Uzupełnij swoje dane, abyśmy mogli lepiej dopasować dla Ciebie drogi i ułatwić wyszukiwanie na ściance.",
+    "invalid_height": "Podaj poprawny wzrost (50-250 cm)",
+    "invalid_year": "Podaj poprawny rok urodzenia",
+    "fav_style": "Ulubiony styl wspinania",
+    "save_continue": "Zapisz profil i kontynuuj"
   },
   "AddCrag": {
     "validation_error": "Proszę poprawnie wypełnić wszystkie pola.",
@@ -130,7 +186,10 @@
     "save": "Zapisz",
     "cancel": "Anuluj",
     "add_exact_location": "Dodaj dokładną lokalizację (GPS)",
-    "invalid_coordinates": "Niepoprawny format współrzędnych."
+    "invalid_coordinates": "Niepoprawny format współrzędnych.",
+    "invalid_coords": "Niepoprawny format współrzędnych.",
+    "add_exact_loc": "Dodaj dokładną lokalizację (GPS)",
+    "unexpected_error": "Wystąpił błąd"
   },
   "AddRoute": {
     "validation_error": "Proszę poprawnie wypełnić wszystkie pola.",
@@ -164,19 +223,32 @@
     "betadocs_subtitle": "Dodaj własne rozwiązania lub sprawdź, jak inni pokonali tę drogę.",
     "no_videos_title": "Brak BetaDocs",
     "no_videos_desc": "Bądź pierwszą osobą, która podzieli się swoim przejściem i pomoże innym zdobyć tę drogę!",
-    "add_beta_empty": "Dodaj pierwszego BetaDoca",
-    "add_beta": "Dodaj BetaDoc",
+    "add_beta_empty": "Bądź pierwszy i dodaj patent!",
+    "add_beta": "Dodaj patent",
     "ascent_type": "Typ drogi",
     "type_lead_desc": "Z Dolną",
     "type_boulder_desc": "Bouldering",
     "location": "Lokalizacja",
     "see_all_routes": "Zobacz wszystkie drogi w rejonie →",
-    "create_beta_title": "Nowy BetaDoc",
-    "beta_name_label": "Nazwa BetaDoca (np. Twój styl, Wzrost)",
-    "beta_name_placeholder": "np. Krótkie zasięgi, Flash",
+    "verify_email_to_add": "Zweryfikuj adres e-mail by dodawać",
+    "create_beta_title": "Dodaj nowy patent",
+    "beta_name_label": "Tytuł (opcjonalnie)",
+    "beta_name_placeholder": "np. Kruchy chwyt, haczenie pięty...",
     "cancel": "Anuluj",
-    "create": "Utwórz BetaDoc",
-    "add_beta_tooltip_guest": "Zaloguj się aby móc dodawać betadocs"
+    "create": "Utwórz",
+    "add_beta_tooltip_guest": "Musisz być zalogowany, aby dodać patent",
+    "delete_confirm": "Czy na pewno chcesz usunąć ten patent? Tej operacji nie można cofnąć.",
+    "delete_success": "Patent został usunięty",
+    "delete_error": "Nie udało się usunąć patentu",
+    "delete_beta_title": "Usuń BetaDoc",
+    "sections_count": "sekcji",
+    "edit": "Edytuj",
+    "view": "Zobacz",
+    "meta_description": "Poznaj patenty (BetaDocs) i przejścia dla drogi {name} o wycenie {grade} w rejonie {crag}.",
+    "add_betadocs": "Dodaj BetaDocs",
+    "be_pioneer": "Bądź pierwszą osobą, która doda patent!",
+    "login_btn": "Zaloguj się",
+    "login_to_add": "Zaloguj się, aby dodać przejście"
   },
   "CragSelector": {
     "change": "Zmień",
@@ -193,7 +265,8 @@
     "crag_country_error": "Wymagane wybranie kraju",
     "min_2_chars": "Min. 2 znaki",
     "crag_coords_label": "Współrzędne geograficzne (opcjonalnie)",
-    "crag_coords_placeholder": "np. 50.123, 19.456 lub link z Google Maps"
+    "crag_coords_placeholder": "np. 50.123, 19.456 lub link z Google Maps",
+    "coords_unrecognized": "Nie rozpoznano formatu współrzędnych. Użyj formatu z kropką dziesiętną."
   },
   "BetaDocs": {
     "back_to_route": "Wróć do drogi",
@@ -295,7 +368,10 @@
     "like_update_failed": "Nie udało się zaktualizować polubienia.",
     "mention_no_holds": "Brak chwytów na schematach",
     "mention_hand": "Ręka",
-    "mention_foot": "Stopień"
+    "mention_foot": "Stopień",
+    "image_upload_name": "Zdjęcie beta",
+    "no_tags": "Brak tagów",
+    "create_error": "Błąd podczas tworzenia dokumentu Beta: "
   },
   "Tags": {
     "overhang": "overhang",
@@ -319,5 +395,9 @@
     "heel_hook": "heel hook",
     "toe_hook": "toe hook",
     "kneebar": "kneebar"
+  },
+  "NotFound": {
+    "route_not_found": "Nie znaleźliśmy Twojej drogi...",
+    "back_to_db": "Wróć do bazy"
   }
 }

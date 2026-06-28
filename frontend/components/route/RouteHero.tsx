@@ -1,13 +1,50 @@
+"use client";
+
 import { Link } from "@/i18n/routing";
 import { Mountain, TrendingUp } from "lucide-react";
 import type { Route } from "@/types/api";
 
 import { useTranslations } from "next-intl";
+import { useAuth } from "@/components/providers/AuthContext";
+import { Trash2, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { deleteRoute } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/useToast";
 
 export function RouteHero({ route }: { route: Route }) {
   const t = useTranslations('Route');
+  const { user } = useAuth();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const router = useRouter();
+  const toast = useToast();
+
+  const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this route? This will delete all betas associated with it. THIS IS IRREVERSIBLE.")) return;
+    
+    setIsDeleting(true);
+    try {
+      await deleteRoute(route.id);
+      toast.success("Route deleted successfully");
+      router.push(`/crag/${route.crag_id}`);
+    } catch (err) {
+      toast.error("Failed to delete route");
+      setIsDeleting(false);
+    }
+  };
+
   return (
-    <div className="relative glass-card p-10 md:p-16 rounded-[3rem] overflow-hidden">
+    <div className="relative glass-card p-10 md:p-16 rounded-[3rem] overflow-hidden group">
+      {user?.is_superuser && (
+        <button
+          onClick={handleDelete}
+          disabled={isDeleting}
+          className="absolute top-8 right-8 z-20 p-2 bg-black/50 hover:bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50 shadow-lg backdrop-blur-sm"
+          title="Delete Route (Admin)"
+        >
+          {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+        </button>
+      )}
       {/* <div className="absolute top-0 right-0 p-8">
         <div 
           className={`p-4 rounded-full shadow-xl flex items-center justify-center transition-transform hover:scale-110 ${

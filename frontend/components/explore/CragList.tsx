@@ -23,7 +23,7 @@ export function CragList({ crags }: CragListProps) {
   if (!sortedCrags.length) {
     return (
       <div className="text-center py-12">
-        <p className="text-flash-text-muted">{t('cant_find_crag') || "Nie znaleziono żadnych rejonów wspinaczkowych."}</p>
+        <p className="text-flash-text-muted">{t('crags_not_found')}</p>
       </div>
     );
   }
@@ -72,7 +72,7 @@ export function CragList({ crags }: CragListProps) {
                 <Route className="w-4 h-4 text-flash-text-muted" />
                 <span className="text-xs font-bold text-white">
                   {crag.routes_cnt || 0}
-                  <span className="text-flash-text-muted font-normal ml-1">dróg</span>
+                  <span className="text-flash-text-muted font-normal ml-1">{t("routes_count")}</span>
                 </span>
               </div>
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-flash-primary/10 border border-flash-primary/20 rounded-xl">

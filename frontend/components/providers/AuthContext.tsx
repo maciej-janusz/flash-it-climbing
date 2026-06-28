@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { User, LoginRequest, RegisterRequest } from "@/types/api";
 import { authService } from "@/lib/auth";
 import { useToast } from "@/hooks/useToast";
+import { useTranslations } from "next-intl";
 
 interface AuthContextType {
   user: User | null;
@@ -23,6 +24,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const t = useTranslations("Auth");
   const [loading, setLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"login" | "register">("login");
@@ -55,9 +57,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.login(credentials);
       await refreshUser();
-      toast.success("Zalogowano pomyślnie!");
+      toast.success(t("login_success"));
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Błąd logowania");
+      toast.error(err instanceof Error ? err.message : t("login_error"));
       throw err;
     } finally {
       setLoading(false);
@@ -68,13 +70,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       await authService.googleLogin(redirect_page);
-      await refreshUser();
-      toast.success("Zalogowano pomyślnie!");
+      // Removed refreshUser() because googleLogin triggers an HTTP redirect
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Błąd logowania");
-      throw err;
-    } finally {
+      toast.error(err instanceof Error ? err.message : t("login_error"));
       setLoading(false);
+      throw err;
     }
   };
 
@@ -82,9 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       await authService.register(data);
-      toast.success("Konto zostało utworzone! Możesz się teraz zalogować.");
+      toast.success(t("register_success"));
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Błąd rejestracji");
+      toast.error(err instanceof Error ? err.message : t("register_error"));
       throw err;
     } finally {
       setLoading(false);
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     authService.logout();
     setUser(null);
-    toast.info("Wylogowano.");
+    toast.info(t("logout_success"));
   };
 
   return (

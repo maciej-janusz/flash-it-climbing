@@ -451,12 +451,41 @@ export async function unlikeBeta(beta_id: string) {
   return res.ok;
 }
 
-export async function updateProfile(data: { first_name?: string; last_name?: string }) {
+export async function updateProfile(data: { 
+  first_name?: string; 
+  last_name?: string;
+  height?: number | null;
+  birth_year?: number | null
+  gender?: string | null;
+  sport_level?: {
+    os?: string | null;
+    rp?: string | null;
+    flash?: string | null;
+  } | null;
+  route_preferences?: string[];
+  is_profile_completed?: boolean;
+}) {
   const res = await api("/auth/users/me", {
     method: "PATCH",
     body: JSON.stringify(data),
   });
   return res.json();
+}
+
+export async function verifyEmail(token: string) {
+  const res = await api("/auth/verify", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+  return res.json();
+}
+
+export async function resendVerificationEmail(email: string) {
+  const res = await api("/auth/request-verify-token", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+  return res.ok;
 }
 
 export async function uploadAvatar(file: File) {
@@ -499,4 +528,26 @@ export async function deleteAvatar() {
   }
 
   return await res.json();
+}
+
+export async function deleteAccount() {
+  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const res = await api("/auth/users/me", { method: "DELETE" });
+  if (res.status !== 204) {
+    throw new Error("Failed to delete account");
+  }
+}
+
+export async function deleteCrag(crag_id: string) {
+  const res = await api(`/v1/routebase/crag/${crag_id}`, { method: "DELETE" });
+  if (res.status !== 204) {
+    throw new Error("Failed to delete crag");
+  }
+}
+
+export async function deleteRoute(route_id: string) {
+  const res = await api(`/v1/routebase/route/${route_id}`, { method: "DELETE" });
+  if (res.status !== 204) {
+    throw new Error("Failed to delete route");
+  }
 }

@@ -1,5 +1,5 @@
 from fastapi import Depends
-from fastapi_users import BaseUserManager, UUIDIDMixin
+from fastapi_users import BaseUserManager
 from fastapi_users_db_beanie import BeanieUserDatabase
 from app.core.config import get_settings
 from app.models.users import UserDocument, OAuthAccount
@@ -9,6 +9,7 @@ from fastapi import Request
 import httpx
 from fastapi_users import exceptions
 import secrets
+from app.services.email import EmailService
 
 class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
     settings = get_settings()
@@ -21,7 +22,14 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
         return PydanticObjectId(value)
 
     async def on_after_register(self, user: UserDocument, request: Optional[Request] = None):
-        print(f"User {user.id} has registered.")
+        if not user.is_verified:
+            await self.request_verify(user, request)
+
+    async def on_after_request_verify(self, user: UserDocument, token: str, request: Optional[Request] = None):
+        await EmailService.send_verification_email(user.email, token, self.settings.frontend_url)
+
+    async def on_after_verify(self, user: UserDocument, request: Optional[Request] = None):
+        await user.update({"$set": {"is_verified": True}})
 
     async def oauth_callback(
         self,
@@ -105,7 +113,3 @@ async def get_user_db():
 
 async def get_user_manager(user_db=Depends(get_user_db)):
     yield UserManager(user_db)
-
-'''
-{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OWE1ZTEyZGQ4NjhjM2I3N2Y4NTNjODAiLCJhdWQiOlsiZmFzdGFwaS11c2VyczphdXRoIl0sImV4cCI6MTc3MjQ4MjM2NX0.lV1oeGcSZ_9LGM3UeRBd8iMyRDQbW-YSvPb6LjGRZn0","token_type":"bearer"}
-'''

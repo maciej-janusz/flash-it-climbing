@@ -1,15 +1,17 @@
-import { Link } from "@/i18n/routing";
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 export default function NotFound() {
+  const t = useTranslations('NotFound');
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-      <h1 className="text-6xl font-black text-white mb-4">404</h1>
-      <p className="text-xl text-flash-text-muted mb-8">Nie znaleźliśmy Twojej drogi...</p>
+    <div className="flex flex-col items-center justify-center min-h-[70vh] px-4 text-center">
+      <h1 className="text-6xl font-black text-flash-primary mb-4">404</h1>
+      <p className="text-xl text-flash-text-muted mb-8">{t('route_not_found')}</p>
       <Link 
-        href="/" 
-        className="bg-flash-primary text-black px-8 py-3 rounded-2xl font-bold hover:scale-105 transition-all shadow-lg shadow-flash-primary/20"
+        href="/"
+        className="px-6 py-3 bg-flash-primary text-black font-bold rounded-xl hover:bg-flash-primary/90 transition-colors"
       >
-        Wróć do bazy
+        {t('back_to_db')}
       </Link>
     </div>
   );

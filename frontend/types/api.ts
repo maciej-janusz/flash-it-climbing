@@ -56,6 +56,16 @@ export type User = {
   is_active: boolean;
   is_superuser: boolean;
   is_verified: boolean;
+  height?: number | null;
+  gender?: string | null;
+  birth_year?: number | null;
+  sport_level?: {
+    os?: string | null;
+    rp?: string | null;
+    flash?: string | null;
+  } | null;
+  route_preferences?: string[];
+  is_profile_completed?: boolean;
 };
 
 export type LoginRequest = {

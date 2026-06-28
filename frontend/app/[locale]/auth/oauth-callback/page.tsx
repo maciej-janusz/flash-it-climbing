@@ -7,11 +7,14 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { useToast } from '@/hooks/useToast';
 import { authService } from '@/lib/auth';
 
+import { useTranslations } from 'next-intl';
+
 function CallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { refreshUser } = useAuth();
   const toast = useToast();
+  const t = useTranslations("Auth");
   const initiated = useRef(false);
 
   useEffect(() => {
@@ -20,27 +23,31 @@ function CallbackContent() {
 
     if (code && state && !initiated.current) {
       initiated.current = true;
-      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-      const backendUrl = `${apiBaseUrl}/auth/google/callback`;
       const redirectUri = `${window.location.origin}/auth/oauth-callback`;
 
       authService.handleGoogleCallback(code, state, redirectUri)
         .then(async (token: string) => {
           localStorage.setItem("token", token);
-          toast.success('Witaj z powrotem! Zalogowano pomyślnie.');
+          toast.success(t("oauth_success"));
+          
+          const currentUser = await authService.getCurrentUser();
           await refreshUser();
           
-          const returnTo = localStorage.getItem("auth_return_to") ?? "/";
+          let returnTo = localStorage.getItem("auth_return_to") ?? "/";
+          if (currentUser && !currentUser.is_profile_completed) {
+            returnTo = "/profile-setup";
+          }
+          
           localStorage.removeItem("auth_return_to");
           router.push(returnTo);
         })
         .catch((err: any) => {
           console.error('OAuth Error:', err);
-          toast.error('Wystąpił błąd podczas autoryzacji.');
+          toast.error(t("oauth_error"));
           router.push('/');
         });
     }
-  }, [searchParams, router, refreshUser, toast]);
+  }, [searchParams, router, refreshUser, toast, t]);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-flash-bg relative overflow-hidden">

@@ -24,9 +24,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
 
+  // Assuming locale is available in params, if not we fall back to a default, but since it's dynamic we can do:
+  const t = await getTranslations('Route');
+
   return {
     title: `${route.name} (${route.grade}) - FlashIt`,
-    description: `Poznaj patenty (BetaDocs) i przejścia dla drogi ${route.name} o wycenie ${route.grade} w rejonie ${route.crag_name}.`,
+    description: t('meta_description', { name: route.name, grade: route.grade, crag: route.crag_name }),
   };
 }
 

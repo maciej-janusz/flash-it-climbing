@@ -2,16 +2,17 @@ from fastapi import HTTPException
 from app.models.betadocs import BetaDocument
 from app.services.utils import validate_id
 from app.schemas.betadocs import RouteScheme, RouteMedia, ImageMedia, VideoMedia
+from app.models.users import UserDocument
 
 class BetaDocsBaseService:
     @staticmethod
-    async def get_authorized_beta(beta_id: str, user_id: str) -> BetaDocument:
+    async def get_authorized_beta(beta_id: str, user: UserDocument) -> BetaDocument:
         """Helper to fetch beta and assert authorization."""
         beta_id = validate_id(beta_id)
         beta = await BetaDocument.get(beta_id)
         if not beta:
             raise HTTPException(status_code=404, detail="Beta not found")
-        if beta.author_id != user_id:
+        if beta.author_id != user.id and not getattr(user, 'is_superuser', False):
             raise HTTPException(status_code=403, detail="Access to beta is private")
         return beta
 

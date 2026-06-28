@@ -8,7 +8,7 @@ from .base import BetaDocsBaseService
 class BetaDocsSchemeService(BetaDocsBaseService):
     @staticmethod
     async def update_scheme_image(beta_id: str, section_id: int, file: UploadFile, user: UserDocument) -> SchemeUpdateResponse:
-        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
         item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
             
         old_url = item.image_url
@@ -40,7 +40,7 @@ class BetaDocsSchemeService(BetaDocsBaseService):
 
     @staticmethod
     async def update_scheme_canvas(beta_id: str, section_id: int, file: Optional[UploadFile], user: UserDocument) -> CanvasUpdateResponse:
-        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
         item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
         
         old_url = item.canvas_url
@@ -74,7 +74,7 @@ class BetaDocsSchemeService(BetaDocsBaseService):
 
     @staticmethod
     async def add_hold(beta_id: str, section_id: int, payload: AddHold, user: UserDocument) -> None:
-        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
         item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
         
         if payload.order == -1:
@@ -89,7 +89,7 @@ class BetaDocsSchemeService(BetaDocsBaseService):
 
     @staticmethod
     async def remove_hold(beta_id: str, section_id: int, hold_index: int, user: UserDocument) -> None:
-        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
         item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
         
         if hold_index == -1:
@@ -106,7 +106,7 @@ class BetaDocsSchemeService(BetaDocsBaseService):
 
     @staticmethod
     async def update_hold(beta_id: str, section_id: int, hold_index: int, payload: UpdateHold, user: UserDocument) -> None:
-        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
         item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
         
         if hold_index == -1:
@@ -123,7 +123,7 @@ class BetaDocsSchemeService(BetaDocsBaseService):
 
     @staticmethod
     async def update_all_holds(beta_id: str, section_id: int, payload: UpdateAllHolds, user: UserDocument) -> None:
-        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
         item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
         
         item.holds = payload.holds

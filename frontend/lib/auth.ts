@@ -62,7 +62,9 @@ export const authService = {
       const res = await fetch(`${BASE}/auth/users/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
+          "Cache-Control": "no-cache",
         },
+        cache: "no-store",
       });
 
       if (!res.ok) {

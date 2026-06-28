@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response, status
 from httpx_oauth.clients.google import GoogleOAuth2
 from app.auth.auth_config import auth_backend, fastapi_users
 from app.core.config import get_settings
@@ -31,11 +31,10 @@ router.include_router(
     tags=["auth"],
 )
 
-# Users router
+# Verify router
 router.include_router(
-    fastapi_users.get_users_router(UserRead, UserUpdate),
-    prefix="/users",
-    tags=["users"],
+    fastapi_users.get_verify_router(UserRead),
+    tags=["auth"],
 )
 
 @router.post("/users/me/avatar", tags=["users"])
@@ -43,8 +42,6 @@ async def upload_avatar(
     file: UploadFile = File(...),
     user: UserDocument = Depends(current_active_user)
 ):
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Plik musi być zdjęciem")
         
     url, width, height = await StorageService.upload_image(file, folder="avatars")
     
@@ -70,6 +67,23 @@ async def delete_avatar(user: UserDocument = Depends(current_active_user)):
         user.picture = None
         await user.save()
     return {"status": "ok"}
+
+@router.delete("/users/me", tags=["users"], status_code=status.HTTP_204_NO_CONTENT)
+async def delete_current_user(
+    request: Request,
+    user: UserDocument = Depends(current_active_user),
+    user_manager = Depends(get_user_manager)
+):
+    await user_manager.delete(user, request=request)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+router.include_router(
+    fastapi_users.get_users_router(UserRead, UserUpdate),
+    prefix="/users",
+    tags=["users"],
+)
+
+
 
 # Google OAuth router
 router.include_router(

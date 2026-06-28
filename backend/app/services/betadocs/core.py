@@ -11,6 +11,7 @@ from app.services.utils import validate_id
 from .base import BetaDocsBaseService
 from beanie import PydanticObjectId
 
+
 class BetaDocsCoreService(BetaDocsBaseService):
     @staticmethod
     async def get_beta(beta_id: str, user: Optional[UserDocument] = None) -> dict:
@@ -74,7 +75,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
     @staticmethod
     async def delete_beta(beta_id: str, user: UserDocument) -> None:
-        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
         
         tags_to_remove = []
         urls_to_delete = []
@@ -116,7 +117,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
     @staticmethod
     async def update_name(beta_id: str, payload: BetaSetName, user: UserDocument) -> None:
-        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
         beta.name = payload.name
         try:
             await beta.save()
@@ -126,7 +127,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
     @staticmethod
     async def insert_section(beta_id: str, payload: SectionInsert, user: UserDocument) -> BetaItem:
-        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
         if isinstance(payload.data, RouteMedia) and isinstance(payload.data.content, VideoMedia):
             from app.services.streaming import StreamingService
@@ -166,7 +167,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
     @staticmethod
     async def delete_section(beta_id: str, payload: SectionDelete, user: UserDocument) -> None:
-        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
         if len(beta.items) <= payload.order:
             raise HTTPException(status_code=400, detail="Invalid order")
@@ -210,7 +211,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
     @staticmethod
     async def reorder_section(beta_id: str, payload: SectionReorder, user: UserDocument) -> None:
-        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user.id)
+        beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
         if len(beta.items) <= payload.old_order or len(beta.items) <= payload.new_order:
             raise HTTPException(status_code=400, detail="Invalid order")
@@ -305,5 +306,6 @@ class BetaDocsCoreService(BetaDocsBaseService):
         final_inc = {k: v for k, v in inc_query.items() if v != 0}
         
         if final_inc:
-            from app.models.routebase import RouteDocument
-            await RouteDocument.find_one({"_id": route_id}).update({"$inc": final_inc})
+            route = await RouteDocument.get(route_id)
+            if route:
+                await route.update({"$inc": final_inc})

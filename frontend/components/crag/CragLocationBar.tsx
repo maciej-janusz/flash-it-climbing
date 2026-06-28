@@ -31,7 +31,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
 
   const handleSubmit = async () => {
     if (!parsedLocation) {
-      setError(t('invalid_coordinates') || "Niepoprawny format współrzędnych.");
+      setError(t('invalid_coordinates'));
       return;
     }
     
@@ -43,7 +43,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
       setIsEditing(false);
       window.location.reload();
     } else {
-      setError(res.error || "Wystąpił błąd");
+      setError(res.error || t('unexpected_error'));
     }
   };
 
@@ -117,7 +117,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
         onClick={() => setIsEditing(true)}
         className="flex items-center gap-2 text-sm font-bold text-flash-text-muted hover:text-flash-primary transition-colors"
       >
-        <MapPin className="w-4 h-4" /> {t('add_exact_location') || "Dodaj dokładną lokalizację (GPS)"}
+        <MapPin className="w-4 h-4" /> {t('add_exact_location')}
       </button>
     </div>
   );

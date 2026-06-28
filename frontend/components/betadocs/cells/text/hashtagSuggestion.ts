@@ -2,18 +2,11 @@ import { ReactRenderer } from '@tiptap/react';
 import tippy, { Instance as TippyInstance } from 'tippy.js';
 import { HashtagList } from './HashtagList';
 
-const TAG_KEYS = [
-  "overhang", "roof", "vertical", "slab", "dihedral", "crack", "chimney",
-  "crimpy", "slopery", "pinchy", "pockety", "juggy",
-  "powerful", "technical", "dynamic", "static", "endurance", "balance",
-  "heel_hook", "toe_hook", "kneebar"
-];
-
-export default function getHashtagSuggestion(tTags: (key: string) => string) {
+export default function getHashtagSuggestion(tTags: (key: string) => string, getAvailableTags: () => string[]) {
   return {
     char: '#',
     items: ({ query }: { query: string }) => {
-      const allTags = TAG_KEYS.map(key => ({
+      const allTags = getAvailableTags().map(key => ({
         id: key,
         label: tTags(key)
       }));

@@ -86,8 +86,8 @@ export function CragForm({ countries, onChange }: CragFormProps) {
 
         <div className="md:col-span-2 space-y-1">
           <Input
-            label={t('crag_coords_label') || "Współrzędne (opcjonalnie)"}
-            placeholder={t('crag_coords_placeholder') || "np. 50.123, 19.456 lub link z Google Maps"}
+            label={t('crag_coords_label')}
+            placeholder={t('crag_coords_placeholder')}
             value={coordsInput}
             onChange={(e) => handleCoordsChange(e.target.value)}
           />
@@ -101,7 +101,7 @@ export function CragForm({ countries, onChange }: CragFormProps) {
               ) : (
                 <>
                   <AlertCircle className="w-4 h-4" />
-                  <span>Nie rozpoznano formatu współrzędnych. Użyj formatu z kropką dziesiętną.</span>
+                  <span>{t('coords_unrecognized')}</span>
                 </>
               )}
             </div>

@@ -1,8 +1,12 @@
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 from app.models.betadocs import BetaDocument
 from app.models.likes import BetaLike
@@ -14,6 +18,7 @@ from app.db.seeder import seed_countries
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument
 from app.api.v1.endpoints.routebase import router as routebase_router
 from app.api.v1.endpoints.betadocs import router as betadocs_router
+from app.api.v1.endpoints.metadata import router as metadata_router
 
 from app.auth.auth_router import router as auth_router
 from starlette.middleware.sessions import SessionMiddleware
@@ -37,15 +42,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         
 settings = get_settings()
 
+limiter = Limiter(key_func=get_remote_address, default_limits=["100/minute"])
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    return response
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[settings.frontend_url, "http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    
 )
 
 app.add_middleware(
@@ -57,5 +74,14 @@ app.add_middleware(
 
 app.include_router(routebase_router)
 app.include_router(betadocs_router)
+app.include_router(metadata_router, prefix="/v1/metadata")
 
 app.include_router(auth_router, prefix="/auth")
+
+# Apply strict rate limits to sensitive routes
+for route in app.routes:
+    if hasattr(route, "path"):
+        if route.path in ["/auth/jwt/login", "/auth/register"]:
+            route.endpoint = limiter.limit("5/minute")(route.endpoint)
+        elif route.path == "/auth/request-verify-token":
+            route.endpoint = limiter.limit("3/minute")(route.endpoint)

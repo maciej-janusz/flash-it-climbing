@@ -5,6 +5,7 @@ import { X, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 interface AuthModalProps {
@@ -18,6 +19,7 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
   const [loading, setLoading] = useState(false);
   const { login, register, googleLogin } = useAuth();
   const t = useTranslations('Auth');
+  const router = useRouter();
 
   React.useEffect(() => {
     if (isOpen) {
@@ -61,7 +63,9 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
         onClose();
       } else {
         await register({ email, password, first_name: firstName, last_name: lastName });
-        setMode("login");
+        await login({ username: email, password });
+        onClose();
+        router.push("/profile-setup");
       }
     } catch (err) {
     } finally {

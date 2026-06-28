@@ -1,7 +1,10 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import { SuggestionKeyDownProps } from '@tiptap/suggestion';
+import { useTranslations } from 'next-intl';
 
 export const HashtagList = forwardRef((props: any, ref) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const t = useTranslations("BetaDocs");
 
   const selectItem = (index: number) => {
     const item = props.items[index];
@@ -62,7 +65,7 @@ export const HashtagList = forwardRef((props: any, ref) => {
           </button>
         ))
       ) : (
-        <div className="px-4 py-2 text-sm text-flash-text-muted">Brak tagów</div>
+        <div className="px-4 py-2 text-sm text-flash-text-muted">{t("no_tags")}</div>
       )}
     </div>
   );
