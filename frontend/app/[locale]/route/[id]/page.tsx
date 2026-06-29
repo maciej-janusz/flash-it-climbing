@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { Link } from "@/i18n/routing";
 import { ArrowLeft, Image, Mountain, TrendingUp } from "lucide-react";
 import { getRoute, getRouteBetas } from "@/lib/api";
@@ -20,11 +19,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   
   if (!route) {
     return {
-      title: "Droga nie znaleziona - FlashIt",
+      title: "Route not found - FlashIt",
     };
   }
 
-  // Assuming locale is available in params, if not we fall back to a default, but since it's dynamic we can do:
   const t = await getTranslations('Route');
 
   return {

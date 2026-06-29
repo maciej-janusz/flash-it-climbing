@@ -1,35 +1,40 @@
-"use client";
-
-import { useParams, useRouter } from "next/navigation";
+import { getCrag, getRoutesByCrag } from "@/lib/api";
 import { Link } from "@/i18n/routing";
-import { useCrag } from "@/hooks/useCrag";
 import { CragHeader } from "@/components/crag/CragHeader";
 import { ArrowLeft } from "lucide-react";
-import { RouteSearch } from "@/components/crag/RouteSearch";
-import { RouteList } from "@/components/crag/RouteList";
-import { useTranslations } from "next-intl";
+import { CragRoutesClient } from "@/components/crag/CragRoutesClient";
+import { getTranslations } from "next-intl/server";
+import { Metadata } from "next";
 
-export default function CragDetailPage() {
-  const t = useTranslations('Crag');
-  const router = useRouter();
-  const { id } = useParams() as { id: string };
-  const {
-    crag,
-    routes,
-    filteredRoutes,
-    loading,
-    searchQuery,
-    setSearchQuery
-  } = useCrag(id);
+type Props = {
+  params: Promise<{ id: string }>
+}
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <div className="w-12 h-12 border-4 border-flash-primary border-t-transparent rounded-full animate-spin" />
-        <p className="mt-4 text-flash-text-muted font-bold">{t('loading')}</p>
-      </div>
-    );
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
+  const crag = await getCrag(params.id);
+  
+  if (!crag) {
+    return {
+      title: "Crag not found - FlashIt",
+    };
   }
+
+  return {
+    title: `${crag.name} (${crag.country_name}) - FlashIt`,
+    description: crag.description || `Explore climbing routes in ${crag.name}, ${crag.area}.`,
+  };
+}
+
+export default async function CragDetailPage(props: Props) {
+  const params = await props.params;
+  const { id } = params;
+  const t = await getTranslations('Crag');
+  
+  const [crag, routes] = await Promise.all([
+    getCrag(id),
+    getRoutesByCrag(id).catch(() => [])
+  ]);
 
   if (!crag) {
     return (
@@ -42,28 +47,14 @@ export default function CragDetailPage() {
 
   return (
     <div className="max-w-5xl mx-auto py-12 px-4">
-      <button onClick={() => router.back()} className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
+      <Link href="/explore" className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> {t('back')} 
-      </button>
+      </Link>
 
       <div className="animate-fade-in space-y-12">
         <CragHeader crag={crag} />
 
-        {/* Routes List Section */}
-        <div className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <h2 className="text-2xl font-black text-white flex items-center gap-3">
-              {t('available_routes')} <span className="text-flash-text-muted text-lg">({routes.length})</span>
-            </h2>
-            
-            <RouteSearch 
-              value={searchQuery} 
-              onChange={setSearchQuery} 
-            />
-          </div>
-
-          <RouteList routes={filteredRoutes} />
-        </div>
+        <CragRoutesClient routes={routes} />
       </div>
     </div>
   );

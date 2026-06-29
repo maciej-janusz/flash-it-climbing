@@ -22,6 +22,12 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     }
   }, [user, loading, openAuthModal]);
 
+  useEffect(() => {
+    if (!loading && user && !user.is_verified) {
+      router.push(`/verify-required?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [user, loading, pathname, router]);
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
@@ -52,12 +58,6 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
       </div>
     );
   }
-
-  useEffect(() => {
-    if (!loading && user && !user.is_verified) {
-      router.push(`/verify-required?next=${encodeURIComponent(pathname)}`);
-    }
-  }, [user, loading, pathname, router]);
 
   if (!user || !user.is_verified) {
     // Return null while redirecting or waiting for auth

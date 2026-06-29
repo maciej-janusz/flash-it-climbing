@@ -8,7 +8,7 @@ import type { Country, CreateCragRequest } from "@/types/api";
 
 import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { CragForm } from "@/components/forms/CragForm";
+import { CragForm, CragFormData, isCragValid } from "@/components/forms/CragForm";
 import { useToast } from "@/hooks/useToast";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { Link } from "@/i18n/routing";
@@ -20,24 +20,18 @@ export default function AddCragPage() {
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [countries, setCountries] = useState<Country[]>([]);
-  const [cragData, setCragData] = useState<CreateCragRequest>({ 
+  const [cragData, setCragData] = useState<CragFormData>({ 
     name: "", 
     area: "", 
-    country_id: "" 
+    country_id: "",
+    location: null
   });
 
   useEffect(() => {
     getCountries().then(setCountries);
   }, []);
 
-  // Validation
-  const isNameValid = (name: string) => name.trim().length >= 2;
-  const isAreaValid = (area: string) => area.trim().length >= 2;
-  const isCountryValid = (id: string) => id !== "";
-
-  const canSubmit = isNameValid(cragData.name) && 
-                    isAreaValid(cragData.area) && 
-                    isCountryValid(cragData.country_id);
+  const canSubmit = isCragValid(cragData);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -50,7 +44,7 @@ export default function AddCragPage() {
     setLoading(true);
 
     try {
-      const res = await createCrag(cragData);
+      const res = await createCrag(cragData as CreateCragRequest);
 
       if (res.success) {
         toast.success(t('create_success'));
@@ -84,7 +78,7 @@ export default function AddCragPage() {
         <form onSubmit={handleSubmit} className="space-y-8 animate-fade-in" style={{ animationDelay: "100ms" }}>
           <GlassCard title={t('crag_details')} icon={<Mountain className="w-5 h-5" />}>
             <div className="space-y-4">
-              <CragForm countries={countries} onChange={setCragData} />
+              <CragForm countries={countries} value={cragData} onChange={setCragData} />
             </div>
           </GlassCard>
 

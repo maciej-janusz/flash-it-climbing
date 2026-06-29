@@ -5,7 +5,8 @@ import { X, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 
 interface AuthModalProps {
@@ -20,6 +21,8 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
   const { login, register, googleLogin } = useAuth();
   const t = useTranslations('Auth');
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   React.useEffect(() => {
     if (isOpen) {
@@ -76,7 +79,9 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
-      await googleLogin(window.location.pathname + window.location.search);
+      const search = searchParams.toString();
+      const returnUrl = search ? `${pathname}?${search}` : pathname;
+      await googleLogin(returnUrl);
       onClose();
     } catch (err) {
     } finally {

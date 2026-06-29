@@ -4,14 +4,14 @@ import { useState, useEffect } from "react";
 import { useRouter } from "@/i18n/routing";
 import { Plus, Mountain, Map, X, Rocket } from "lucide-react";
 import { getCountries, createCrag, createRoute } from "@/lib/api";
-import type { Crag, Country, RouteType } from "@/types/api";
+import type { Crag, Country, RouteType, CreateCragRequest } from "@/types/api";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { CragSelector } from "@/components/crag/CragSelector";
-import { CragForm } from "@/components/forms/CragForm";
+import { CragForm, CragFormData, isCragValid } from "@/components/forms/CragForm";
 import { useToast } from "@/hooks/useToast";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useTranslations } from "next-intl";
@@ -28,17 +28,14 @@ export default function AddRoutePage() {
   const [type, setType] = useState<RouteType>("lead");
   const [selectedCrag, setSelectedCrag] = useState<Crag | null>(null);
   const [isAddingNewCrag, setIsAddingNewCrag] = useState(false);
-  const [newCragData, setNewCragData] = useState({ name: "", area: "", country_id: "" });
+  const [newCragData, setNewCragData] = useState<CragFormData>({ name: "", area: "", country_id: "", location: null });
 
   const grades = ["6a", "6a+", "6b", "6b+", "6c", "6c+", "7a", "7a+", "7b", "7b+", "7c", "7c+", "8a", "8a+", "8b", "8b+", "8c", "8c+", "9a", "9a+", "9b", "9b+", "9c", "9c+"];
 
-  // Validation helpers
   const isRouteNameValid = (n: string) => n.trim().length >= 2;
-  const isNewCragValid = (data: { name: string; area: string; country_id: string }) => 
-    data.name.trim().length >= 2 && data.area.trim().length >= 2 && data.country_id !== "";
 
   const canSubmit = isRouteNameValid(name) && 
-    (isAddingNewCrag ? isNewCragValid(newCragData) : !!selectedCrag);
+    (isAddingNewCrag ? isCragValid(newCragData) : !!selectedCrag);
 
   useEffect(() => {
     getCountries().then(setCountries);
@@ -58,7 +55,7 @@ export default function AddRoutePage() {
       let cragId = selectedCrag?.id || "";
 
       if (isAddingNewCrag) {
-        const cragRes = await createCrag(newCragData);
+        const cragRes = await createCrag(newCragData as CreateCragRequest);
         if (cragRes.success && cragRes.id) {
           cragId = cragRes.id;
           toast.success(t('new_crag_success'));
@@ -183,7 +180,7 @@ export default function AddRoutePage() {
               )}
 
               {isAddingNewCrag && !selectedCrag && (
-                <CragForm countries={countries} onChange={setNewCragData} />
+                <CragForm countries={countries} value={newCragData} onChange={setNewCragData} />
               )}
             </div>
           </GlassCard>
