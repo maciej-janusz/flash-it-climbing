@@ -1,0 +1,213 @@
+import asyncio
+import json
+import redis.asyncio as redis
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
+from beanie import PydanticObjectId
+from app.auth.user_manager import get_user_manager, UserManager
+from app.auth.auth_config import get_jwt_strategy
+from app.services.chat_service import ChatService
+from app.core.config import get_settings
+from typing import Dict
+
+router = APIRouter()
+
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: Dict[str, WebSocket] = {}
+        self.redis: redis.Redis = None
+        self.pubsub = None
+        self.listen_task = None
+        self.CHANNEL = "chat_events"
+
+    async def startup(self):
+        settings = get_settings()
+        self.redis = redis.from_url(settings.redis_url, decode_responses=True)
+        self.pubsub = self.redis.pubsub()
+        await self.pubsub.subscribe(self.CHANNEL)
+        self.listen_task = asyncio.create_task(self._listen_to_redis())
+
+    async def shutdown(self):
+        if self.listen_task:
+            self.listen_task.cancel()
+        if self.pubsub:
+            await self.pubsub.unsubscribe(self.CHANNEL)
+            await self.pubsub.close()
+        if self.redis:
+            await self.redis.close()
+
+    async def _listen_to_redis(self):
+        try:
+            async for message in self.pubsub.listen():
+                if message["type"] == "message":
+                    data = json.loads(message["data"])
+                    await self._handle_redis_message(data)
+        except asyncio.CancelledError:
+            pass
+        except Exception as e:
+            print(f"Redis listen error: {e}")
+
+    async def _handle_redis_message(self, data: dict):
+        action = data.get("action")
+        payload = data.get("payload")
+
+        if action == "broadcast_status":
+            for conn in self.active_connections.values():
+                try:
+                    await conn.send_json(payload)
+                except Exception:
+                    pass
+        elif action == "personal_message":
+            user_id = data.get("user_id")
+            if user_id in self.active_connections:
+                try:
+                    await self.active_connections[user_id].send_json(payload)
+                except Exception:
+                    pass
+
+    async def connect(self, user_id: str, websocket: WebSocket):
+        self.active_connections[user_id] = websocket
+        
+        if self.redis:
+            await self.redis.sadd("online_users", user_id)
+            online_users = await self.redis.smembers("online_users")
+        else:
+            online_users = list(self.active_connections.keys())
+
+        await websocket.send_json({
+            "type": "online_users_list",
+            "users": list(online_users)
+        })
+        await self.broadcast_user_status(user_id, "online")
+
+    async def disconnect(self, user_id: str):
+        if user_id in self.active_connections:
+            del self.active_connections[user_id]
+            
+        if self.redis:
+            await self.redis.srem("online_users", user_id)
+            
+        await self.broadcast_user_status(user_id, "offline")
+        
+    async def send_personal_message(self, message: dict, user_id: str):
+        if self.redis:
+            data = {
+                "action": "personal_message",
+                "user_id": user_id,
+                "payload": message
+            }
+            await self.redis.publish(self.CHANNEL, json.dumps(data))
+        else:
+            if user_id in self.active_connections:
+                try:
+                    await self.active_connections[user_id].send_json(message)
+                except Exception:
+                    pass
+                
+    async def broadcast_user_status(self, user_id: str, status: str):
+        msg = {"type": "user_status", "user_id": user_id, "status": status}
+        if self.redis:
+            data = {
+                "action": "broadcast_status",
+                "payload": msg
+            }
+            await self.redis.publish(self.CHANNEL, json.dumps(data))
+        else:
+            for connection in self.active_connections.values():
+                try:
+                    await connection.send_json(msg)
+                except Exception:
+                    pass
+
+manager = ConnectionManager()
+
+@router.websocket("/ws")
+async def websocket_endpoint(
+    websocket: WebSocket,
+    user_manager: UserManager = Depends(get_user_manager)
+):
+    await websocket.accept()
+    
+    try:
+        data = await asyncio.wait_for(websocket.receive_json(), timeout=3.0)
+        if data.get("type") != "auth" or not data.get("token"):
+            raise ValueError("Not authorized")
+            
+        strategy = get_jwt_strategy()
+        user = await strategy.read_token(data.get("token"), user_manager)
+        
+        if not user or not user.is_active:
+            raise ValueError("Invalid token")
+            
+    except (asyncio.TimeoutError, ValueError):
+        await websocket.close(code=1008)
+        return
+
+    user_id_str = str(user.id)
+    await manager.connect(user_id_str, websocket)
+
+    try:
+        while True:
+            data = await websocket.receive_json()
+            msg_type = data.get("type")
+            
+            if msg_type == "chat_message":
+                conv_id = PydanticObjectId(data.get("conversation_id"))
+                recipient_id_str = data.get("recipient_id")
+                content = data.get("content")
+                
+                saved_msg = await ChatService.save_message(conv_id, user.id, content)
+                
+                msg_dict = {
+                    "type": "chat_message",
+                    "message": {
+                        "id": str(saved_msg.id),
+                        "conversation_id": str(conv_id),
+                        "sender_id": user_id_str,
+                        "content": content,
+                        "created_at": saved_msg.created_at.isoformat(),
+                        "is_read": False,
+                        "is_deleted": False
+                    }
+                }
+                await manager.send_personal_message(msg_dict, recipient_id_str)
+                if recipient_id_str != user_id_str:
+                    await manager.send_personal_message(msg_dict, user_id_str)
+                
+            elif msg_type == "typing_start":
+                await manager.send_personal_message({
+                    "type": "typing",
+                    "user_id": user_id_str,
+                    "is_typing": True
+                }, data.get("recipient_id"))
+                
+            elif msg_type == "typing_stop":
+                await manager.send_personal_message({
+                    "type": "typing",
+                    "user_id": user_id_str,
+                    "is_typing": False
+                }, data.get("recipient_id"))
+                
+            elif msg_type == "messages_read":
+                conv_id = PydanticObjectId(data.get("conversation_id"))
+                await ChatService.mark_messages_as_read(conv_id, user.id)
+                
+                await manager.send_personal_message({
+                    "type": "messages_read",
+                    "conversation_id": str(conv_id),
+                    "user_id": user_id_str
+                }, data.get("recipient_id"))
+
+            elif msg_type == "delete_message":
+                message_id = PydanticObjectId(data.get("message_id"))
+                msg = await ChatService.soft_delete_message(message_id, user.id)
+                ws_msg = {
+                    "type": "message_deleted",
+                    "message_id": str(msg.id),
+                    "conversation_id": str(msg.conversation_id)
+                }
+                await manager.send_personal_message(ws_msg, data.get("recipient_id"))
+                if data.get("recipient_id") != user_id_str:
+                    await manager.send_personal_message(ws_msg, user_id_str)
+                
+    except WebSocketDisconnect:
+        await manager.disconnect(user_id_str)

@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
-import { ArrowLeft, Edit2, Heart } from 'lucide-react';
-import { Link } from '@/i18n/routing';
+import { ArrowLeft, Edit2, Heart, MessageSquare } from 'lucide-react';
+import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useTranslations } from 'next-intl';
 import { likeBeta, unlikeBeta, getBeta } from '@/lib/api';
 import { useToast } from '@/hooks/useToast';
+import { chatApi } from '@/lib/chatApi';
 
 import { BetaViewerCellRenderer } from './BetaViewerCellRenderer';
 
@@ -33,7 +34,10 @@ export function BetaViewer({
   const { user } = useAuth();
   const isAuthor = user && (user.id === authorId || (user as any)._id === authorId);
   const t = useTranslations('BetaDocs');
+  const tChat = useTranslations('Chat');
   const toast = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const [likesCount, setLikesCount] = useState(initialLikesCount);
   const [isLiked, setIsLiked] = useState(initialIsLikedByMe);
@@ -80,6 +84,19 @@ export function BetaViewer({
     }
   };
 
+  const handleStartChat = async () => {
+    if (!user) {
+      toast.error(t('login_required_to_like') || "You must be logged in.");
+      return;
+    }
+    try {
+      const conv = await chatApi.createConversation(authorId);
+      router.push(`/chat/${conv.id}?returnTo=${encodeURIComponent(pathname)}`);
+    } catch (err) {
+      toast.error("Failed to start chat.");
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto pt-24 pb-12 px-4 md:px-0">
       <div className="flex items-center justify-between mb-8">
@@ -103,10 +120,19 @@ export function BetaViewer({
         <h1 className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tight">{name}</h1>
         <div className="flex flex-wrap items-center gap-4">
           {authorName && (
-            <div className="flex items-center gap-2 text-flash-text-muted">
-              <span className="text-sm font-medium px-3 py-1 bg-white/5 rounded-full border border-white/10">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted">
                 {t('author')}: <span className="text-white">{authorName}</span>
               </span>
+              {user && !isAuthor && (
+                <button 
+                  onClick={handleStartChat}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-sm font-medium text-white hover:bg-white/10 transition-colors"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  {tChat('start_chat')}
+                </button>
+              )}
             </div>
           )}
           <button 

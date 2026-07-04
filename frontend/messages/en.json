@@ -400,5 +400,18 @@
   "NotFound": {
     "route_not_found": "We couldn't find your route...",
     "back_to_db": "Back to database"
+  },
+  "Chat": {
+    "title": "Messages",
+    "type_message": "Type a message...",
+    "send": "Send",
+    "empty_state": "Select a conversation from the list to start chatting.",
+    "deleted_account": "Deleted Account",
+    "message_deleted": "Message deleted",
+    "typing": "typing...",
+    "online": "Online",
+    "offline": "Offline",
+    "no_conversations": "No conversations",
+    "start_chat": "Start chat"
   }
 }

@@ -10,6 +10,8 @@ from app.models.users import UserDocument
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument
 from app.models.betadocs import BetaDocument
 from app.models.likes import BetaLike
+from app.models.chat import Conversation, Message
+
 
 @pytest.fixture(scope="session")
 def event_loop():
@@ -23,10 +25,9 @@ def event_loop():
 @pytest_asyncio.fixture(scope="function", autouse=True)
 async def db():
     client = AsyncMongoMockClient()
-    # Initialize Beanie with all models
     await init_beanie(
         database=client.test_db,
-        document_models=[RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, BetaLike]
+        document_models=[RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, BetaLike, Conversation, Message]
     )
     yield client.test_db
 

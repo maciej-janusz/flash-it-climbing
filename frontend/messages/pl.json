@@ -400,5 +400,18 @@
   "NotFound": {
     "route_not_found": "Nie znaleźliśmy Twojej drogi...",
     "back_to_db": "Wróć do bazy"
+  },
+  "Chat": {
+    "title": "Wiadomości",
+    "type_message": "Napisz wiadomość...",
+    "send": "Wyślij",
+    "empty_state": "Wybierz konwersację z listy, aby rozpocząć czat.",
+    "deleted_account": "Konto usunięte",
+    "message_deleted": "Wiadomość usunięta",
+    "typing": "pisze...",
+    "online": "Online",
+    "offline": "Offline",
+    "no_conversations": "Brak konwersacji",
+    "start_chat": "Rozpocznij czat"
   }
 }

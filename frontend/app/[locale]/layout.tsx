@@ -25,7 +25,7 @@ export default async function RootLayout({ children, params }: { children: React
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={outfit.variable}>
+    <html lang={locale} className={outfit.variable} suppressHydrationWarning>
       <body className="min-h-screen bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
         <NextIntlClientProvider messages={messages}>
           <AuthProvider>

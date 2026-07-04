@@ -1,0 +1,160 @@
+from typing import List, Optional
+from datetime import datetime, timezone
+from beanie import PydanticObjectId
+from fastapi import HTTPException, status
+from app.models.chat import Conversation, Message
+from app.models.users import UserDocument
+
+class ChatService:
+    @staticmethod
+    async def get_user_conversations(user_id: PydanticObjectId) -> List[Conversation]:
+        user = await UserDocument.get(user_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            
+        conversations = await Conversation.find(
+            {"participants": user_id}
+        ).sort("-updated_at").to_list()
+        
+        for conv in conversations:
+            users = await UserDocument.find({"_id": {"$in": conv.participants}}).to_list()
+            conv.participant_details = [
+                {
+                    "id": str(u.id),
+                    "first_name": u.first_name,
+                    "last_name": u.last_name,
+                    "picture": u.picture
+                }
+                for u in users
+            ]
+            
+            unread_count = conv.unread_counts.get(str(user_id), 0)
+            conv.unread_count = unread_count
+            conv.has_unread = unread_count > 0
+        
+        return conversations
+
+    @staticmethod
+    async def get_or_create_conversation(user_id_1: PydanticObjectId, user_id_2: PydanticObjectId) -> Conversation:
+        if user_id_1 == user_id_2:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, 
+                detail="Cannot create a conversation with yourself"
+            )
+            
+        user_1 = await UserDocument.get(user_id_1)
+        user_2 = await UserDocument.get(user_id_2)
+        
+        if not user_1 or not user_2:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            
+        conv = await Conversation.find_one({
+            "participants": {"$size": 2, "$all": [user_id_1, user_id_2]}
+        })
+        
+        if conv:
+            pass
+        else:
+            conv = Conversation(
+                participants=[user_1.id, user_2.id],
+                unread_counts={str(user_1.id): 0, str(user_2.id): 0}
+            )
+            await conv.insert()
+            
+        conv.participant_details = [
+            {
+                "id": str(u.id),
+                "first_name": u.first_name,
+                "last_name": u.last_name,
+                "picture": u.picture
+            }
+            for u in [user_1, user_2]
+        ]
+        return conv
+
+    @staticmethod
+    async def get_conversation_messages(
+        conversation_id: PydanticObjectId, 
+        user_id: PydanticObjectId, 
+        limit: int = 50, 
+        skip: int = 0
+    ) -> List[Message]:
+        conv = await Conversation.get(conversation_id)
+        if not conv:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+            
+        part_ids = conv.participants
+        if user_id not in part_ids:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            
+        messages = await Message.find(
+            Message.conversation_id == conversation_id
+        ).sort("-created_at").skip(skip).limit(limit).to_list()
+        
+        return messages
+
+    @staticmethod
+    async def save_message(
+        conversation_id: PydanticObjectId, 
+        sender_id: PydanticObjectId, 
+        content: str
+    ) -> Message:
+        conv = await Conversation.get(conversation_id)
+        if not conv:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+            
+        if sender_id not in conv.participants:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            
+        sender = await UserDocument.get(sender_id)
+        if not sender:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            
+        msg = Message(
+            conversation_id=conv.id,
+            sender_id=sender.id,
+            content=content
+        )
+        await msg.insert()
+        
+        for p in conv.participants:
+            p_str = str(p)
+            if p != sender_id:
+                conv.unread_counts[p_str] = conv.unread_counts.get(p_str, 0) + 1
+
+        conv.updated_at = datetime.now(timezone.utc)
+        conv.last_message_preview = content[:50] + "..." if len(content) > 50 else content
+        await conv.save()
+        
+        return msg
+
+    @staticmethod
+    async def mark_messages_as_read(conversation_id: PydanticObjectId, user_id: PydanticObjectId):
+        conv = await Conversation.get(conversation_id)
+        if conv:
+            user_str = str(user_id)
+            if conv.unread_counts.get(user_str, 0) > 0:
+                conv.unread_counts[user_str] = 0
+                await conv.save()
+
+        await Message.find(
+            Message.conversation_id == conversation_id,
+            Message.sender_id != user_id,
+            Message.is_read == False
+        ).update({"$set": {Message.is_read: True}})
+
+    @staticmethod
+    async def soft_delete_message(message_id: PydanticObjectId, user_id: PydanticObjectId) -> Message:
+        msg = await Message.get(message_id)
+        if not msg:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+            
+        if msg.sender_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, 
+                detail="Cannot delete someone else's message"
+            )
+            
+        msg.is_deleted = True
+        await msg.save()
+        return msg

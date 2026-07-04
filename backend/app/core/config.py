@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     mongo_host: str = Field(default="mongodb", description="MongoDB host")
     mongo_port: int = Field(default=27017, ge=1, le=65535, description="MongoDB port")
     mongo_db: str = Field(default="flashit", description="MongoDB database name")
+    
+    redis_url: str = Field(default="redis://redis:6379", description="Redis connection URL")
 
     auth_secret: str = Field(default="secretkey", description="Auth secret")
     

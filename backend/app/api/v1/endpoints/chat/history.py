@@ -1,0 +1,32 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List
+from beanie import PydanticObjectId
+from app.auth.auth_router import current_active_user
+from app.models.users import UserDocument
+from app.schemas.chat import ConversationOut, ConversationCreate, MessageOut
+from app.services.chat_service import ChatService
+
+router = APIRouter()
+
+@router.get("/conversations", response_model=List[ConversationOut])
+async def get_user_conversations(
+    user: UserDocument = Depends(current_active_user)
+):
+    return await ChatService.get_user_conversations(user.id)
+
+@router.post("/conversations", response_model=ConversationOut)
+async def create_conversation(
+    data: ConversationCreate,
+    user: UserDocument = Depends(current_active_user)
+):
+    return await ChatService.get_or_create_conversation(user.id, data.participant_id)
+
+@router.get("/conversations/{conversation_id}/messages", response_model=List[MessageOut])
+async def get_conversation_messages(
+    conversation_id: PydanticObjectId,
+    skip: int = 0,
+    limit: int = 50,
+    user: UserDocument = Depends(current_active_user)
+):
+    return await ChatService.get_conversation_messages(conversation_id, user.id, limit, skip)
+

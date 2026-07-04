@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { getMyBetas, getLikedBetas } from "@/lib/api";
+import { chatApi } from "@/lib/chatApi";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "@/i18n/routing";
 import { ProfileCard } from "@/components/profile/ProfileCard";
@@ -14,6 +15,7 @@ export default function ProfilePage() {
 
   const [betas, setBetas] = useState<any[]>([]);
   const [likedBetas, setLikedBetas] = useState<any[]>([]);
+  const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,12 +30,14 @@ export default function ProfilePage() {
       try {
         setLoading(true);
         // Using limit=20 as default
-        const [myBetasData, likedBetasData] = await Promise.all([
+        const [myBetasData, likedBetasData, convsData] = await Promise.all([
           getMyBetas(1, 20),
           getLikedBetas(1, 20),
+          chatApi.getConversations(),
         ]);
         setBetas(myBetasData);
         setLikedBetas(likedBetasData);
+        setConversations(convsData);
       } catch (err) {
         console.error("Failed to load user betas:", err);
       } finally {
@@ -64,7 +68,7 @@ export default function ProfilePage() {
             <Loader2 className="w-8 h-8 animate-spin text-flash-primary" />
           </div>
         ) : (
-          <ProfileBetasTabs betas={betas} likedBetas={likedBetas} />
+          <ProfileBetasTabs betas={betas} likedBetas={likedBetas} conversations={conversations} currentUserId={user?.id} />
         )}
       </div>
     </div>
