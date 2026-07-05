@@ -57,13 +57,13 @@ export const MentionList = forwardRef((props: any, ref) => {
           >
             <span>
                 <span className="font-bold mr-2 text-flash-text-muted">{item.refId}</span>
-                <span>{item.type === 'foot' ? props.tFoot : props.tHand} {item.label}</span>
+                <span>{item.type === 'line' ? props.tLine : item.type === 'foot' ? props.tFoot : props.tHand} {item.label}</span>
             </span>
             <span className="text-xs font-mono bg-flash-bg-secondary px-1.5 py-0.5 rounded text-flash-text-muted">{item.id}</span>
           </button>
         ))
       ) : (
-        <div className="px-4 py-2 text-sm text-flash-text-muted">{props.tNoHolds}</div>
+        <div className="px-4 py-2 text-sm text-flash-text-muted">{props.tNoItems || props.tNoHolds}</div>
       )}
     </div>
   );

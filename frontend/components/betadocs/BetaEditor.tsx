@@ -1,4 +1,5 @@
 "use client";
+import { betaApi } from "@/lib/betaApi";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { GripVertical, Trash2, Type, Image as ImageIcon, Map, Check, Edit2, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -11,7 +12,7 @@ import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
 import { useDebouncedCallback } from '@/lib/hooks';
 import { useSaveState } from '@/hooks/useSaveState';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
-import { updateBetaName, updateBetaText, addBetaSection, deleteBetaSection, reorderBetaSection, uploadBetaImage, updateBetaHolds, uploadBetaCanvas, uploadBetaMediaImage, updateBetaMediaVideo, deleteBeta } from '@/lib/api';
+
 import { processImage } from '@/lib/image';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -79,7 +80,7 @@ export function BetaEditor({
 
   const debouncedNameSave = useDebouncedCallback(async (name: string) => {
     try {
-      await withSaveState(() => updateBetaName(betaId, name));
+      await withSaveState(() => betaApi.updateBetaName(betaId, name));
       lastSavedName.current = name;
     } catch (err: any) {
       if (err.message && err.message.includes("exists")) {
@@ -124,7 +125,7 @@ export function BetaEditor({
     sections,
     setSections,
     async (oldIndex, newIndex) => {
-      await withSaveState(() => reorderBetaSection(betaId, oldIndex, newIndex));
+      await withSaveState(() => betaApi.reorderBetaSection(betaId, oldIndex, newIndex));
     }
   );
 
@@ -135,7 +136,7 @@ export function BetaEditor({
     else newData = { item_type: 'scheme', image_url: '', height: 0, width: 0, holds: [], canvas_url: null };
     
     try {
-      const addedItem = await withSaveState(() => addBetaSection(betaId, -1, newData));
+      const addedItem = await withSaveState(() => betaApi.addBetaSection(betaId, -1, newData));
       const newId = generateId();
       setSections([...sections, { id: newId, type, data: addedItem }]);
       setFocusedId(newId);
@@ -148,14 +149,14 @@ export function BetaEditor({
   const debouncedTextSave = useDebouncedCallback((id: string, description: string) => {
     const sectionIndex = sectionsRef.current.findIndex(s => s.id === id);
     if (sectionIndex !== -1) {
-      withSaveState(() => updateBetaText(betaId, sectionIndex, description)).catch(console.error);
+      withSaveState(() => betaApi.updateBetaText(betaId, sectionIndex, description)).catch(console.error);
     }
   }, 1000);
 
   const debouncedHoldsSave = useDebouncedCallback((id: string, holds: any[]) => {
     const sectionIndex = sectionsRef.current.findIndex(s => s.id === id);
     if (sectionIndex !== -1) {
-      withSaveState(() => updateBetaHolds(betaId, sectionIndex, holds)).catch(console.error);
+      withSaveState(() => betaApi.updateBetaHolds(betaId, sectionIndex, holds)).catch(console.error);
     }
   }, 1000);
 
@@ -163,7 +164,7 @@ export function BetaEditor({
     const sectionIndex = sectionsRef.current.findIndex(s => s.id === id);
     if (sectionIndex !== -1) {
       withSaveState(async () => {
-        const response = await uploadBetaCanvas(betaId, sectionIndex, blob);
+        const response = await betaApi.uploadBetaCanvas(betaId, sectionIndex, blob);
         if (response && response.canvas_url !== undefined) {
           setSections(prev => {
             const newSections = [...prev];
@@ -211,7 +212,7 @@ export function BetaEditor({
       const index = sections.findIndex(s => s.id === id);
       if (index === -1) return;
       try {
-        await withSaveState(() => deleteBetaSection(betaId, index));
+        await withSaveState(() => betaApi.deleteBetaSection(betaId, index));
         setSections(sections.filter(s => s.id !== id));
         if (focusedId === id) setFocusedId(null);
       } catch (err) {
@@ -245,7 +246,7 @@ export function BetaEditor({
   const handleDeleteBeta = async () => {
     if (!window.confirm(t('beta_delete_confirm'))) return;
     try {
-      await deleteBeta(betaId);
+      await betaApi.deleteBeta(betaId);
       toast.success(t('beta_deleted'));
       router.push("/profile");
     } catch (err) {

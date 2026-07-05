@@ -1,6 +1,7 @@
+import { betaApi } from "@/lib/betaApi";
+import { routebaseApi } from "@/lib/routebaseApi";
 import { Link } from "@/i18n/routing";
 import { ArrowLeft, Image, Mountain, TrendingUp } from "lucide-react";
-import { getRoute, getRouteBetas } from "@/lib/api";
 import { CreateBetaButton } from "@/components/route/CreateBetaButton";
 import { BetaCard } from "@/components/route/BetaCard";
 import { CreateBetaEmptyState } from "@/components/route/CreateBetaEmptyState";
@@ -15,7 +16,7 @@ type Props = {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
-  const route = await getRoute(params.id);
+  const route = await routebaseApi.getRoute(params.id);
   
   if (!route) {
     return {
@@ -37,8 +38,8 @@ export default async function RouteDetailPage(props: Props) {
   const t = await getTranslations('Route');
   
   const [route, betas] = await Promise.all([
-    getRoute(id),
-    getRouteBetas(id).catch(() => [])
+    routebaseApi.getRoute(id),
+    betaApi.getRouteBetas(id).catch(() => [])
   ]);
 
   if (!route) {

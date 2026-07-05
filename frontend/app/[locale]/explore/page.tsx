@@ -1,10 +1,10 @@
+import { routebaseApi } from "@/lib/routebaseApi";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PopularRegions } from "@/components/explore/PopularRegions";
 import { CragList } from "@/components/explore/CragList";
 import { Link } from "@/i18n/routing";
 import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { getCountries, getCrags, getPopularCrags } from "@/lib/api";
 import { ExploreFiltersClient } from "@/components/explore/ExploreFiltersClient";
 import { CragsMapWrapper } from "@/components/explore/CragsMapWrapper";
 import { Metadata } from "next";
@@ -29,9 +29,9 @@ export default async function ExploreCragsPage(props: Props) {
   const countryId = (searchParams.country as string) || "";
 
   const [countries, crags, popularCrags] = await Promise.all([
-    getCountries().catch(() => []),
-    viewMode === "map" ? getCrags(countryId).catch(() => []) : Promise.resolve([]),
-    viewMode === "list" ? getPopularCrags(6).catch(() => []) : Promise.resolve([])
+    routebaseApi.getCountries().catch(() => []),
+    viewMode === "map" ? routebaseApi.getCrags(countryId).catch(() => []) : Promise.resolve([]),
+    viewMode === "list" ? routebaseApi.getPopularCrags(6).catch(() => []) : Promise.resolve([])
   ]);
 
   return (

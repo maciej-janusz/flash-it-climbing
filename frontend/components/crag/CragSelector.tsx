@@ -1,7 +1,7 @@
 "use client";
+import { routebaseApi } from "@/lib/routebaseApi";
 
 import { useState, useEffect, useRef } from "react";
-import { searchCrags } from "@/lib/api";
 import { useDebounce } from "@/hooks/useDebounce";
 import type { Crag } from "@/types/api";
 import { Search } from "lucide-react";
@@ -28,7 +28,7 @@ export function CragSelector({ selectedCrag, onSelect, disabled, countryId }: Cr
       if (debouncedQuery.length >= 2 && !selectedCrag) {
         setLoading(true);
         try {
-          const data = await searchCrags(debouncedQuery, countryId);
+          const data = await routebaseApi.searchCrags(debouncedQuery, countryId);
           setResults(data);
           setIsOpen(true);
         } catch (error) {

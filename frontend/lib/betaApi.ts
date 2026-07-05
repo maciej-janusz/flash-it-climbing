@@ -1,0 +1,182 @@
+import { api, BASE, normalizeId } from "./api";
+
+export const betaApi = {
+  createBeta: async (routeId: string): Promise<{ success: boolean; id?: string; error?: string }> => {
+    try {
+      const res = await api(`/v1/betadocs/beta`, {
+        method: "POST",
+        body: JSON.stringify({ route_id: routeId }),
+      });
+      const data = await res.json();
+      return { success: true, id: data.id ?? data._id };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Error creating beta:", message);
+      return { success: false, error: message };
+    }
+  },
+
+  getBeta: async (id: string) => {
+    try {
+      const res = await api(`/v1/betadocs/beta/${id}`);
+      return await res.json();
+    } catch (err) {
+      console.error(`Error fetching beta ${id}:`, err);
+      return null;
+    }
+  },
+
+  updateBetaName: async (id: string, name: string) => {
+    await api(`/v1/betadocs/name/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ name })
+    });
+  },
+
+  addBetaSection: async (id: string, order: number, data: any) => {
+    const res = await api(`/v1/betadocs/section/${id}`, {
+      method: "POST",
+      body: JSON.stringify({ order, data })
+    });
+    return await res.json();
+  },
+
+  deleteBetaSection: async (id: string, order: number) => {
+    await api(`/v1/betadocs/section/${id}`, {
+      method: "DELETE",
+      body: JSON.stringify({ order })
+    });
+  },
+
+  reorderBetaSection: async (id: string, old_order: number, new_order: number) => {
+    await api(`/v1/betadocs/section/${id}/reorder`, {
+      method: "PUT",
+      body: JSON.stringify({ old_order, new_order })
+    });
+  },
+
+  updateBetaText: async (id: string, section_index: number, description: string) => {
+    const res = await api(`/v1/betadocs/${id}/section/${section_index}/text`, {
+      method: "PUT",
+      body: JSON.stringify({ description })
+    });
+    return res;
+  },
+
+  updateBetaHolds: async (id: string, section_index: number, holds: any[]) => {
+    const res = await api(`/v1/betadocs/${id}/section/${section_index}/holds`, {
+      method: "PUT",
+      body: JSON.stringify({ holds })
+    });
+    return res;
+  },
+
+  uploadBetaImage: async (id: string, section_index: number, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("alt_text", "");
+
+    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/image`, {
+      method: "PUT",
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to upload image");
+    }
+
+    return await res.json();
+  },
+
+  uploadBetaCanvas: async (id: string, section_index: number, blob: Blob | null) => {
+    const formData = new FormData();
+    if (blob) {
+      formData.append("file", blob, "canvas.png");
+    }
+
+    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/canvas`, {
+      method: "PUT",
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to upload canvas");
+    }
+
+    return await res.json();
+  },
+
+  uploadBetaMediaImage: async (id: string, section_index: number, file: File, alt_text: string = "") => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("alt_text", alt_text);
+
+    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/media/image`, {
+      method: "PUT",
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      let errorMessage = "Unknown error";
+      try {
+        const errorData = await res.json();
+        errorMessage = typeof errorData.detail === "string" ? errorData.detail : (errorData.message || res.statusText);
+      } catch {
+        errorMessage = res.statusText;
+      }
+      throw new Error(errorMessage);
+    }
+    return res.json();
+  },
+
+  updateBetaMediaVideo: async (id: string, section_index: number, video_url: string) => {
+    const res = await api(`/v1/betadocs/${id}/section/${section_index}/media/video`, {
+      method: "PUT",
+      body: JSON.stringify({ video_url })
+    });
+    return res.json();
+  },
+
+  getRouteBetas: async (route_id: string) => {
+    const res = await api(`/v1/betadocs/route/${route_id}`, {
+      method: "GET"
+    });
+    return res.json();
+  },
+
+  deleteBeta: async (beta_id: string) => {
+    const res = await api(`/v1/betadocs/beta/${beta_id}`, {
+      method: "DELETE"
+    });
+    return res.ok;
+  },
+
+  getMyBetas: async (page = 1, limit = 20) => {
+    const res = await api(`/v1/betadocs/my/list?page=${page}&limit=${limit}`);
+    const data = await res.json();
+    return data.map((beta: Record<string, unknown>) => normalizeId(beta));
+  },
+
+  getLikedBetas: async (page = 1, limit = 20) => {
+    const res = await api(`/v1/betadocs/my/liked?page=${page}&limit=${limit}`);
+    const data = await res.json();
+    return data.map((beta: Record<string, unknown>) => normalizeId(beta));
+  },
+
+  likeBeta: async (beta_id: string) => {
+    const res = await api(`/v1/betadocs/beta/${beta_id}/like`, {
+      method: "POST"
+    });
+    return res.ok;
+  },
+
+  unlikeBeta: async (beta_id: string) => {
+    const res = await api(`/v1/betadocs/beta/${beta_id}/like`, {
+      method: "DELETE"
+    });
+    return res.ok;
+  }
+};

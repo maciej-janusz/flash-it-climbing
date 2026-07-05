@@ -1,10 +1,10 @@
 "use client";
+import { authApi } from "@/lib/authApi";
 
 import { useState, useRef } from "react";
 import { User, Camera, Trash2, Edit3 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/hooks/useToast";
-import { uploadAvatar, deleteAvatar } from "@/lib/api";
 import { ProfileEditor } from "./ProfileEditor";
 import { ProfileDetails } from "./ProfileDetails";
 
@@ -26,7 +26,7 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
     try {
       setIsSaving(true);
       toast.success(t("uploading_avatar"));
-      await uploadAvatar(file);
+      await authApi.uploadAvatar(file);
       toast.success(t("avatar_updated"));
       await refreshUser();
     } catch (err) {
@@ -40,7 +40,7 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
     if (!window.confirm(t("delete_avatar_confirm"))) return;
     try {
       setIsSaving(true);
-      await deleteAvatar();
+      await authApi.deleteAvatar();
       toast.success(t("avatar_deleted"));
       await refreshUser();
     } catch (err) {

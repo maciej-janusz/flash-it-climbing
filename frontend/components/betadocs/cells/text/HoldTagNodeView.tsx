@@ -16,8 +16,13 @@ export const HoldTagNodeView = (props: any) => {
   
   const exists = useMemo(() => {
     return allSections.some((s: any) => {
-      if (s.type === 'scheme' && s.data.holds) {
-        return s.data.holds.some((h: any) => h.id === holdId);
+      if (s.type === 'scheme') {
+        if (s.data.holds) {
+          return s.data.holds.some((h: any) => h.id === holdId);
+        }
+        if (s.data.lines) {
+          return s.data.lines.some((l: any) => l.id === holdId);
+        }
       }
       return false;
     });

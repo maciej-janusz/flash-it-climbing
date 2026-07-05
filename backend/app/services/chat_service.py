@@ -35,6 +35,31 @@ class ChatService:
         return conversations
 
     @staticmethod
+    async def get_conversation(conversation_id: PydanticObjectId, user_id: PydanticObjectId) -> Conversation:
+        conv = await Conversation.get(conversation_id)
+        if not conv:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+        
+        if user_id not in conv.participants:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            
+        users = await UserDocument.find({"_id": {"$in": conv.participants}}).to_list()
+        conv.participant_details = [
+            {
+                "id": str(u.id),
+                "first_name": u.first_name,
+                "last_name": u.last_name,
+                "picture": u.picture
+            }
+            for u in users
+        ]
+        
+        unread_count = conv.unread_counts.get(str(user_id), 0)
+        conv.unread_count = unread_count
+        conv.has_unread = unread_count > 0
+        return conv
+
+    @staticmethod
     async def get_or_create_conversation(user_id_1: PydanticObjectId, user_id_2: PydanticObjectId) -> Conversation:
         if user_id_1 == user_id_2:
             raise HTTPException(

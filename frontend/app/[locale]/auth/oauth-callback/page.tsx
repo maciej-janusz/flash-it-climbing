@@ -26,8 +26,7 @@ function CallbackContent() {
       const redirectUri = `${window.location.origin}/auth/oauth-callback`;
 
       authService.handleGoogleCallback(code, state, redirectUri)
-        .then(async (token: string) => {
-          localStorage.setItem("token", token);
+        .then(async () => {
           toast.success(t("oauth_success"));
           
           const currentUser = await authService.getCurrentUser();

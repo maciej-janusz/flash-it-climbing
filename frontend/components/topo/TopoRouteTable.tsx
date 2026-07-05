@@ -1,0 +1,496 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { TopoScheme, TopoLine, TopoFormationType, TopoStyleType } from "@/types/topo";
+import { Route } from "@/types/api";
+import { routebaseApi } from "@/lib/routebaseApi";
+import { topoApi } from "@/lib/topoApi";
+import { useTranslations } from "next-intl";
+import { Plus, Trash2, PenTool, Layers, Search, ChevronDown, Check, X, Loader2 } from "lucide-react";
+import { showToast } from "@/components/ui/Toast";
+import { CLIMBING_GRADES } from "@/lib/grades";
+
+type TopoRouteTableProps = {
+  topoId: string;
+  sectionIndex: number;
+  cragId: string;
+  scheme: TopoScheme;
+  activeRouteId: string | null;
+  onSelectRoute: (id: string | null) => void;
+  onSchemeUpdated: (scheme: TopoScheme) => void;
+};
+
+const FORMATIONS: TopoFormationType[] = ["overhang", "roof", "vertical", "slab", "dihedral", "crack", "chimney"];
+const STYLES: TopoStyleType[] = ["crimpy", "slopery", "pinchy", "pockety", "juggy", "powerful", "technical", "dynamic", "static", "endurance", "balance"];
+
+export function TopoRouteTable({ 
+  topoId, 
+  sectionIndex, 
+  cragId, 
+  scheme, 
+  activeRouteId, 
+  onSelectRoute,
+  onSchemeUpdated 
+}: TopoRouteTableProps) {
+  const t = useTranslations("BetaDocs");
+  const tTags = useTranslations("Tags");
+  const [cragRoutes, setCragRoutes] = useState<Route[]>([]);
+  const [isLoadingRoutes, setIsLoadingRoutes] = useState(true);
+
+  // Fast Add state
+  const [isFastAdding, setIsFastAdding] = useState(false);
+  const [fastAddName, setFastAddName] = useState("");
+  const [fastAddGrade, setFastAddGrade] = useState("6a");
+  const [fastAddType, setFastAddType] = useState<"lead" | "boulder">("lead");
+
+  // Selection state
+  const [selectedCragRouteId, setSelectedCragRouteId] = useState("");
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [routeSearchQuery, setRouteSearchQuery] = useState("");
+  const [isMounted, setIsMounted] = useState(false);
+  const [openTagsPopover, setOpenTagsPopover] = useState<{lineId: string, type: "formations" | "styles"} | null>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    routebaseApi.getRoutesByCrag(cragId)
+      .then(setCragRoutes)
+      .catch(console.error)
+      .finally(() => setIsLoadingRoutes(false));
+  }, [cragId]);
+
+  const addLine = async (routeId: string) => {
+    // Check if route is already in the scheme
+    if (scheme.lines.some(l => l.route_id === routeId)) {
+      showToast(t("scheme_err_already_added"), "error");
+      return;
+    }
+
+    const newLine: TopoLine = {
+      id: Math.random().toString(36).substring(2, 9),
+      route_id: routeId,
+      number: scheme.lines.length + 1,
+      points: [],
+      metadata: {
+        length: null,
+        safety: null,
+        formations: [],
+        styles: [],
+        bolts_count: null
+      }
+    };
+
+    const newLines = [...scheme.lines, newLine];
+    const updatedScheme = { ...scheme, lines: newLines };
+    onSchemeUpdated(updatedScheme);
+    
+    try {
+      await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
+    } catch {
+      showToast(t("scheme_err_save_line"), "error");
+      onSchemeUpdated(scheme); // revert
+    }
+  };
+
+  const handleFastAdd = async () => {
+    if (fastAddName.length < 2) {
+      showToast(t("scheme_err_name_short"), "error");
+      return;
+    }
+
+    const existingRoute = cragRoutes.find(r => r.name.toLowerCase() === fastAddName.trim().toLowerCase());
+    if (existingRoute) {
+      showToast(t("scheme_err_route_exists"), "error");
+      if (!scheme.lines.some(l => l.route_id === existingRoute.id)) {
+        await addLine(existingRoute.id);
+      }
+      setIsAddModalOpen(false);
+      setFastAddName("");
+      return;
+    }
+
+    setIsFastAdding(true);
+    try {
+      const result = await routebaseApi.createRoute({
+        name: fastAddName.trim(),
+        grade: fastAddGrade,
+        type: fastAddType,
+        crag_id: cragId
+      });
+      
+      if (!result.success || !result.id) {
+        throw new Error(result.error || "Failed to create route");
+      }
+
+      const newRouteItem = {
+        id: result.id,
+        name: fastAddName.trim(),
+        grade: fastAddGrade,
+        type: fastAddType,
+        crag_id: cragId,
+        metadata: {}
+      };
+
+      setCragRoutes(prev => [...prev, newRouteItem as any]);
+      setFastAddName("");
+      await addLine(result.id);
+      showToast(t("scheme_success_added"), "success");
+      setIsAddModalOpen(false);
+    } catch (err: any) {
+      if (err.message && err.message.includes("exists")) {
+        showToast(t("scheme_err_route_exists"), "error");
+      } else {
+        showToast(t("scheme_err_add"), "error");
+      }
+    } finally {
+      setIsFastAdding(false);
+    }
+  };
+
+  const removeLine = async (lineId: string) => {
+    if (!confirm(t("scheme_confirm_delete"))) return;
+    const newLines = scheme.lines.filter(l => l.id !== lineId);
+    
+    // Fix numbering sequentially
+    newLines.forEach((l, idx) => { l.number = idx + 1; });
+    
+    const updatedScheme = { ...scheme, lines: newLines };
+    onSchemeUpdated(updatedScheme);
+    
+    if (activeRouteId === lineId) {
+      onSelectRoute(null);
+    }
+
+    try {
+      await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
+    } catch {
+      showToast(t("scheme_err_delete"), "error");
+      onSchemeUpdated(scheme); // revert
+    }
+  };
+
+  const toggleMetadata = async (lineId: string, type: "formations" | "styles", value: string) => {
+    const lineIndex = scheme.lines.findIndex(l => l.id === lineId);
+    if (lineIndex === -1) return;
+
+    const line = scheme.lines[lineIndex];
+    const array = line.metadata[type] as string[];
+    
+    const newArray = array.includes(value) 
+      ? array.filter(v => v !== value)
+      : [...array, value];
+    
+    const newLines = [...scheme.lines];
+    newLines[lineIndex] = {
+      ...line,
+      metadata: {
+        ...line.metadata,
+        [type]: newArray
+      }
+    };
+
+    onSchemeUpdated({ ...scheme, lines: newLines });
+    
+    try {
+      await topoApi.updateSchemeLineMetadata(topoId, sectionIndex, lineId, newLines[lineIndex].metadata);
+    } catch {
+      onSchemeUpdated(scheme); // revert
+      showToast(t("scheme_err_metadata"), "error");
+    }
+  };
+
+  // Compute available crag routes not yet added
+  const availableRoutes = cragRoutes.filter(cr => !scheme.lines.some(l => l.route_id === cr.id));
+  const filteredRoutes = availableRoutes.filter(r => 
+    r.name.toLowerCase().includes(routeSearchQuery.toLowerCase()) || 
+    r.grade.toLowerCase().includes(routeSearchQuery.toLowerCase())
+  );
+  const selectedRoute = cragRoutes.find(r => r.id === selectedCragRouteId);
+
+  return (
+    <div className="bg-flash-background rounded-2xl border border-flash-border/50 overflow-hidden shadow-xl w-full flex flex-col">
+      <div className="p-4 border-b border-flash-border/50 bg-black/20 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <h3 className="font-bold text-lg flex items-center gap-2">
+            <Layers className="w-5 h-5 text-flash-primary" />
+            {t("scheme_routes")}
+          </h3>
+          <span className="text-sm font-bold text-flash-text-muted px-3 py-1 bg-flash-border/30 rounded-full">
+            {scheme.lines.length}
+          </span>
+        </div>
+        <button 
+          onClick={() => setIsAddModalOpen(true)}
+          className="flex items-center gap-2 px-4 py-2 bg-flash-primary text-black hover:bg-white transition-colors rounded-xl font-bold text-sm"
+        >
+          <Plus className="w-4 h-4" /> {t("scheme_btn_create")}
+        </button>
+      </div>
+
+      <div className="w-full overflow-x-auto">
+        <table className="w-full text-left text-sm whitespace-nowrap">
+          <thead className="text-xs uppercase bg-black/40 text-flash-text-muted border-b border-flash-border/50">
+            <tr>
+              <th className="px-4 py-3 w-12 text-center">#</th>
+              <th className="px-4 py-3">{t("scheme_route")}</th>
+              <th className="px-4 py-3">{t("scheme_draw")}</th>
+              <th className="px-4 py-3 min-w-[200px]">{t("scheme_formations")}</th>
+              <th className="px-4 py-3 min-w-[200px]">{t("scheme_style")}</th>
+              <th className="px-4 py-3 text-right">{t("scheme_actions")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scheme.lines.map((line) => {
+              const route = cragRoutes.find(r => r.id === line.route_id);
+              const isActive = activeRouteId === line.id;
+              
+              return (
+                <tr key={line.id} className={`border-b border-flash-border/20 transition-colors ${isActive ? 'bg-flash-primary/10' : 'hover:bg-white/5'}`}>
+                  <td className="px-4 py-3 text-center">
+                    <div 
+                      className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-white shadow-md bg-flash-primary"
+                    >
+                      {line.number}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    {route ? (
+                      <div className="flex flex-col">
+                        <span className="font-bold text-white">{route.name}</span>
+                        <span className="text-xs text-flash-text-muted uppercase font-bold tracking-widest">{route.grade} • {route.type}</span>
+                      </div>
+                    ) : (
+                      <span className="text-flash-text-muted italic">{t("scheme_unknown_route")}</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      onClick={() => onSelectRoute(isActive ? null : line.id)}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-bold text-xs transition-colors border ${
+                        isActive 
+                          ? 'bg-flash-primary text-black border-flash-primary' 
+                          : 'bg-transparent text-flash-text hover:border-flash-primary border-flash-border'
+                      }`}
+                    >
+                      <PenTool className="w-3.5 h-3.5" />
+                      {isActive ? t("scheme_active") : t("scheme_btn_draw")}
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 whitespace-normal relative">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {line.metadata.formations.map(f => (
+                        <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          {tTags(f as any)}
+                        </span>
+                      ))}
+                      <button 
+                        onClick={() => setOpenTagsPopover(prev => prev?.lineId === line.id && prev?.type === "formations" ? null : { lineId: line.id, type: "formations" })}
+                        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-emerald-500/50 text-flash-text-muted hover:text-white transition-colors"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                    {openTagsPopover?.lineId === line.id && openTagsPopover?.type === "formations" && (
+                      <div className="absolute top-[80%] left-4 mt-2 p-3 bg-[#111] border border-flash-border rounded-xl shadow-2xl z-50 min-w-[200px] max-w-[250px]" style={{ boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-[10px] font-bold text-flash-text-muted uppercase tracking-wider">{t("scheme_formations")}</span>
+                          <button onClick={() => setOpenTagsPopover(null)} className="text-flash-text-muted hover:text-white"><X className="w-3 h-3" /></button>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {FORMATIONS.map(f => {
+                            const hasF = line.metadata.formations.includes(f);
+                            return (
+                              <button
+                                key={f}
+                                onClick={() => toggleMetadata(line.id, "formations", f)}
+                                className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase transition-colors border ${
+                                  hasF ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-transparent text-flash-text-muted border-flash-border/50 hover:border-flash-border'
+                                }`}
+                              >
+                                {tTags(f as any)}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 whitespace-normal relative">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {line.metadata.styles.map(s => (
+                        <span key={s} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                          {tTags(s as any)}
+                        </span>
+                      ))}
+                      <button 
+                        onClick={() => setOpenTagsPopover(prev => prev?.lineId === line.id && prev?.type === "styles" ? null : { lineId: line.id, type: "styles" })}
+                        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-purple-500/50 text-flash-text-muted hover:text-white transition-colors"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                    {openTagsPopover?.lineId === line.id && openTagsPopover?.type === "styles" && (
+                      <div className="absolute top-[80%] left-4 mt-2 p-3 bg-[#111] border border-flash-border rounded-xl shadow-2xl z-50 min-w-[200px] max-w-[250px]" style={{ boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-[10px] font-bold text-flash-text-muted uppercase tracking-wider">{t("scheme_style")}</span>
+                          <button onClick={() => setOpenTagsPopover(null)} className="text-flash-text-muted hover:text-white"><X className="w-3 h-3" /></button>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {STYLES.map(s => {
+                            const hasS = line.metadata.styles.includes(s);
+                            return (
+                              <button
+                                key={s}
+                                onClick={() => toggleMetadata(line.id, "styles", s)}
+                                className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase transition-colors border ${
+                                  hasS ? 'bg-purple-500/20 text-purple-400 border-purple-500/30' : 'bg-transparent text-flash-text-muted border-flash-border/50 hover:border-flash-border'
+                                }`}
+                              >
+                                {tTags(s as any)}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button 
+                      onClick={() => removeLine(line.id)}
+                      className="p-1.5 text-flash-text-muted hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+            
+            {scheme.lines.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-flash-text-muted italic">
+                  {t("scheme_no_routes")}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {isMounted && isAddModalOpen && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-flash-background border border-flash-border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
+            
+            <div className="p-4 border-b border-flash-border/50 flex items-center justify-between bg-black/20">
+              <h3 className="font-bold text-lg flex items-center gap-2">
+                <Plus className="w-5 h-5 text-flash-primary" />
+                {t("scheme_add_route_title")}
+              </h3>
+              <button 
+                onClick={() => setIsAddModalOpen(false)}
+                className="p-2 text-flash-text-muted hover:text-white rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="flex flex-col h-full max-h-[70vh]">
+              
+              <div className="p-4 border-b border-flash-border/50">
+                <label className="text-xs font-bold text-flash-text-muted uppercase tracking-wider mb-2 block">{t("scheme_add_existing")}</label>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-flash-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input 
+                    type="text" 
+                    placeholder={t("scheme_search_route")}
+                    value={routeSearchQuery}
+                    onChange={e => setRouteSearchQuery(e.target.value)}
+                    className="w-full bg-black border border-flash-border rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-flash-primary"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className="overflow-y-auto flex-1 min-h-[150px] max-h-[300px] p-2 bg-black/20">
+                {filteredRoutes.length === 0 ? (
+                  <div className="p-6 text-center flex flex-col items-center justify-center gap-2">
+                    <p className="text-sm text-flash-text-muted italic">{t("scheme_no_routes_to_select")}</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1">
+                    {filteredRoutes.map(r => (
+                      <button
+                        key={r.id}
+                        onClick={() => {
+                          addLine(r.id);
+                          setIsAddModalOpen(false);
+                          setRouteSearchQuery("");
+                        }}
+                        className="w-full text-left px-4 py-3 rounded-xl text-sm transition-colors flex items-center justify-between text-white hover:bg-flash-primary/10 hover:text-flash-primary group"
+                      >
+                        <span className="font-bold">{r.name}</span>
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs text-flash-text-muted tracking-wider font-bold group-hover:text-flash-primary/70">{r.grade}</span>
+                          <Plus className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-4 bg-black/40 border-t border-flash-border/50">
+                <label className="text-xs font-bold text-flash-text-muted uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-flash-primary" /> {t("scheme_fast_add")}
+                </label>
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input 
+                      type="text" 
+                      placeholder={t("scheme_route_name")} 
+                      value={fastAddName}
+                      onChange={e => setFastAddName(e.target.value)}
+                      className="flex-[2] bg-black border border-flash-border/60 hover:border-flash-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-flash-primary transition-colors"
+                    />
+                    <div className="flex gap-2 flex-1">
+                      <select
+                        value={fastAddGrade}
+                        onChange={e => setFastAddGrade(e.target.value)}
+                        className="w-1/2 sm:w-20 bg-black border border-flash-border/60 hover:border-flash-border rounded-xl px-2 py-2.5 text-sm text-white focus:outline-none focus:border-flash-primary text-center transition-colors cursor-pointer"
+                      >
+                        {CLIMBING_GRADES.map(grade => (
+                          <option key={grade} value={grade}>{grade}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={fastAddType}
+                        onChange={(e) => setFastAddType(e.target.value as any)}
+                        className="w-1/2 sm:w-28 bg-black border border-flash-border/60 hover:border-flash-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-flash-primary transition-colors cursor-pointer"
+                      >
+                        <option value="lead">{t("scheme_type_lead")}</option>
+                        <option value="boulder">{t("scheme_type_boulder")}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={handleFastAdd}
+                    disabled={isFastAdding || fastAddName.length < 2}
+                    className="w-full py-2.5 bg-flash-primary/10 border border-flash-primary/50 text-flash-primary hover:bg-flash-primary hover:text-black hover:border-flash-primary disabled:opacity-50 disabled:bg-transparent disabled:border-flash-border disabled:text-flash-text-muted disabled:hover:bg-transparent disabled:hover:text-flash-text-muted disabled:cursor-not-allowed rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2"
+                  >
+                    {isFastAdding ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Plus className="w-4 h-4" /> {t("scheme_btn_create")}</>}
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+    </div>
+  );
+}

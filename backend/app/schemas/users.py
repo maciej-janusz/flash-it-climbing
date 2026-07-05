@@ -43,6 +43,15 @@ class UserRead(schemas.BaseUser[PyObjectId], BaseUser):
     route_preferences: list[str] = Field(default_factory=list)
     is_profile_completed: bool = Field(False)
 
+class UserPublicRead(BaseUser):
+    id: PyObjectId
+    picture: Optional[str] = Field(None)
+    height: Optional[int] = Field(None, description="Height in cm")
+    gender: Optional[str] = Field(None)
+    birth_year: Optional[int] = Field(None, description="Birth year")
+    sport_level: Optional[SportLevelDict] = Field(default_factory=SportLevelDict)
+    route_preferences: list[str] = Field(default_factory=list)
+
 class UserUpdate(schemas.BaseUserUpdate):
     first_name: Optional[str] = Field(None, min_length=2)
     last_name: Optional[str] = Field(None, min_length=2)

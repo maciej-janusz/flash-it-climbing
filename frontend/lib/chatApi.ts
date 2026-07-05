@@ -3,7 +3,12 @@ import type { Conversation, Message } from "@/types/chat";
 
 export const chatApi = {
   getConversations: async (): Promise<Conversation[]> => {
-    const res = await api("/v1/chat/conversations");
+    const res = await api("/v1/chat/conversations", { cache: "no-store" });
+    return res.json();
+  },
+
+  getConversation: async (conversation_id: string): Promise<Conversation> => {
+    const res = await api(`/v1/chat/conversations/${conversation_id}`, { cache: "no-store" });
     return res.json();
   },
 
@@ -16,7 +21,7 @@ export const chatApi = {
   },
 
   getMessages: async (conversation_id: string, skip = 0, limit = 50): Promise<Message[]> => {
-    const res = await api(`/v1/chat/conversations/${conversation_id}/messages?skip=${skip}&limit=${limit}`);
+    const res = await api(`/v1/chat/conversations/${conversation_id}/messages?skip=${skip}&limit=${limit}`, { cache: "no-store" });
     return res.json();
   },
 

@@ -1,9 +1,9 @@
 "use client";
+import { routebaseApi } from "@/lib/routebaseApi";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "@/i18n/routing";
 import { Mountain, Rocket, ArrowLeft } from "lucide-react";
-import { getCountries, createCrag } from "@/lib/api";
 import type { Country, CreateCragRequest } from "@/types/api";
 
 import { Button } from "@/components/ui/Button";
@@ -28,7 +28,7 @@ export default function AddCragPage() {
   });
 
   useEffect(() => {
-    getCountries().then(setCountries);
+    routebaseApi.getCountries().then(setCountries);
   }, []);
 
   const canSubmit = isCragValid(cragData);
@@ -44,7 +44,7 @@ export default function AddCragPage() {
     setLoading(true);
 
     try {
-      const res = await createCrag(cragData as CreateCragRequest);
+      const res = await routebaseApi.createCrag(cragData as CreateCragRequest);
 
       if (res.success) {
         toast.success(t('create_success'));

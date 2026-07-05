@@ -1,8 +1,8 @@
 "use client";
+import { betaApi } from "@/lib/betaApi";
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/AuthContext";
-import { getMyBetas, getLikedBetas } from "@/lib/api";
 import { chatApi } from "@/lib/chatApi";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "@/i18n/routing";
@@ -31,8 +31,8 @@ export default function ProfilePage() {
         setLoading(true);
         // Using limit=20 as default
         const [myBetasData, likedBetasData, convsData] = await Promise.all([
-          getMyBetas(1, 20),
-          getLikedBetas(1, 20),
+          betaApi.getMyBetas(1, 20),
+          betaApi.getLikedBetas(1, 20),
           chatApi.getConversations(),
         ]);
         setBetas(myBetasData);

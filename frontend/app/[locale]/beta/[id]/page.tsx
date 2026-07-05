@@ -1,10 +1,10 @@
+import { betaApi } from "@/lib/betaApi";
 import { notFound } from "next/navigation";
-import { getBeta } from "@/lib/api";
 import { BetaViewer } from "@/components/betadocs/BetaViewer";
 
 export default async function BetaViewPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  const beta = await getBeta(resolvedParams.id);
+  const beta = await betaApi.getBeta(resolvedParams.id);
 
   if (!beta) {
     notFound();

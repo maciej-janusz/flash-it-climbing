@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from httpx_oauth.clients.google import GoogleOAuth2
 from app.auth.auth_config import auth_backend, fastapi_users
 from app.core.config import get_settings
-from app.schemas.users import UserRead, UserCreate, UserUpdate
+from app.schemas.users import UserRead, UserCreate, UserUpdate, UserPublicRead
 from app.auth.user_manager import get_user_manager
+from beanie import PydanticObjectId
 from app.services.storage import StorageService
 from fastapi import UploadFile, File, Depends, APIRouter, HTTPException
 from app.models.users import UserDocument
@@ -45,7 +46,6 @@ async def upload_avatar(
         
     url, width, height = await StorageService.upload_image(file, folder="avatars")
     
-    # If the user already had a custom picture, delete it from S3
     if user.picture and "googleusercontent.com" not in user.picture:
         try:
             await StorageService.delete_file(user.picture)
@@ -76,6 +76,16 @@ async def delete_current_user(
 ):
     await user_manager.delete(user, request=request)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.get("/users/public/{user_id}", tags=["users"], response_model=UserPublicRead)
+async def get_public_user(
+    user_id: PydanticObjectId, 
+    user_manager = Depends(get_user_manager)
+):
+    user = await user_manager.get(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
 
 router.include_router(
     fastapi_users.get_users_router(UserRead, UserUpdate),

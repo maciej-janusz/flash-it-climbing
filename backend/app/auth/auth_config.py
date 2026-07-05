@@ -1,11 +1,16 @@
-from fastapi_users.authentication import AuthenticationBackend, BearerTransport, JWTStrategy
+from fastapi_users.authentication import AuthenticationBackend, CookieTransport, JWTStrategy
 from app.core.config import get_settings
 from fastapi_users import FastAPIUsers
 from app.models.users import UserDocument
 from app.auth.user_manager import get_user_manager
 from beanie import PydanticObjectId
 
-bearer_transport = BearerTransport(tokenUrl="auth/jwt/login")
+cookie_transport = CookieTransport(
+    cookie_name="flashit_token",
+    cookie_max_age=3600,
+    cookie_secure=get_settings().api_base_url.startswith("https://"),
+    cookie_samesite="lax",
+)
 
 def get_jwt_strategy() -> JWTStrategy:
     settings = get_settings()
@@ -13,7 +18,7 @@ def get_jwt_strategy() -> JWTStrategy:
 
 auth_backend = AuthenticationBackend(
     name="jwt",
-    transport=bearer_transport,
+    transport=cookie_transport,
     get_strategy=get_jwt_strategy,
 )
 

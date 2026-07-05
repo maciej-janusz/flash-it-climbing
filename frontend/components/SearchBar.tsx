@@ -1,9 +1,9 @@
 "use client";
+import { routebaseApi } from "@/lib/routebaseApi";
 
 import { useState, useRef, useEffect } from "react";
 import { Link } from "@/i18n/routing";
 import { Search, ArrowRight } from "lucide-react";
-import { searchRoutes, searchCrags } from "@/lib/api";
 import type { Route, Crag } from "@/types/api";
 import { Input } from "./ui/Input";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -37,10 +37,10 @@ export function SearchBar() {
       setSearched(true);
       try {
         if (tab === "routes") {
-          const data = await searchRoutes(q);
+          const data = await routebaseApi.searchRoutes(q);
           setResults(data);
         } else {
-          const data = await searchCrags(q);
+          const data = await routebaseApi.searchCrags(q);
           setResults(data);
         }
       } catch (err) {

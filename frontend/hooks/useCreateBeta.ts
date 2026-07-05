@@ -1,8 +1,8 @@
+import { betaApi } from "@/lib/betaApi";
 import { useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { createBeta } from "@/lib/api";
 import type { Route } from "@/types/api";
 import { useTranslations } from "next-intl";
 
@@ -17,7 +17,7 @@ export function useCreateBeta({ route }: { route: Route }) {
     if (!user || creating || !route) return;
     setCreating(true);
     
-    const result = await createBeta(route.id);
+    const result = await betaApi.createBeta(route.id);
     if (result.success && result.id) {
       router.push(`/beta/${result.id}/edit`);
     } else {

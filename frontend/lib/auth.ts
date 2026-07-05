@@ -4,11 +4,10 @@ const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 export const authService = {
   /**
-   * Logs in a user with the provided credentials and stores the token in localStorage.
+   * Logs in a user with the provided credentials. The backend sets an HTTPOnly cookie.
    * @param credentials The login credentials (username and password).
-   * @returns The access token.
    */
-  async login(credentials: LoginRequest): Promise<string> {
+  async login(credentials: LoginRequest): Promise<void> {
     const formData = new URLSearchParams();
     formData.append("username", credentials.username);
     formData.append("password", credentials.password);
@@ -25,10 +24,6 @@ export const authService = {
       const error = await res.json();
       throw new Error(error.detail || "Login failed");
     }
-
-    const data = await res.json();
-    localStorage.setItem("token", data.access_token);
-    return data.access_token;
   },
 
   /**
@@ -56,19 +51,16 @@ export const authService = {
    */
   async getCurrentUser(): Promise<User | null> {
     if (typeof window === "undefined") return null;
-    const token = localStorage.getItem("token");
-
     try {
       const res = await fetch(`${BASE}/auth/users/me`, {
+        credentials: "include",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Cache-Control": "no-cache",
         },
         cache: "no-store",
       });
 
       if (!res.ok) {
-        localStorage.removeItem("token");
         return null;
       }
 
@@ -79,19 +71,17 @@ export const authService = {
   },
 
   /**
-   * Logs out the current user by removing the token from localStorage.
+   * Logs out the current user by calling the backend to clear the cookie.
    */
-  logout() {
-    localStorage.removeItem("token");
-  },
-
-  /**
-   * Retrieves the current authentication token from localStorage.
-   * @returns The token or null if not available.
-   */
-  getToken() {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem("token");
+  async logout() {
+    try {
+      await fetch(`${BASE}/auth/jwt/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (e) {
+      console.error("Logout failed", e);
+    }
   },
 
   /**
@@ -117,9 +107,8 @@ export const authService = {
 
   /**
    * Finishes Google OAuth flow by sending code and state to backend
-   * @returns The access token
    */
-  async handleGoogleCallback(code: string, state: string, redirectUri: string): Promise<string> {
+  async handleGoogleCallback(code: string, state: string, redirectUri: string): Promise<void> {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
     const backendUrl = `${apiBaseUrl}/auth/google/callback`;
 
@@ -131,13 +120,6 @@ export const authService = {
     if (!res.ok) {
       throw new Error("Authorization failed");
     }
-
-    const data = await res.json();
-    if (!data.access_token) {
-      throw new Error("No access token received");
-    }
-
-    return data.access_token;
   }
 };
 

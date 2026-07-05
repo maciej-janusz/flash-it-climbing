@@ -1,9 +1,9 @@
 "use client";
+import { authApi } from "@/lib/authApi";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { updateProfile, deleteAccount } from "@/lib/api";
 import { Mail, ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { ProfileSetupBasicData } from "@/components/profile-setup/ProfileSetupBasicData";
@@ -60,7 +60,7 @@ export default function ProfileSetupPage() {
     setErrors({});
 
     try {
-      await updateProfile({
+      await authApi.updateProfile({
         height: height ? parseInt(height) : null,
         birth_year: birthYear ? parseInt(birthYear) : null,
         gender: gender || null,
@@ -91,7 +91,7 @@ export default function ProfileSetupPage() {
     if (!window.confirm(tProfile("delete_account_confirm"))) return;
     if (!window.confirm(tProfile("delete_account_confirm_secondary"))) return;
     try {
-      await deleteAccount();
+      await authApi.deleteAccount();
       router.push("/");
       window.location.reload();
     } catch (err) {

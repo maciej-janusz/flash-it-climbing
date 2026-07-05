@@ -1,7 +1,7 @@
 "use client";
+import { routebaseApi } from "@/lib/routebaseApi";
 
 import { useState } from "react";
-import { updateCragLocation } from "@/lib/api";
 import type { Crag, GeoPoint } from "@/types/api";
 import { parseCoordinates } from "@/lib/geo";
 import { useTranslations } from "next-intl";
@@ -36,7 +36,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
     }
     
     setIsSubmitting(true);
-    const res = await updateCragLocation(crag.id, parsedLocation);
+    const res = await routebaseApi.updateCragLocation(crag.id, parsedLocation);
     setIsSubmitting(false);
 
     if (res.success) {

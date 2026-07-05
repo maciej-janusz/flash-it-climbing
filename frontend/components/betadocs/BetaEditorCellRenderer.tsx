@@ -1,9 +1,9 @@
+import { betaApi } from "@/lib/betaApi";
 import React from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
 import { TextCell } from './cells/TextCell';
 import { SchemeCell } from './cells/SchemeCell';
 import { MediaCell } from './cells/MediaCell';
-import { uploadBetaMediaImage, updateBetaMediaVideo, uploadBetaImage } from '@/lib/api';
 import { processImage } from '@/lib/image';
 import { useTranslations } from 'next-intl';
 
@@ -57,7 +57,7 @@ export function BetaEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const response = await uploadBetaMediaImage(betaId, index, file, t("image_upload_name"));
+                const response = await betaApi.uploadBetaMediaImage(betaId, index, file, t("image_upload_name"));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err) {
                 console.error("Failed to upload media image:", err);
@@ -66,7 +66,7 @@ export function BetaEditorCellRenderer({
             }}
             onVideoUpdate={async (url) => {
               try {
-                const response = await updateBetaMediaVideo(betaId, index, url);
+                const response = await betaApi.updateBetaMediaVideo(betaId, index, url);
                 return { video_url: response.video_url };
               } catch (err) {
                 console.error("Failed to update media video:", err);
@@ -89,7 +89,7 @@ export function BetaEditorCellRenderer({
               const processed = await processImage(file);
               const sectionIndex = sectionsRef.current.findIndex(s => s.id === section.id);
               if (sectionIndex === -1) throw new Error("Section not found");
-              const result = await withSaveState(() => uploadBetaImage(betaId, sectionIndex, processed));
+              const result = await withSaveState(() => betaApi.uploadBetaImage(betaId, sectionIndex, processed));
               return { url: result.image_url, width: result.width, height: result.height };
             }}
           />

@@ -1,0 +1,155 @@
+import { api, normalizeId } from "./api";
+import type { Route, Crag, CreateRouteRequest, CreateCragRequest, Country, GeoPoint } from "@/types/api";
+
+export const routebaseApi = {
+  getRoute: async (id: string): Promise<Route | null> => {
+    try {
+      const res = await api(`/v1/routebase/route/${id}`);
+      const data = await res.json();
+      return normalizeId(data);
+    } catch (err: unknown) { 
+      console.error(`Error fetching route ${id}:`, err);
+      return null; 
+    }
+  },
+
+  getCrag: async (id: string): Promise<Crag | null> => {
+    try {
+      const res = await api(`/v1/routebase/crag/${id}`);
+      const data = await res.json();
+      return normalizeId(data);
+    } catch (err: unknown) { 
+      console.error(`Error fetching crag ${id}:`, err);
+      return null; 
+    }
+  },
+
+  getRoutesByCrag: async (cragId: string): Promise<Route[]> => {
+    try {
+      const res = await api(`/v1/routebase/routes/${cragId}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(item => normalizeId<Route>(item)) : [];
+    } catch (err: unknown) { 
+      console.error(`Error fetching routes for crag ${cragId}:`, err);
+      return []; 
+    }
+  },
+
+  searchRoutes: async (query: string, page = 1): Promise<Route[]> => {
+    try {
+      const params = new URLSearchParams({ query, page: String(page) });
+      const res = await api(`/v1/routebase/search/route?${params}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(item => normalizeId<Route>(item)) : [];
+    } catch (err: unknown) { 
+      console.error(`Error searching routes for query "${query}":`, err);
+      return []; 
+    }
+  },
+
+  searchCrags: async (query: string, countryId?: string, page = 1): Promise<Crag[]> => {
+    try {
+      const params = new URLSearchParams({ query, page: String(page) });
+      if (countryId) params.append("country_id", countryId);
+      const res = await api(`/v1/routebase/search/crag?${params}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(item => normalizeId<Crag>(item)) : [];
+    } catch (err: unknown) { 
+      console.error(`Error searching crags for query "${query}":`, err);
+      return []; 
+    }
+  },
+
+  getCountries: async (): Promise<Country[]> => {
+    try {
+      const res = await api(`/v1/routebase/countries`);
+      const data = await res.json();
+      if (!Array.isArray(data)) return [];
+      return data.map(item => ({
+        id: (item.id ?? item._id ?? "").toString(),
+        name: item.name || "Unknown"
+      }));
+    } catch (err) {
+      console.error("Error in getCountries:", err);
+      return [];
+    }
+  },
+
+  getCrags: async (countryId?: string): Promise<Crag[]> => {
+    try {
+      const path = countryId ? `/v1/routebase/crags/${countryId}` : `/v1/routebase/crags`;
+      const res = await api(path);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(item => normalizeId<Crag>(item)) : [];
+    } catch (err) {
+      console.error("Error fetching crags:", err);
+      return [];
+    }
+  },
+
+  getPopularCrags: async (limit: number = 6): Promise<Crag[]> => {
+    try {
+      const res = await api(`/v1/routebase/crags/popular?limit=${limit}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(item => normalizeId<Crag>(item)) : [];
+    } catch (err) {
+      console.error("Error fetching popular crags:", err);
+      return [];
+    }
+  },
+
+  createRoute: async (route: CreateRouteRequest): Promise<{ success: boolean; id?: string; error?: string }> => {
+    try {
+      const res = await api(`/v1/routebase/route`, {
+        method: "POST",
+        body: JSON.stringify(route),
+      });
+      const data = await res.json();
+      return { success: true, id: data.id ?? data._id };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: message };
+    }
+  },
+
+  updateCragLocation: async (cragId: string, location: GeoPoint): Promise<{ success: boolean; error?: string }> => {
+    try {
+      await api(`/v1/routebase/crag/${cragId}/location`, {
+        method: "PATCH",
+        body: JSON.stringify({ location }),
+      });
+      return { success: true };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: message };
+    }
+  },
+
+  createCrag: async (crag: CreateCragRequest): Promise<{ success: boolean; id?: string; error?: string }> => {
+    try {
+      const res = await api(`/v1/routebase/crag`, {
+        method: "POST",
+        body: JSON.stringify(crag),
+      });
+      const data = await res.json();
+      return { success: true, id: data.id ?? data._id };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { success: false, error: message };
+    }
+  },
+
+  deleteCrag: async (crag_id: string) => {
+    const res = await api(`/v1/routebase/crag/${crag_id}`, { method: "DELETE" });
+    if (res.status !== 204) {
+      throw new Error("Failed to delete crag");
+    }
+  },
+
+  deleteRoute: async (route_id: string) => {
+    const res = await api(`/v1/routebase/route/${route_id}`, { method: "DELETE" });
+    if (res.status !== 204) {
+      throw new Error("Failed to delete route");
+    }
+  }
+};

@@ -128,17 +128,17 @@ async def websocket_endpoint(
     await websocket.accept()
     
     try:
-        data = await asyncio.wait_for(websocket.receive_json(), timeout=3.0)
-        if data.get("type") != "auth" or not data.get("token"):
+        token = websocket.cookies.get("flashit_token")
+        if not token:
             raise ValueError("Not authorized")
             
         strategy = get_jwt_strategy()
-        user = await strategy.read_token(data.get("token"), user_manager)
+        user = await strategy.read_token(token, user_manager)
         
         if not user or not user.is_active:
             raise ValueError("Invalid token")
             
-    except (asyncio.TimeoutError, ValueError):
+    except ValueError:
         await websocket.close(code=1008)
         return
 

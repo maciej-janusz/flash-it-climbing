@@ -1,5 +1,5 @@
+import { routebaseApi } from "@/lib/routebaseApi";
 import { useState, useEffect, useMemo } from "react";
-import { getCrag, getRoutesByCrag } from "@/lib/api";
 import type { Crag, Route } from "@/types/api";
 
 /**
@@ -18,8 +18,8 @@ export function useCrag(id: string) {
     async function loadData() {
       try {
         const [cragData, routesData] = await Promise.all([
-          getCrag(id),
-          getRoutesByCrag(id)
+          routebaseApi.getCrag(id),
+          routebaseApi.getRoutesByCrag(id)
         ]);
         setCrag(cragData);
         setRoutes(routesData);

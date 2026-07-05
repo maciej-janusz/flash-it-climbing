@@ -1,10 +1,10 @@
 "use client";
+import { betaApi } from "@/lib/betaApi";
 
 import { Link } from "@/i18n/routing";
 import { Video, Trash2, Loader2, Heart } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useState } from "react";
-import { deleteBeta } from "@/lib/api";
 import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
 
@@ -36,7 +36,7 @@ export function BetaCard({ beta }: BetaCardProps) {
     
     try {
       setIsDeleting(true);
-      await deleteBeta(betaId);
+      await betaApi.deleteBeta(betaId);
       toast.success(t('delete_success'));
       window.location.reload();
     } catch (err) {

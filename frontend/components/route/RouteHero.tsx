@@ -1,4 +1,5 @@
 "use client";
+import { routebaseApi } from "@/lib/routebaseApi";
 
 import { Link } from "@/i18n/routing";
 import { Mountain, TrendingUp } from "lucide-react";
@@ -8,7 +9,6 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/AuthContext";
 import { Trash2, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { deleteRoute } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 
@@ -24,7 +24,7 @@ export function RouteHero({ route }: { route: Route }) {
     
     setIsDeleting(true);
     try {
-      await deleteRoute(route.id);
+      await routebaseApi.deleteRoute(route.id);
       toast.success("Route deleted successfully");
       router.push(`/crag/${route.crag_id}`);
     } catch (err) {

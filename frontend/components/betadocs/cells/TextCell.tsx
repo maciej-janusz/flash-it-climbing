@@ -88,7 +88,9 @@ export function TextCell({ initialContent = "", onChange, isFocused, onStatusCha
           () => allSectionsRef.current || [],
           t('mention_no_holds'),
           t('mention_hand'),
-          t('mention_foot')
+          t('mention_foot'),
+          t('mention_line'),
+          t('mention_no_items')
         ),
       }),
       Hashtag.configure({

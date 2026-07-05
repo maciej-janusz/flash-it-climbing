@@ -1,0 +1,147 @@
+import { api, BASE, normalizeId } from "./api";
+import { TopoDocument } from "@/types/topo";
+
+export const topoApi = {
+  createTopo: async (cragId: string): Promise<{ success: boolean; id?: string; error?: string }> => {
+    try {
+      const res = await api(`/v1/topos/topo`, {
+        method: "POST",
+        body: JSON.stringify({ crag_id: cragId }),
+      });
+      const data = await res.json();
+      return { success: true, id: data.id ?? data._id };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("Error creating topo:", message);
+      return { success: false, error: message };
+    }
+  },
+
+  deleteTopo: async (id: string) => {
+    await api(`/v1/topos/${id}`, {
+      method: "DELETE"
+    });
+  },
+
+  getTopo: async (id: string): Promise<TopoDocument | null> => {
+    try {
+      const res = await api(`/v1/topos/${id}`);
+      return normalizeId(await res.json()) as TopoDocument;
+    } catch (err) {
+      console.error(`Error fetching topo ${id}:`, err);
+      return null;
+    }
+  },
+
+  getCragTopos: async (crag_id: string): Promise<TopoDocument[]> => {
+    try {
+      const res = await api(`/v1/topos/crag/${crag_id}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(normalizeId) as TopoDocument[] : [];
+    } catch (err) {
+      console.error(`Error fetching topos for crag ${crag_id}:`, err);
+      return [];
+    }
+  },
+
+  updateTopoName: async (id: string, name: string) => {
+    await api(`/v1/topos/${id}/name`, {
+      method: "PUT",
+      body: JSON.stringify({ name })
+    });
+  },
+
+  addTopoSection: async (id: string, order: number, data: any) => {
+    const res = await api(`/v1/topos/${id}/section`, {
+      method: "POST",
+      body: JSON.stringify({ order, data })
+    });
+    return await res.json();
+  },
+
+  deleteTopoSection: async (id: string, order: number) => {
+    await api(`/v1/topos/${id}/section`, {
+      method: "DELETE",
+      body: JSON.stringify({ order })
+    });
+  },
+
+  reorderTopoSection: async (id: string, old_order: number, new_order: number) => {
+    await api(`/v1/topos/${id}/section/reorder`, {
+      method: "PUT",
+      body: JSON.stringify({ old_order, new_order })
+    });
+  },
+
+  updateTopoText: async (id: string, section_index: number, description: string) => {
+    const res = await api(`/v1/topos/${id}/section/${section_index}/text`, {
+      method: "PUT",
+      body: JSON.stringify({ description })
+    });
+    return res;
+  },
+
+  updateSchemeLines: async (id: string, section_index: number, lines: any[]) => {
+    const res = await api(`/v1/topos/${id}/section/${section_index}/lines`, {
+      method: "PUT",
+      body: JSON.stringify({ lines })
+    });
+    return res;
+  },
+
+  updateSchemeLineMetadata: async (id: string, section_index: number, line_id: string, metadata: any) => {
+    const res = await api(`/v1/topos/${id}/section/${section_index}/line/${line_id}/metadata`, {
+      method: "PUT",
+      body: JSON.stringify(metadata)
+    });
+    return res;
+  },
+
+  uploadSchemeImage: async (id: string, section_index: number, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch(`${BASE}/v1/topos/${id}/section/${section_index}/scheme-image`, {
+      method: "PUT",
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to upload image");
+    }
+
+    return await res.json();
+  },
+
+  uploadMediaImage: async (id: string, section_index: number, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch(`${BASE}/v1/topos/${id}/section/${section_index}/media-image`, {
+      method: "PUT",
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      let errorMessage = "Unknown error";
+      try {
+        const errorData = await res.json();
+        errorMessage = typeof errorData.detail === "string" ? errorData.detail : (errorData.message || res.statusText);
+      } catch {
+        errorMessage = res.statusText;
+      }
+      throw new Error(errorMessage);
+    }
+    return res.json();
+  },
+
+  updateMediaVideo: async (id: string, section_index: number, video_url: string) => {
+    const res = await api(`/v1/topos/${id}/section/${section_index}/media-video`, {
+      method: "PUT",
+      body: JSON.stringify({ video_url })
+    });
+    return await res.json();
+  }
+};

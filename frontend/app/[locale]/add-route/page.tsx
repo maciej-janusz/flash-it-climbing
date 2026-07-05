@@ -1,9 +1,9 @@
 "use client";
+import { routebaseApi } from "@/lib/routebaseApi";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "@/i18n/routing";
 import { Plus, Mountain, Map, X, Rocket } from "lucide-react";
-import { getCountries, createCrag, createRoute } from "@/lib/api";
 import type { Crag, Country, RouteType, CreateCragRequest } from "@/types/api";
 
 import { Button } from "@/components/ui/Button";
@@ -38,7 +38,7 @@ export default function AddRoutePage() {
     (isAddingNewCrag ? isCragValid(newCragData) : !!selectedCrag);
 
   useEffect(() => {
-    getCountries().then(setCountries);
+    routebaseApi.getCountries().then(setCountries);
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -55,7 +55,7 @@ export default function AddRoutePage() {
       let cragId = selectedCrag?.id || "";
 
       if (isAddingNewCrag) {
-        const cragRes = await createCrag(newCragData as CreateCragRequest);
+        const cragRes = await routebaseApi.createCrag(newCragData as CreateCragRequest);
         if (cragRes.success && cragRes.id) {
           cragId = cragRes.id;
           toast.success(t('new_crag_success'));
@@ -72,7 +72,7 @@ export default function AddRoutePage() {
         return;
       }
 
-      const routeRes = await createRoute({ name, grade, type, crag_id: cragId });
+      const routeRes = await routebaseApi.createRoute({ name, grade, type, crag_id: cragId });
 
       if (routeRes.success) {
         toast.success(t('route_create_success'));

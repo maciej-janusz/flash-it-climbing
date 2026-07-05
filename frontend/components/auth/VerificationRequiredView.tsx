@@ -1,7 +1,7 @@
 "use client";
+import { authApi } from "@/lib/authApi";
 
 import React, { useState } from "react";
-import { resendVerificationEmail } from "@/lib/api";
 import { useToast } from "@/hooks/useToast";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
@@ -18,7 +18,7 @@ export function VerificationRequiredView() {
     if (!user?.email) return;
     setResending(true);
     try {
-      await resendVerificationEmail(user.email);
+      await authApi.resendVerificationEmail(user.email);
       toast.success(t("email_resent"));
     } catch (error) {
       toast.error(t("email_resend_error"));

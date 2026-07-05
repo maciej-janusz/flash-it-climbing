@@ -22,11 +22,7 @@ export default function ChatRoomPage() {
       if (!user || !id) return;
       try {
         setLoading(true);
-        // We need the conversation to know the recipient ID.
-        // We can find it from the list of all conversations for now,
-        // or we could add a GET /conversations/{id} endpoint.
-        const convs = await chatApi.getConversations();
-        const conv = convs.find(c => c.id === id);
+        const conv = await chatApi.getConversation(id);
         
         if (conv) {
           setConversation(conv);

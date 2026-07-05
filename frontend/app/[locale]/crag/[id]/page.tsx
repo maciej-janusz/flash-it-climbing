@@ -1,9 +1,10 @@
-import { getCrag, getRoutesByCrag } from "@/lib/api";
+import { routebaseApi } from "@/lib/routebaseApi";
 import { Link } from "@/i18n/routing";
 import { CragHeader } from "@/components/crag/CragHeader";
 import { ArrowLeft } from "lucide-react";
-import { CragRoutesClient } from "@/components/crag/CragRoutesClient";
+import { CragTabs } from "@/components/crag/CragTabs";
 import { getTranslations } from "next-intl/server";
+import { topoApi } from "@/lib/topoApi";
 import { Metadata } from "next";
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
-  const crag = await getCrag(params.id);
+  const crag = await routebaseApi.getCrag(params.id);
   
   if (!crag) {
     return {
@@ -31,9 +32,10 @@ export default async function CragDetailPage(props: Props) {
   const { id } = params;
   const t = await getTranslations('Crag');
   
-  const [crag, routes] = await Promise.all([
-    getCrag(id),
-    getRoutesByCrag(id).catch(() => [])
+  const [crag, routes, topos] = await Promise.all([
+    routebaseApi.getCrag(id),
+    routebaseApi.getRoutesByCrag(id).catch(() => []),
+    topoApi.getCragTopos(id).catch(() => [])
   ]);
 
   if (!crag) {
@@ -54,7 +56,7 @@ export default async function CragDetailPage(props: Props) {
       <div className="animate-fade-in space-y-12">
         <CragHeader crag={crag} />
 
-        <CragRoutesClient routes={routes} />
+        <CragTabs routes={routes} topos={topos} cragId={id} />
       </div>
     </div>
   );

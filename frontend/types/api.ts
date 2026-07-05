@@ -68,6 +68,22 @@ export type User = {
   is_profile_completed?: boolean;
 };
 
+export type PublicUser = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  picture?: string;
+  height?: number | null;
+  gender?: string | null;
+  birth_year?: number | null;
+  sport_level?: {
+    os?: string | null;
+    rp?: string | null;
+    flash?: string | null;
+  } | null;
+  route_preferences?: string[];
+};
+
 export type LoginRequest = {
   username: string;
   password: string;

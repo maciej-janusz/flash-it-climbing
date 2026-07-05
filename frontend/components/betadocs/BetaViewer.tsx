@@ -1,4 +1,5 @@
 "use client";
+import { betaApi } from "@/lib/betaApi";
 
 import React, { useState, useEffect } from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
@@ -6,7 +7,7 @@ import { ArrowLeft, Edit2, Heart, MessageSquare } from 'lucide-react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useTranslations } from 'next-intl';
-import { likeBeta, unlikeBeta, getBeta } from '@/lib/api';
+
 import { useToast } from '@/hooks/useToast';
 import { chatApi } from '@/lib/chatApi';
 
@@ -46,7 +47,7 @@ export function BetaViewer({
   useEffect(() => {
     if (user) {
       // Fetch beta on client to get user-specific like status
-      getBeta(betaId).then(data => {
+      betaApi.getBeta(betaId).then(data => {
         if (data) {
           setLikesCount(data.likes_count || 0);
           setIsLiked(data.is_liked_by_me || false);
@@ -71,9 +72,9 @@ export function BetaViewer({
 
     try {
       if (previousLiked) {
-        await unlikeBeta(betaId);
+        await betaApi.unlikeBeta(betaId);
       } else {
-        await likeBeta(betaId);
+        await betaApi.likeBeta(betaId);
       }
     } catch (err) {
       setIsLiked(previousLiked);
@@ -121,9 +122,9 @@ export function BetaViewer({
         <div className="flex flex-wrap items-center gap-4">
           {authorName && (
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted">
+              <Link href={`/users/${authorId}`} className="text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:bg-white/10 transition-colors inline-block">
                 {t('author')}: <span className="text-white">{authorName}</span>
-              </span>
+              </Link>
               {user && !isAuthor && (
                 <button 
                   onClick={handleStartChat}

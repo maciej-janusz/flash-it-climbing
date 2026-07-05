@@ -1,10 +1,10 @@
 "use client";
+import { authApi } from "@/lib/authApi";
 
 import { useEffect, useState } from "react";
 import { Loader2, Save, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/hooks/useToast";
-import { updateProfile, deleteAccount } from "@/lib/api";
 import { CLIMBING_GRADES } from "@/lib/grades";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useRouter } from "@/i18n/routing";
@@ -75,7 +75,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
 
     try {
       setIsSaving(true);
-      await updateProfile({
+      await authApi.updateProfile({
         first_name: firstName,
         last_name: lastName,
         height: height ? parseInt(height) : null,
@@ -103,7 +103,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
     if (!window.confirm(t("delete_account_confirm_secondary"))) return;
     try {
       setIsSaving(true);
-      await deleteAccount();
+      await authApi.deleteAccount();
       logout();
       toast.success(t("account_deleted"));
       router.push("/");

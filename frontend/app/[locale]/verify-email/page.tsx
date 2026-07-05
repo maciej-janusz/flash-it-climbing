@@ -1,9 +1,9 @@
 "use client";
+import { authApi } from "@/lib/authApi";
 
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { verifyEmail } from "@/lib/api";
 import { useAuth } from "@/components/providers/AuthContext";
 
 
@@ -28,7 +28,7 @@ export default function VerifyEmailPage() {
 
     const verify = async () => {
       try {
-        await verifyEmail(token);
+        await authApi.verifyEmail(token);
         setStatus("success");
         await refreshUser();
         setTimeout(() => {

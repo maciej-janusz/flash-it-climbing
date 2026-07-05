@@ -4,10 +4,12 @@ import { MentionList } from './MentionList';
 import { BetaItem } from '@/types/betadocs';
 
 export default function getSuggestion(
-  getAllSections: () => { id: string; type: string; data: BetaItem }[],
+  getAllSections: () => { id: string; type: string; data: BetaItem | any }[],
   tNoHolds: string,
   tHand: string,
-  tFoot: string
+  tFoot: string,
+  tLine: string,
+  tNoItems: string
 ) {
   return {
     items: ({ query }: { query: string }) => {
@@ -17,32 +19,45 @@ export default function getSuggestion(
       schemes.forEach(s => {
          const schemeData: any = s.data;
          const refId = schemeData.ref_id || 'S?';
-         if (!schemeData.holds) return;
          
-         let handCounter = 0;
-         let footCounter = 0;
-         const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-         
-         schemeData.holds.forEach((h: any) => {
-            let label = h.label;
-            if (!label) {
-               if (h.type === 'foot') {
-                 label = alphabet[footCounter % 26];
-                 footCounter++;
-               } else {
-                 label = (handCounter + 1).toString();
-                 handCounter++;
-               }
-            }
-            items.push({ 
-                id: `${refId}-${label}`, 
-                holdId: h.id, 
-                schemeId: s.id, 
-                refId, 
-                label, 
-                type: h.type 
-            });
-         });
+         if (schemeData.holds) {
+             let handCounter = 0;
+             let footCounter = 0;
+             const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+             
+             schemeData.holds.forEach((h: any) => {
+                let label = h.label;
+                if (!label) {
+                   if (h.type === 'foot') {
+                     label = alphabet[footCounter % 26];
+                     footCounter++;
+                   } else {
+                     label = (handCounter + 1).toString();
+                     handCounter++;
+                   }
+                }
+                items.push({ 
+                    id: `${refId}-${label}`, 
+                    holdId: h.id, 
+                    schemeId: s.id, 
+                    refId, 
+                    label, 
+                    type: h.type 
+                });
+             });
+         } else if (schemeData.lines) {
+             schemeData.lines.forEach((l: any, index: number) => {
+                let label = l.number ? l.number.toString() : (index + 1).toString();
+                items.push({ 
+                    id: `${refId}-${label}`, 
+                    holdId: l.id, 
+                    schemeId: s.id, 
+                    refId, 
+                    label, 
+                    type: 'line' 
+                });
+             });
+         }
       });
       
       return items.filter(item => item.id.toLowerCase().includes(query.toLowerCase()));
@@ -55,7 +70,7 @@ export default function getSuggestion(
       return {
         onStart: (props: any) => {
           component = new ReactRenderer(MentionList, {
-            props: { ...props, tNoHolds, tHand, tFoot },
+            props: { ...props, tNoHolds, tHand, tFoot, tLine, tNoItems },
             editor: props.editor,
           });
 

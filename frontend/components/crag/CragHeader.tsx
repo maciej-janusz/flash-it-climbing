@@ -1,4 +1,5 @@
 "use client";
+import { routebaseApi } from "@/lib/routebaseApi";
 
 import { Link } from "@/i18n/routing";
 import type { Crag } from "@/types/api";
@@ -7,7 +8,6 @@ import { CragLocationBar } from "./CragLocationBar";
 import { useAuth } from "@/components/providers/AuthContext";
 import { Trash2, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { deleteCrag } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 
@@ -30,7 +30,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
     
     setIsDeleting(true);
     try {
-      await deleteCrag(crag.id);
+      await routebaseApi.deleteCrag(crag.id);
       toast.success("Crag deleted successfully");
       router.push("/explore");
     } catch (err) {

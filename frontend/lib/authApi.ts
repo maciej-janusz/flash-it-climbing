@@ -1,0 +1,91 @@
+import { api, BASE } from "./api";
+
+export const authApi = {
+  updateProfile: async (data: { 
+    first_name?: string; 
+    last_name?: string;
+    height?: number | null;
+    birth_year?: number | null
+    gender?: string | null;
+    sport_level?: {
+      os?: string | null;
+      rp?: string | null;
+      flash?: string | null;
+    } | null;
+    route_preferences?: string[];
+    is_profile_completed?: boolean;
+  }) => {
+    const res = await api("/auth/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  verifyEmail: async (token: string) => {
+    const res = await api("/auth/verify", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+    return res.json();
+  },
+
+  resendVerificationEmail: async (email: string) => {
+    const res = await api("/auth/request-verify-token", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    return res.ok;
+  },
+
+  uploadAvatar: async (file: File) => {
+    const headers: Record<string, string> = {};
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch(`${BASE}/auth/users/me/avatar`, {
+      method: "POST",
+      headers,
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to upload avatar");
+    }
+
+    return await res.json();
+  },
+
+  deleteAvatar: async () => {
+    const headers: Record<string, string> = {};
+    const res = await fetch(`${BASE}/auth/users/me/avatar`, {
+      method: "DELETE",
+      headers,
+      credentials: "include",
+    });
+
+    if (!res.ok) {
+      throw new Error("Failed to delete avatar");
+    }
+
+    return await res.json();
+  },
+
+  deleteAccount: async () => {
+    const res = await api("/auth/users/me", { method: "DELETE" });
+    if (res.status !== 204) {
+      throw new Error("Failed to delete account");
+    }
+  },
+
+  getPublicUser: async (user_id: string) => {
+    try {
+      const res = await api(`/auth/users/public/${user_id}`);
+      return await res.json();
+    } catch (err) {
+      console.error(`Error fetching public user ${user_id}:`, err);
+      return null;
+    }
+  }
+};

@@ -37,7 +37,7 @@ export function ToastContainer() {
   }, []);
 
   return (
-    <div className="fixed bottom-8 right-8 z-[100] flex flex-col gap-3 pointer-events-none">
+    <div className="fixed bottom-8 right-8 z-[999999] flex flex-col gap-3 pointer-events-none">
       {activeToasts.map((toast) => (
         <div
           key={toast.id}
