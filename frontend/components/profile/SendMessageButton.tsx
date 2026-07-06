@@ -25,7 +25,7 @@ export function SendMessageButton({ recipientId }: { recipientId: string }) {
     }
     
     if (user.id === recipientId) {
-      toast.error("Nie możesz wysłać wiadomości do samego siebie.");
+      toast.error(tChat("cant_message_self"));
       return;
     }
 
@@ -34,7 +34,7 @@ export function SendMessageButton({ recipientId }: { recipientId: string }) {
       const conv = await chatApi.createConversation(recipientId);
       router.push(`/chat/${conv.id}?returnTo=${encodeURIComponent(pathname)}`);
     } catch (err) {
-      toast.error("Nie udało się rozpocząć konwersacji.");
+      toast.error(tChat("start_error"));
     } finally {
       setIsLoading(false);
     }

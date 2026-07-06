@@ -6,6 +6,7 @@ import { useCreateBeta } from "@/hooks/useCreateBeta";
 import type { Route } from "@/types/api";
 import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/routing";
+import { useSearchParams } from "next/navigation";
 
 export function CreateBetaButton({ route }: { route: Route }) {
   const { user, openAuthModal } = useAuth();
@@ -13,6 +14,8 @@ export function CreateBetaButton({ route }: { route: Route }) {
   const t = useTranslations('Route');
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
   const handleClick = () => {
     if (!user) {
@@ -23,7 +26,7 @@ export function CreateBetaButton({ route }: { route: Route }) {
       router.push(`/verify-required?next=${encodeURIComponent(pathname)}`);
       return;
     }
-    handleCreateBeta();
+    handleCreateBeta(currentUrl);
   };
 
   return (

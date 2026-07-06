@@ -66,6 +66,8 @@ export interface BetaDocument {
   thumbnail_url?: string;
   likes_count: number;
   is_liked_by_me: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export type SectionType = 'text' | 'media' | 'scheme';

@@ -1,12 +1,13 @@
 "use client";
 import { betaApi } from "@/lib/betaApi";
 
-import { Link } from "@/i18n/routing";
+import { Link, usePathname } from "@/i18n/routing";
 import { Video, Trash2, Loader2, Heart } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 
 interface BetaCardProps {
   beta: {
@@ -29,6 +30,9 @@ export function BetaCard({ beta }: BetaCardProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const toast = useToast();
   const t = useTranslations('Route');
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
   const handleDelete = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -59,11 +63,19 @@ export function BetaCard({ beta }: BetaCardProps) {
       )}
       {beta.thumbnail_url ? (
         <div className="w-full h-32 rounded-xl mb-4 bg-black/20 overflow-hidden relative border border-white/5">
+          <div className="absolute top-0 left-0 z-10 px-3 py-1 bg-flash-primary text-black text-xs font-black tracking-widest rounded-tl-xl rounded-br-xl shadow-[2px_2px_10px_rgba(0,0,0,0.3)] uppercase">
+            BETA
+          </div>
           <img src={beta.thumbnail_url} alt={beta.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         </div>
       ) : (
-        <div className="w-full h-32 rounded-xl mb-4 bg-black/20 flex items-center justify-center border border-white/5">
-          <Video className="w-8 h-8 text-white/10" />
+        <div className="w-full h-32 rounded-xl mb-4 bg-black/20 relative border border-white/5 overflow-hidden">
+          <div className="absolute top-0 left-0 z-10 px-3 py-1 bg-flash-primary text-black text-xs font-black tracking-widest rounded-tl-xl rounded-br-xl shadow-[2px_2px_10px_rgba(0,0,0,0.3)] uppercase">
+            BETA
+          </div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Video className="w-8 h-8 text-white/10" />
+          </div>
         </div>
       )}
       <div className="flex items-start justify-between mb-1">
@@ -87,11 +99,11 @@ export function BetaCard({ beta }: BetaCardProps) {
       </div>
       <div className="flex items-center gap-3">
         {isOwner && (
-          <Link href={`/beta/${betaId}/edit`} className="flex-1 text-center py-3 bg-flash-bg-secondary text-flash-text hover:bg-flash-primary/20 hover:text-flash-primary font-bold rounded-xl transition-colors text-sm">
+          <Link href={`/beta/${betaId}/edit?returnTo=${encodeURIComponent(currentUrl)}`} className="flex-1 text-center py-3 bg-flash-bg-secondary text-flash-text hover:bg-flash-primary/20 hover:text-flash-primary font-bold rounded-xl transition-colors text-sm">
             {t('edit')}
           </Link>
         )}
-        <Link href={`/beta/${betaId}`} className="flex-1 text-center py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl transition-colors text-sm">
+        <Link href={`/beta/${betaId}?returnTo=${encodeURIComponent(currentUrl)}`} className="flex-1 text-center py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl transition-colors text-sm">
           {t('view')}
         </Link>
       </div>

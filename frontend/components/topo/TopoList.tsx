@@ -1,9 +1,11 @@
 "use client";
 
 import { TopoDocument } from "@/types/topo";
-import { Plus, Map as MapIcon, Image as ImageIcon } from "lucide-react";
+import { TopoCard } from "./TopoCard";
+import { Plus, Map as MapIcon, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/routing";
+import { useRouter, usePathname } from "@/i18n/routing";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
 import { topoApi } from "@/lib/topoApi";
 import { useState } from "react";
@@ -19,6 +21,9 @@ export function TopoList({ topos, cragId }: TopoListProps) {
   const router = useRouter();
   const { user, openAuthModal } = useAuth();
   const [isCreating, setIsCreating] = useState(false);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
   const handleCreateTopo = async () => {
     if (!user) {
@@ -29,7 +34,7 @@ export function TopoList({ topos, cragId }: TopoListProps) {
     setIsCreating(true);
     const result = await topoApi.createTopo(cragId);
     if (result.success && result.id) {
-      router.push(`/topo/${result.id}/edit`);
+      router.push(`/topo/${result.id}/edit?returnTo=${encodeURIComponent(currentUrl)}`);
     } else {
       showToast(t("create_error"), "error");
       setIsCreating(false);
@@ -37,90 +42,46 @@ export function TopoList({ topos, cragId }: TopoListProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold flex items-center gap-2">
-          <MapIcon className="w-5 h-5 text-flash-primary" />
-          {t("topos")}
-        </h2>
+    <div className="pt-8 space-y-8 animate-slide-up" style={{ animationDelay: "200ms" }}>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <h2 className="text-3xl md:text-4xl font-black text-white flex items-center gap-3">
+            Topo Guides <span className="text-xs px-3 py-1 bg-flash-primary/20 text-flash-primary rounded-full uppercase tracking-widest">TOPO</span>
+          </h2>
+          <p className="text-flash-text-muted mt-2 text-lg">{t('topos_subtitle') || "Odkrywaj i udostępniaj interaktywne schematy skał."}</p>
+        </div>
         <button
           onClick={handleCreateTopo}
           disabled={isCreating}
-          className="flex items-center gap-2 px-4 py-2 bg-flash-primary text-black rounded-lg hover:bg-white transition-colors font-bold disabled:opacity-50 text-sm"
+          className="px-8 py-4 bg-gradient-to-r from-flash-primary to-flash-accent hover:from-flash-primary-hover hover:to-flash-primary text-black font-extrabold rounded-2xl transition-all duration-300 shadow-[0_0_40px_-10px_rgba(242,92,5,0.6)] hover:shadow-[0_0_60px_-10px_rgba(242,92,5,0.8)] active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Plus className="w-4 h-4" />
+          {isCreating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
           {isCreating ? t("creating") : t("create_topo")}
         </button>
       </div>
 
       {topos.length === 0 ? (
-        <div className="bg-flash-background-secondary rounded-2xl p-8 border border-flash-border/50 text-center">
-          <div className="w-16 h-16 bg-flash-border/20 rounded-full flex items-center justify-center mx-auto mb-4">
-            <MapIcon className="w-8 h-8 text-flash-text-muted" />
+        <div className="glass-card p-12 md:p-20 rounded-[3rem] text-center border-dashed border-2 border-white/10 flex flex-col items-center justify-center bg-black/20">
+          <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center mb-6">
+            <MapIcon className="w-10 h-10 text-flash-text-disabled" />
           </div>
-          <h3 className="text-xl font-bold text-white mb-2">{t("no_topos_yet")}</h3>
-          <p className="text-flash-text-muted max-w-md mx-auto mb-6">
+          <h3 className="text-2xl font-black text-white mb-3">{t("no_topos_yet")}</h3>
+          <p className="text-flash-text-muted text-lg max-w-lg mb-8 leading-relaxed">
             {t("no_topos_desc")}
           </p>
           <button
             onClick={handleCreateTopo}
             disabled={isCreating}
-            className="px-6 py-2 bg-flash-border/30 hover:bg-flash-border/50 text-white rounded-lg transition-colors font-semibold"
+            className="text-flash-primary font-bold hover:underline underline-offset-4 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
+            {isCreating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             {t("create_first")}
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {topos.map((topo) => (
-            <div
-              key={topo.id}
-              onClick={() => router.push(`/topo/${topo.id}`)}
-              className="group bg-flash-background-secondary rounded-xl overflow-hidden border border-flash-border/50 hover:border-flash-primary/50 transition-all cursor-pointer relative"
-            >
-              <div className="aspect-[4/3] bg-black/40 relative">
-                {topo.thumbnail_url ? (
-                  <img
-                    src={topo.thumbnail_url}
-                    alt={topo.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-flash-text-muted">
-                    <ImageIcon className="w-8 h-8 mb-2 opacity-50" />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-bold text-white mb-1 line-clamp-1 group-hover:text-flash-primary transition-colors">
-                      {topo.name}
-                    </h3>
-                    <div className="flex items-center gap-2 text-sm text-flash-text-muted">
-                      <span className="truncate">{topo.author_name}</span>
-                      <span>•</span>
-                      <span>{new Date(topo.created_at).toLocaleDateString()}</span>
-                    </div>
-                  </div>
-                  
-                  {/* EDIT BUTTON */}
-                  {(user?.id === topo.author_id || user?.is_superuser) && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push(`/topo/${topo.id}/edit`);
-                      }}
-                      className="p-2 bg-flash-background rounded-full border border-flash-border hover:border-flash-primary hover:text-flash-primary transition-all opacity-0 group-hover:opacity-100"
-                      title="Edytuj"
-                    >
-                      <svg xmlns="http://www.3000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-edit-2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+            <TopoCard key={topo.id || topo._id} topo={topo as any} />
           ))}
         </div>
       )}

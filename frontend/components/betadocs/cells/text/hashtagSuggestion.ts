@@ -11,7 +11,7 @@ export default function getHashtagSuggestion(tTags: (key: string) => string, get
         label: tTags(key)
       }));
       
-      return allTags.filter(item => item.label.toLowerCase().includes(query.toLowerCase()));
+      return allTags.filter(item => item.label.toLowerCase().includes(query.toLowerCase()) || item.id.toLowerCase().includes(query.toLowerCase()));
     },
 
     render: () => {
@@ -50,6 +50,13 @@ export default function getHashtagSuggestion(tTags: (key: string) => string, get
           popup[0].setProps({
             getReferenceClientRect: props.clientRect,
           });
+
+          // Auto-insert if there's exactly one match and it matches the query completely
+          const queryLower = props.query.toLowerCase();
+          if (props.items.length === 1 && (props.items[0].label.toLowerCase() === queryLower || props.items[0].id.toLowerCase() === queryLower)) {
+            const item = props.items[0];
+            props.command({ id: item.id, label: item.label });
+          }
         },
 
         onKeyDown(props: any) {

@@ -19,7 +19,7 @@ type TopoSchemeEditProps = {
 };
 
 export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: TopoSchemeEditProps) {
-  const t = useTranslations("BetaDocs");
+  const t = useTranslations("Topo");
   const [scheme, setScheme] = useState<TopoScheme>(initialScheme);
   const [isUploading, setIsUploading] = useState(false);
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
 
     // Relaxed check: some browsers/OS fail to set file.type correctly.
     if (!file.type.startsWith("image/") && !file.name.match(/\.(jpe?g|png|webp|heic|gif|svg)$/i)) {
-      showToast(t("scheme_err_upload") + " (Zły format pliku)", "error");
+      showToast(t("scheme_err_upload"), "error");
       return;
     }
 
@@ -53,7 +53,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
 
   const { isDragging, handleDragOver, handleDragLeave, handleDrop } = useFileDrop(async (file) => {
     if (!file.type.startsWith("image/") && !file.name.match(/\.(jpe?g|png|webp|heic|gif|svg)$/i)) {
-      showToast(t("scheme_err_upload") + " (Zły format pliku)", "error");
+      showToast(t("scheme_err_upload"), "error");
       return;
     }
 
@@ -85,14 +85,14 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
     try {
       await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
     } catch {
-      showToast("Błąd podczas zapisywania linii", "error");
+      showToast(t("scheme_err_save_line"), "error");
     }
   };
 
   return (
-    <div className="w-full flex flex-col gap-8 relative group/scheme">
+    <div className="w-full flex flex-col gap-4 relative group/scheme">
       {/* 1. Vector Workspace / Image Uploader */}
-      <div className="w-full bg-transparent rounded-none md:rounded-xl overflow-hidden relative flex flex-col group">
+      <div className="w-full bg-transparent relative flex flex-col group">
         {!scheme.image_url ? (
           <div 
             className={cn(
@@ -117,7 +117,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
                 <p className="text-sm text-flash-text-muted mb-6 max-w-sm">
                   {t("scheme_upload_hint")}
                 </p>
-                <label className="flex items-center gap-2 px-6 py-3 bg-flash-primary text-black hover:bg-white rounded-xl font-bold transition-colors cursor-pointer shadow-[0_0_20px_rgba(242,92,5,0.2)]">
+                <label className="btn-primary flex items-center gap-2 px-6 py-3 rounded-xl cursor-pointer shadow-[0_0_20px_rgba(242,92,5,0.2)]">
                   <Plus className="w-5 h-5" /> {t("scheme_upload_btn")}
                   <input type="file" accept="image/*" className="hidden" onChange={handleUploadImage} disabled={isUploading} />
                 </label>
@@ -142,7 +142,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
                   </div>
                   <button 
                     onClick={() => setActiveRouteId(null)}
-                    className="px-5 py-2 text-xs font-black text-black bg-flash-primary hover:bg-white rounded-lg transition-colors shadow-[0_0_15px_rgba(242,92,5,0.3)] uppercase tracking-wider"
+                    className="btn-primary px-5 py-2 rounded-lg shadow-[0_0_15px_rgba(242,92,5,0.3)] uppercase tracking-wider text-xs"
                   >
                     {t("scheme_finish_drawing")?.length > 0 && t("scheme_finish_drawing") !== "scheme_finish_drawing"
                       ? t("scheme_finish_drawing")
@@ -159,19 +159,19 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
               )}
             </div>
 
-            <div className="relative w-full rounded-none md:rounded-xl overflow-hidden bg-black/40 border-y md:border border-flash-border/50 md:border-flash-border/50 flex items-center justify-center min-h-[200px] p-0 md:p-4">
-              
+            <div className="relative w-full flex justify-center">
               <div 
-                className="relative w-full max-w-full select-none"
+                className="relative w-full rounded-none md:rounded-xl overflow-hidden bg-flash-bg-secondary/20 md:border border-flash-border/50 select-none shadow-md"
                 style={{ 
                   aspectRatio: scheme.width && scheme.height ? `${scheme.width} / ${scheme.height}` : 'auto',
-                  maxHeight: '80vh'
+                  maxHeight: '80vh',
+                  maxWidth: scheme.width && scheme.height ? `calc(80vh * (${scheme.width} / ${scheme.height}))` : '100%'
                 }}
               >
                 <img 
                   src={scheme.image_url} 
                   alt="Topo Scheme" 
-                  className="w-full h-full object-contain pointer-events-none rounded-none md:rounded-lg block"
+                  className="w-full h-full object-cover pointer-events-none block"
                 />
                 
                 <TopoVectorCanvas 

@@ -32,7 +32,7 @@ export default async function TopoEditPage(props: Props) {
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <h1 className="text-4xl font-black text-white mb-4">404</h1>
         <p className="text-xl text-flash-text-muted">Przewodnik nie istnieje.</p>
-        <Link href="/explore" className="mt-8 px-6 py-2 bg-flash-primary text-black rounded-lg font-bold">
+        <Link href="/explore" className="btn-primary rounded-lg px-6 py-2 mt-8">
           {t('header_back')}
         </Link>
       </div>

@@ -5,6 +5,7 @@ import { SectionType } from '@/types/betadocs';
 import { useTranslations } from 'next-intl';
 
 interface SortableBetaSectionProps {
+  namespace?: string;
   sectionId: string;
   sectionType: SectionType;
   index: number;
@@ -23,6 +24,7 @@ interface SortableBetaSectionProps {
 }
 
 export function SortableBetaSection({
+  namespace = 'BetaDocs',
   sectionId,
   sectionType,
   index,
@@ -39,7 +41,7 @@ export function SortableBetaSection({
   onRemove,
   children
 }: SortableBetaSectionProps) {
-  const t = useTranslations('BetaDocs');
+  const t = useTranslations(namespace as any);
   return (
     <div
       onClick={onFocus}

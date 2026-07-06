@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { RouteMedia } from '@/types/betadocs';
 
 interface MediaCellProps {
+  namespace?: string;
   isFocused: boolean;
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
   initialData?: RouteMedia;
@@ -34,9 +35,9 @@ function getEmbedUrl(url: string) {
   return url; // fallback
 }
 
-export function MediaCell({ isFocused, onStatusChange, initialData, onChange, onMediaUpload, onVideoUpdate }: MediaCellProps) {
+export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, initialData, onChange, onMediaUpload, onVideoUpdate }: MediaCellProps) {
   const toast = useToast();
-  const t = useTranslations('BetaDocs');
+  const t = useTranslations(namespace as any);
   const [mediaUrl, setMediaUrl] = useState<string | null>(
     initialData ? (initialData.content.media_type === 'image' ? initialData.content.url : initialData.content.video_url) : null
   );

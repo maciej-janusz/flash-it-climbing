@@ -34,8 +34,9 @@ export const MentionList = forwardRef((props: any, ref) => {
         downHandler();
         return true;
       }
-      if (event.key === 'Enter') {
+      if (event.key === 'Enter' || event.key === 'Tab' || event.key === ' ') {
         enterHandler();
+        event.preventDefault();
         return true;
       }
       return false;

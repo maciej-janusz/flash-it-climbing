@@ -9,7 +9,8 @@ from app.main import app
 from app.models.users import UserDocument
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument
 from app.models.betadocs import BetaDocument
-from app.models.likes import BetaLike
+from app.models.topos import TopoDocument
+from app.models.likes import BetaLike, TopoLike
 from app.models.chat import Conversation, Message
 
 
@@ -27,7 +28,7 @@ async def db():
     client = AsyncMongoMockClient()
     await init_beanie(
         database=client.test_db,
-        document_models=[RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, BetaLike, Conversation, Message]
+        document_models=[RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, TopoDocument, BetaLike, TopoLike, Conversation, Message]
     )
     yield client.test_db
 

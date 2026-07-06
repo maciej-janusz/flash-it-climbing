@@ -13,7 +13,7 @@ type TopoVectorCanvasProps = {
 };
 
 export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinishDrawing }: TopoVectorCanvasProps) {
-  const t = useTranslations("BetaDocs");
+  const t = useTranslations("Topo");
   const containerRef = useRef<HTMLDivElement>(null);
   
   const [mousePos, setMousePos] = useState<TopoPoint | null>(null);

@@ -15,3 +15,16 @@ class BetaLike(Document):
             IndexModel([("beta_id", 1)]),
             IndexModel([("user_id", 1), ("beta_id", 1)], unique=True)
         ]
+
+class TopoLike(Document):
+    user_id: PydanticObjectId = Field(..., description="ID of the user who liked the topo")
+    topo_id: PydanticObjectId = Field(..., description="ID of the liked topo")
+    created_at: datetime = Field(default_factory=datetime.now)
+
+    class Settings:
+        name = "topo_likes"
+        indexes = [
+            IndexModel([("user_id", 1)]), 
+            IndexModel([("topo_id", 1)]),
+            IndexModel([("user_id", 1), ("topo_id", 1)], unique=True)
+        ]

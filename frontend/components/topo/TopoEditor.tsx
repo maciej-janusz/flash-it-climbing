@@ -34,7 +34,7 @@ const generateId = () => Math.random().toString(36).substring(2, 9);
 
 export function TopoEditor({ initialData }: TopoEditorProps) {
   const { user, loading: userLoading } = useAuth();
-  const t = useTranslations("BetaDocs");
+  const t = useTranslations("Topo");
   const router = useRouter();
   const toast = useToast();
   
@@ -151,13 +151,13 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
   };
 
   const handleDeleteTopo = async () => {
-    if (!confirm(t('beta_delete_confirm'))) return;
+    if (!confirm(t('topo_delete_confirm'))) return;
     try {
       await topoApi.deleteTopo(initialData.id);
-      toast.success(t('beta_deleted'));
+      toast.success(t('topo_deleted'));
       router.push(`/crag/${initialData.crag_id}`);
     } catch (err) {
-      toast.error(t('beta_delete_failed'));
+      toast.error(t('topo_delete_failed'));
     }
   };
 
@@ -190,7 +190,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
       "max-w-4xl mx-auto md:p-12 bg-flash-bg min-h-screen text-flash-text font-sans transition-all duration-300",
       isSchemeFocusedWithImage ? "pt-20 pb-28" : "pt-4 pb-12"
     )}>
-      <EditorHeader 
+      <EditorHeader namespace="Topo" 
         documentName={documentName} 
         handleNameChange={handleNameChange}
         saveState={saveState}
@@ -205,7 +205,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
           const isFocused = focusedId === section.id;
 
           return (
-            <SortableBetaSection
+            <SortableBetaSection namespace="Topo"
               key={section.id}
               sectionId={section.id}
               sectionType={section.type as any}
@@ -225,7 +225,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
               <div className="w-full">
                 {section.type === "text" && (
                   <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px] cursor-text">
-                    <TextCell 
+                    <TextCell namespace="Topo" 
                       initialContent={(section.data as any).description} 
                       isFocused={isFocused}
                       onStatusChange={(status) => handleStatusChange(section.id, status)}
@@ -246,7 +246,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
                   </div>
                 )}
                 {section.type === "media" && (
-                  <MediaCell
+                  <MediaCell namespace="Topo"
                     isFocused={isFocused}
                     initialData={{ item_type: "media", content: (section.data as any).content } as any}
                     onMediaUpload={async (file) => await withSaveState(() => topoApi.uploadMediaImage(initialData.id, index, file))}

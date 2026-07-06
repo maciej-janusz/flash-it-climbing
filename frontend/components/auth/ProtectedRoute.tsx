@@ -51,7 +51,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         </div>
         <button
           onClick={() => openAuthModal("login")}
-          className="px-8 py-3 bg-flash-primary text-black font-bold rounded-2xl hover:scale-105 transition-all shadow-lg shadow-flash-primary/20"
+          className="btn-primary rounded-2xl px-8 py-3 shadow-lg shadow-flash-primary/20"
         >
           {t("login_now")}
         </button>

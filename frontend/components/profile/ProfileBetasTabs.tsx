@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BetaCard } from "@/components/route/BetaCard";
+import { TopoCard } from "@/components/topo/TopoCard";
 import { Calendar, Heart, MessageSquare, User as UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
@@ -16,8 +17,19 @@ interface ProfileBetasTabsProps {
 export function ProfileBetasTabs({ betas, likedBetas, conversations = [], currentUserId = "" }: ProfileBetasTabsProps) {
   const t = useTranslations("Profile");
   const tChat = useTranslations("Chat");
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const pathname = usePathname();
-  const [activeTab, setActiveTab] = useState<"my_betas" | "liked_betas" | "messages">("my_betas");
+
+  const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+
+  const activeTab = (searchParams.get("tab") as "my_betas" | "liked_betas" | "messages") || "my_betas";
+
+  const setActiveTab = (tab: "my_betas" | "liked_betas" | "messages") => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", tab);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   const totalUnreadCount = conversations.reduce((acc: number, conv: any) => acc + (conv.unread_count || 0), 0);
   const hasAnyUnread = totalUnreadCount > 0;
@@ -31,7 +43,7 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
             activeTab === "my_betas" ? "text-white" : "text-flash-text-muted hover:text-white/80"
           }`}
         >
-          {t("your_betas")}{" "}
+          {t("your_docs") || "Twoje Publikacje"}{" "}
           <span className="text-sm font-normal px-2 py-0.5 bg-white/10 rounded-full">
             {betas.length}
           </span>
@@ -42,7 +54,7 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
             activeTab === "liked_betas" ? "text-white" : "text-flash-text-muted hover:text-white/80"
           }`}
         >
-          {t("liked_betas")}{" "}
+          {t("liked_docs") || "Polubione"}{" "}
           <span className="text-sm font-normal px-2 py-0.5 bg-white/10 rounded-full">
             {likedBetas.length}
           </span>
@@ -69,8 +81,10 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
         {activeTab === "my_betas" ? (
           betas.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {betas.map((beta) => (
-                <BetaCard key={beta._id || beta.id} beta={beta} />
+              {betas.map((doc) => (
+                doc.docType === 'topo' ? 
+                <TopoCard key={`topo-${doc._id || doc.id}`} topo={doc} /> :
+                <BetaCard key={`beta-${doc._id || doc.id}`} beta={doc} />
               ))}
             </div>
           ) : (
@@ -78,15 +92,17 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
               <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
                 <Calendar className="w-8 h-8 text-white/20" />
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">{t("no_betas_title")}</h3>
-              <p className="text-flash-text-muted max-w-md">{t("no_betas_desc")}</p>
+              <h3 className="text-xl font-bold text-white mb-2">{t("no_docs_title") || "Brak publikacji"}</h3>
+              <p className="text-flash-text-muted max-w-md">{t("no_docs_desc") || "Nie dodałeś jeszcze żadnych publikacji."}</p>
             </div>
           )
         ) : activeTab === "liked_betas" ? (
           likedBetas.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {likedBetas.map((beta) => (
-                <BetaCard key={beta._id || beta.id} beta={beta} />
+              {likedBetas.map((doc) => (
+                doc.docType === 'topo' ? 
+                <TopoCard key={`topo-${doc._id || doc.id}`} topo={doc} /> :
+                <BetaCard key={`beta-${doc._id || doc.id}`} beta={doc} />
               ))}
             </div>
           ) : (
@@ -94,8 +110,8 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
               <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
                 <Heart className="w-8 h-8 text-white/20" />
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">{t("no_liked_betas_title")}</h3>
-              <p className="text-flash-text-muted max-w-md">{t("no_liked_betas_desc")}</p>
+              <h3 className="text-xl font-bold text-white mb-2">{t("no_liked_docs_title") || "Brak polubień"}</h3>
+              <p className="text-flash-text-muted max-w-md">{t("no_liked_docs_desc") || "Nie polubiłeś jeszcze żadnych publikacji."}</p>
             </div>
           )
         ) : activeTab === "messages" ? (
@@ -108,7 +124,7 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
                 const isUnread = conv.has_unread;
 
                 return (
-                  <Link href={`/chat/${conv.id}?returnTo=${encodeURIComponent(pathname)}`} key={conv.id} className={`glass-card rounded-2xl p-6 transition-all border flex items-center gap-4 ${isUnread ? 'bg-flash-primary/5 border-flash-primary/30 shadow-[0_0_15px_-3px_rgba(242,92,5,0.2)]' : 'hover:bg-white/5 border-white/10'}`}>
+                  <Link href={`/chat/${conv.id}?returnTo=${encodeURIComponent(currentUrl)}`} key={conv.id} className={`glass-card rounded-2xl p-6 transition-all border flex items-center gap-4 ${isUnread ? 'bg-flash-primary/5 border-flash-primary/30 shadow-[0_0_15px_-3px_rgba(242,92,5,0.2)]' : 'hover:bg-white/5 border-white/10'}`}>
                     {recipientDetails?.picture ? (
                       <div className="w-12 h-12 rounded-full flex-shrink-0 bg-cover bg-center border border-white/10" style={{ backgroundImage: `url(${recipientDetails.picture})` }} />
                     ) : (

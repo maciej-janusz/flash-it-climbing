@@ -10,7 +10,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from app.models.betadocs import BetaDocument
 from app.models.topos import TopoDocument
-from app.models.likes import BetaLike
+from app.models.likes import BetaLike, TopoLike
 from app.models.users import UserDocument
 from app.models.chat import Conversation, Message
 
@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     client = create_client()
     db = client[settings.mongo_db]
 
-    await init_beanie_for_models(db, [RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, TopoDocument, BetaLike, Conversation, Message])
+    await init_beanie_for_models(db, [RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, TopoDocument, BetaLike, TopoLike, Conversation, Message])
     await seed_countries()
     await StorageService.initialize_bucket()
     await chat_ws_manager.startup()

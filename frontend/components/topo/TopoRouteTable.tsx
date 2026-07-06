@@ -22,7 +22,7 @@ type TopoRouteTableProps = {
 };
 
 const FORMATIONS: TopoFormationType[] = ["overhang", "roof", "vertical", "slab", "dihedral", "crack", "chimney"];
-const STYLES: TopoStyleType[] = ["crimpy", "slopery", "pinchy", "pockety", "juggy", "powerful", "technical", "dynamic", "static", "endurance", "balance"];
+const STYLES: TopoStyleType[] = ["crimpy", "slopery", "pinchy", "pockety", "juggy", "powerful", "technical", "dynamic", "static", "endurance", "balance", "shouldery"];
 
 export function TopoRouteTable({ 
   topoId, 
@@ -33,7 +33,7 @@ export function TopoRouteTable({
   onSelectRoute,
   onSchemeUpdated 
 }: TopoRouteTableProps) {
-  const t = useTranslations("BetaDocs");
+  const t = useTranslations("Topo");
   const tTags = useTranslations("Tags");
   const [cragRoutes, setCragRoutes] = useState<Route[]>([]);
   const [isLoadingRoutes, setIsLoadingRoutes] = useState(true);
@@ -49,7 +49,23 @@ export function TopoRouteTable({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [routeSearchQuery, setRouteSearchQuery] = useState("");
   const [isMounted, setIsMounted] = useState(false);
-  const [openTagsPopover, setOpenTagsPopover] = useState<{lineId: string, type: "formations" | "styles"} | null>(null);
+  const [openTagsPopover, setOpenTagsPopover] = useState<{lineId: string, type: "formations" | "styles", top: number, left: number} | null>(null);
+
+  const handleOpenTags = (e: React.MouseEvent, lineId: string, type: "formations" | "styles") => {
+    if (openTagsPopover?.lineId === lineId && openTagsPopover?.type === type) {
+      setOpenTagsPopover(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    let left = rect.left;
+    let top = rect.bottom + 8;
+    
+    // basic collision detection
+    if (left + 250 > window.innerWidth) left = window.innerWidth - 260;
+    if (top + 150 > window.innerHeight) top = rect.top - 160;
+
+    setOpenTagsPopover({ lineId, type, top, left });
+  };
 
   useEffect(() => {
     setIsMounted(true);
@@ -224,7 +240,7 @@ export function TopoRouteTable({
         </div>
         <button 
           onClick={() => setIsAddModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-flash-primary text-black hover:bg-white transition-colors rounded-xl font-bold text-sm"
+          className="btn-primary flex items-center gap-2 px-4 py-2 rounded-xl text-sm"
         >
           <Plus className="w-4 h-4" /> {t("scheme_btn_create")}
         </button>
@@ -269,17 +285,17 @@ export function TopoRouteTable({
                   <td className="px-4 py-3">
                     <button
                       onClick={() => onSelectRoute(isActive ? null : line.id)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full font-bold text-xs transition-colors border ${
+                      className={`btn-primary flex items-center gap-2 px-3 py-1.5 rounded-full text-xs border ${
                         isActive 
-                          ? 'bg-flash-primary text-black border-flash-primary' 
-                          : 'bg-transparent text-flash-text hover:border-flash-primary border-flash-border'
+                          ? 'btn-primary border-flash-primary' 
+                          : 'btn-ghost border-flash-border hover:border-flash-primary'
                       }`}
                     >
                       <PenTool className="w-3.5 h-3.5" />
                       {isActive ? t("scheme_active") : t("scheme_btn_draw")}
                     </button>
                   </td>
-                  <td className="px-4 py-3 whitespace-normal relative">
+                  <td className="px-4 py-3 whitespace-normal align-top">
                     <div className="flex flex-wrap items-center gap-1">
                       {line.metadata.formations.map(f => (
                         <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
@@ -287,36 +303,12 @@ export function TopoRouteTable({
                         </span>
                       ))}
                       <button 
-                        onClick={() => setOpenTagsPopover(prev => prev?.lineId === line.id && prev?.type === "formations" ? null : { lineId: line.id, type: "formations" })}
+                        onClick={(e) => handleOpenTags(e, line.id, "formations")}
                         className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-emerald-500/50 text-flash-text-muted hover:text-white transition-colors"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
-                    {openTagsPopover?.lineId === line.id && openTagsPopover?.type === "formations" && (
-                      <div className="absolute top-[80%] left-4 mt-2 p-3 bg-[#111] border border-flash-border rounded-xl shadow-2xl z-50 min-w-[200px] max-w-[250px]" style={{ boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="text-[10px] font-bold text-flash-text-muted uppercase tracking-wider">{t("scheme_formations")}</span>
-                          <button onClick={() => setOpenTagsPopover(null)} className="text-flash-text-muted hover:text-white"><X className="w-3 h-3" /></button>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {FORMATIONS.map(f => {
-                            const hasF = line.metadata.formations.includes(f);
-                            return (
-                              <button
-                                key={f}
-                                onClick={() => toggleMetadata(line.id, "formations", f)}
-                                className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase transition-colors border ${
-                                  hasF ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-transparent text-flash-text-muted border-flash-border/50 hover:border-flash-border'
-                                }`}
-                              >
-                                {tTags(f as any)}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )}
                   </td>
                   <td className="px-4 py-3 whitespace-normal relative">
                     <div className="flex flex-wrap items-center gap-1">
@@ -326,36 +318,12 @@ export function TopoRouteTable({
                         </span>
                       ))}
                       <button 
-                        onClick={() => setOpenTagsPopover(prev => prev?.lineId === line.id && prev?.type === "styles" ? null : { lineId: line.id, type: "styles" })}
+                        onClick={(e) => handleOpenTags(e, line.id, "styles")}
                         className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-purple-500/50 text-flash-text-muted hover:text-white transition-colors"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
-                    {openTagsPopover?.lineId === line.id && openTagsPopover?.type === "styles" && (
-                      <div className="absolute top-[80%] left-4 mt-2 p-3 bg-[#111] border border-flash-border rounded-xl shadow-2xl z-50 min-w-[200px] max-w-[250px]" style={{ boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}>
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="text-[10px] font-bold text-flash-text-muted uppercase tracking-wider">{t("scheme_style")}</span>
-                          <button onClick={() => setOpenTagsPopover(null)} className="text-flash-text-muted hover:text-white"><X className="w-3 h-3" /></button>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {STYLES.map(s => {
-                            const hasS = line.metadata.styles.includes(s);
-                            return (
-                              <button
-                                key={s}
-                                onClick={() => toggleMetadata(line.id, "styles", s)}
-                                className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase transition-colors border ${
-                                  hasS ? 'bg-purple-500/20 text-purple-400 border-purple-500/30' : 'bg-transparent text-flash-text-muted border-flash-border/50 hover:border-flash-border'
-                                }`}
-                              >
-                                {tTags(s as any)}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button 
@@ -488,6 +456,48 @@ export function TopoRouteTable({
             </div>
           </div>
         </div>,
+        document.body
+      )}
+
+      {isMounted && openTagsPopover && createPortal(
+        <>
+          <div className="fixed inset-0 z-[99998]" onClick={() => setOpenTagsPopover(null)} />
+          <div 
+            className="fixed z-[99999] p-3 bg-[#111] border border-flash-border rounded-xl shadow-2xl min-w-[200px] max-w-[250px] animate-in fade-in duration-100"
+            style={{ top: openTagsPopover.top, left: openTagsPopover.left, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}
+          >
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-[10px] font-bold text-flash-text-muted uppercase tracking-wider">
+                {openTagsPopover.type === "formations" ? t("scheme_formations") : t("scheme_style")}
+              </span>
+              <button onClick={() => setOpenTagsPopover(null)} className="text-flash-text-muted hover:text-white">
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {(openTagsPopover.type === "formations" ? FORMATIONS : STYLES).map(item => {
+                const line = scheme.lines.find(l => l.id === openTagsPopover.lineId);
+                if (!line) return null;
+                const hasItem = line.metadata[openTagsPopover.type].includes(item);
+                const isFormations = openTagsPopover.type === "formations";
+                
+                return (
+                  <button
+                    key={item}
+                    onClick={() => toggleMetadata(line.id, openTagsPopover.type, item)}
+                    className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase transition-colors border ${
+                      hasItem 
+                        ? (isFormations ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-purple-500/20 text-purple-400 border-purple-500/30') 
+                        : 'bg-transparent text-flash-text-muted border-flash-border/50 hover:border-flash-border'
+                    }`}
+                  >
+                    {tTags(item as any)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </>,
         document.body
       )}
 

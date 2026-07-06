@@ -14,6 +14,8 @@ type Props = {
   params: Promise<{ id: string }>
 }
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
   const route = await routebaseApi.getRoute(params.id);
@@ -47,7 +49,7 @@ export default async function RouteDetailPage(props: Props) {
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
         <h1 className="text-4xl font-black text-white mb-4">{t('not_found_title')}</h1>
         <p className="text-xl text-flash-text-muted mb-8">{t('not_found_desc')}</p>
-        <Link href="/" className="px-8 py-3 bg-flash-primary text-black font-bold rounded-2xl hover:scale-105 transition-all">
+        <Link href="/" className="btn-primary rounded-2xl px-8 py-3">
           {t('back_to_home')}
         </Link>
       </div>

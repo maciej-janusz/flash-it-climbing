@@ -5,6 +5,7 @@ import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 
 interface EditorHeaderProps {
+  namespace?: string;
   documentName: string;
   handleNameChange: (name: string) => void;
   saveState: 'idle' | 'saving' | 'saved' | 'error';
@@ -26,7 +27,7 @@ export function EditorHeader({
     <div className="doc-title mb-8 md:mb-12 border-b border-flash-border pb-6 px-4 md:px-0">
       <div className="flex items-center gap-4 py-8">
         <button 
-          onClick={() => router.back()}
+          onClick={() => { router.refresh(); setTimeout(() => router.back(), 50); }}
           title={t('header_back')}
           className="flex items-center justify-center w-12 h-12 bg-flash-primary/10 hover:bg-flash-primary/20 rounded-xl border border-flash-primary/20 shrink-0 transition-colors cursor-pointer"
         >

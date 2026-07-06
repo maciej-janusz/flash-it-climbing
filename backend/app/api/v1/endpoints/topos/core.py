@@ -2,11 +2,13 @@ from fastapi import APIRouter, Depends, status, Response
 from typing import List
 
 from app.services.topos import ToposCoreService
+from app.services.topos.likes import ToposLikesService
 from app.schemas.topos import (
     TopoCreate, SectionInsert, SectionDelete, SectionReorder, 
     TopoSetName, TopoItem, TopoOut
 )
-from .deps import current_active_verified_user, current_active_user_optional
+from app.models.users import UserDocument
+from .deps import current_active_verified_user, current_active_user_optional, current_active_user
 
 router = APIRouter()
 
@@ -36,6 +38,11 @@ async def insert_section(topo_id: str, payload: SectionInsert, user = Depends(cu
     """Insert a new section (Text, Media, Scheme) into the topo"""
     return await ToposCoreService.insert_section(topo_id, payload, user)
 
+@router.delete("/{topo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_topo(topo_id: str, user = Depends(current_active_verified_user)):
+    """Delete a topo document completely"""
+    await ToposCoreService.delete_topo(topo_id, user)
+
 @router.delete("/{topo_id}/section", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_section(topo_id: str, payload: SectionDelete, user = Depends(current_active_verified_user)):
     """Delete a section from the topo"""
@@ -47,3 +54,25 @@ async def reorder_section(topo_id: str, payload: SectionReorder, user = Depends(
     """Reorder a section within the topo"""
     await ToposCoreService.reorder_section(topo_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.post("/{topo_id}/like", status_code=status.HTTP_204_NO_CONTENT)
+async def like_topo(topo_id: str, user: UserDocument = Depends(current_active_verified_user)):
+    """Like a topo"""
+    await ToposLikesService.like_topo(topo_id, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.delete("/{topo_id}/like", status_code=status.HTTP_204_NO_CONTENT)
+async def unlike_topo(topo_id: str, user: UserDocument = Depends(current_active_verified_user)):
+    """Unlike a topo"""
+    await ToposLikesService.unlike_topo(topo_id, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.get("/my/liked", response_model=List[TopoOut])
+async def get_my_liked_topos(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
+    """Fetch topos liked by the logged in user"""
+    return await ToposLikesService.get_user_liked_topos(user, page, limit)
+
+@router.get("/my/topos", response_model=List[TopoOut])
+async def get_my_topos(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
+    """Fetch topos created by the logged in user"""
+    return await ToposCoreService.get_my_topos(user, page, limit)

@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
 import { ArrowLeft, Edit2, Heart, MessageSquare } from 'lucide-react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useTranslations } from 'next-intl';
 
@@ -21,7 +22,8 @@ export function BetaViewer({
   authorId, 
   authorName,
   initialLikesCount = 0,
-  initialIsLikedByMe = false
+  initialIsLikedByMe = false,
+  updatedAt
 }: { 
   name: string; 
   items: BetaItem[]; 
@@ -31,6 +33,7 @@ export function BetaViewer({
   authorName?: string;
   initialLikesCount?: number;
   initialIsLikedByMe?: boolean;
+  updatedAt?: string;
 }) {
   const { user } = useAuth();
   const isAuthor = user && (user.id === authorId || (user as any)._id === authorId);
@@ -39,6 +42,7 @@ export function BetaViewer({
   const toast = useToast();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const [likesCount, setLikesCount] = useState(initialLikesCount);
   const [isLiked, setIsLiked] = useState(initialIsLikedByMe);
@@ -94,14 +98,21 @@ export function BetaViewer({
       const conv = await chatApi.createConversation(authorId);
       router.push(`/chat/${conv.id}?returnTo=${encodeURIComponent(pathname)}`);
     } catch (err) {
-      toast.error("Failed to start chat.");
+      toast.error(tChat("chat_start_error") || "Failed to start chat.");
     }
+  };
+
+  const handleBack = (e: React.MouseEvent) => {
+    e.preventDefault();
+    router.refresh();
+    const returnTo = searchParams.get('returnTo');
+    router.push(returnTo || `/route/${routeId}`);
   };
 
   return (
     <div className="max-w-4xl mx-auto pt-24 pb-12 px-4 md:px-0">
       <div className="flex items-center justify-between mb-8">
-        <Link href={`/route/${routeId}`} className="inline-flex items-center gap-2 text-flash-primary font-bold hover:underline">
+        <Link href={`/route/${routeId}`} onClick={handleBack} className="inline-flex items-center gap-2 text-flash-primary font-bold hover:underline">
           <ArrowLeft className="w-5 h-5" />
           {t('back_to_route')}
         </Link>
@@ -122,18 +133,23 @@ export function BetaViewer({
         <div className="flex flex-wrap items-center gap-4">
           {authorName && (
             <div className="flex items-center gap-2">
-              <Link href={`/users/${authorId}`} className="text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:bg-white/10 transition-colors inline-block">
+              <Link href={`/users/${authorId}`} className="text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors inline-block">
                 {t('author')}: <span className="text-white">{authorName}</span>
               </Link>
               {user && !isAuthor && (
                 <button 
                   onClick={handleStartChat}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 rounded-full text-sm font-medium text-white hover:bg-white/10 transition-colors"
+                  className="btn-secondary px-3 py-1.5 rounded-full text-sm font-medium gap-2"
                 >
                   <MessageSquare className="w-4 h-4" />
                   {tChat('start_chat')}
                 </button>
               )}
+            </div>
+          )}
+          {updatedAt && (
+            <div className="text-sm font-medium text-flash-text-muted px-3 py-1.5 bg-white/5 rounded-full border border-white/10">
+              {t('last_updated')}: <span className="text-white">{new Date(updatedAt).toLocaleDateString()}</span>
             </div>
           )}
           <button 

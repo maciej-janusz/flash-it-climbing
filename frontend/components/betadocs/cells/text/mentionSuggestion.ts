@@ -99,6 +99,12 @@ export default function getSuggestion(
           popup[0].setProps({
             getReferenceClientRect: props.clientRect,
           });
+
+          // Auto-insert if there's exactly one match and it matches the query completely
+          if (props.items.length === 1 && props.items[0].id.toLowerCase() === props.query.toLowerCase()) {
+            const item = props.items[0];
+            props.command({ id: item.holdId, refId: item.refId, label: item.label, type: item.type });
+          }
         },
 
         onKeyDown(props: any) {

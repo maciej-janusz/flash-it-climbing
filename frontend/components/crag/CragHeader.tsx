@@ -26,15 +26,15 @@ export function CragHeader({ crag }: CragHeaderProps) {
   const toast = useToast();
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to delete this crag? This will delete all routes and betas inside it. THIS IS IRREVERSIBLE.")) return;
+    if (!window.confirm(t("delete_confirm"))) return;
     
     setIsDeleting(true);
     try {
       await routebaseApi.deleteCrag(crag.id);
-      toast.success("Crag deleted successfully");
+      toast.success(t("delete_success"));
       router.push("/explore");
     } catch (err) {
-      toast.error("Failed to delete crag");
+      toast.error(t("delete_error"));
       setIsDeleting(false);
     }
   };
@@ -69,7 +69,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
         
         <Link 
           href="/add-route" 
-          className="bg-flash-primary text-black px-8 py-4 rounded-2xl font-bold hover:scale-105 transition-all shadow-lg shadow-flash-primary/20 whitespace-nowrap text-center"
+          className="btn-primary rounded-2xl px-8 py-4 shadow-lg shadow-flash-primary/20 whitespace-nowrap text-center"
         >
           {t('add_route_here')}
         </Link>

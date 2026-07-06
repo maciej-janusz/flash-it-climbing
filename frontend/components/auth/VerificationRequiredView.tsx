@@ -41,7 +41,7 @@ export function VerificationRequiredView() {
       <button
         onClick={handleResend}
         disabled={resending}
-        className="px-8 py-3 bg-white/5 border border-white/10 text-white font-bold rounded-2xl hover:bg-white/10 transition-all flex items-center justify-center gap-2"
+        className="btn-secondary px-8 py-3 rounded-2xl flex items-center justify-center gap-2"
       >
         {resending ? <Loader2 className="w-5 h-5 animate-spin" /> : t("resend_email_btn")}
       </button>

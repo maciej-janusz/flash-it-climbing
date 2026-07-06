@@ -20,15 +20,15 @@ export function RouteHero({ route }: { route: Route }) {
   const toast = useToast();
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to delete this route? This will delete all betas associated with it. THIS IS IRREVERSIBLE.")) return;
+    if (!window.confirm(t("delete_confirm"))) return;
     
     setIsDeleting(true);
     try {
       await routebaseApi.deleteRoute(route.id);
-      toast.success("Route deleted successfully");
+      toast.success(t("delete_success"));
       router.push(`/crag/${route.crag_id}`);
     } catch (err) {
-      toast.error("Failed to delete route");
+      toast.error(t("delete_error"));
       setIsDeleting(false);
     }
   };

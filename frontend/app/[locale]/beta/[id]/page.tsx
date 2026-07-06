@@ -21,6 +21,7 @@ export default async function BetaViewPage({ params }: { params: Promise<{ id: s
         authorName={beta.author_name}
         initialLikesCount={beta.likes_count}
         initialIsLikedByMe={beta.is_liked_by_me}
+        updatedAt={beta.updated_at}
       />
     </div>
   );

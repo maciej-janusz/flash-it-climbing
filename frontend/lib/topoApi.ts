@@ -138,10 +138,44 @@ export const topoApi = {
   },
 
   updateMediaVideo: async (id: string, section_index: number, video_url: string) => {
-    const res = await api(`/v1/topos/${id}/section/${section_index}/media-video`, {
+    await api(`/v1/topos/${id}/section/${section_index}/media-video`, {
       method: "PUT",
       body: JSON.stringify({ video_url })
     });
-    return await res.json();
+    return { video_url };
+  },
+
+  likeTopo: async (id: string) => {
+    await api(`/v1/topos/${id}/like`, {
+      method: "POST"
+    });
+  },
+
+  unlikeTopo: async (id: string) => {
+    await api(`/v1/topos/${id}/like`, {
+      method: "DELETE"
+    });
+  },
+
+  getMyTopos: async (page = 1, limit = 20): Promise<TopoDocument[]> => {
+    try {
+      const res = await api(`/v1/topos/my/topos?page=${page}&limit=${limit}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(normalizeId) as TopoDocument[] : [];
+    } catch (err) {
+      console.error("Error fetching my topos:", err);
+      return [];
+    }
+  },
+
+  getLikedTopos: async (page = 1, limit = 20): Promise<TopoDocument[]> => {
+    try {
+      const res = await api(`/v1/topos/my/liked?page=${page}&limit=${limit}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(normalizeId) as TopoDocument[] : [];
+    } catch (err) {
+      console.error("Error fetching liked topos:", err);
+      return [];
+    }
   }
 };

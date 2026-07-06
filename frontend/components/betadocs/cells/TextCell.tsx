@@ -17,6 +17,7 @@ const Hashtag = Mention.extend({
 });
 
 interface TextCellProps {
+  namespace?: string;
   initialContent?: string;
   onChange?: (content: string) => void;
   isFocused: boolean;
@@ -24,9 +25,9 @@ interface TextCellProps {
   allSections?: { id: string; type: string; data: any }[];
 }
 
-export function TextCell({ initialContent = "", onChange, isFocused, onStatusChange, allSections }: TextCellProps) {
+export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange, isFocused, onStatusChange, allSections }: TextCellProps) {
   const [content, setContent] = useState(initialContent);
-  const t = useTranslations('BetaDocs');
+  const t = useTranslations(namespace as any);
   const tTags = useTranslations('Tags');
   
   const debouncedOnChange = useDebouncedCallback((html: string) => {

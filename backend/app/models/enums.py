@@ -19,6 +19,7 @@ class RoutePreference(str, Enum):
     STATIC = "static"
     ENDURANCE = "endurance"
     BALANCE = "balance"
+    SHOULDERY = "shouldery"
     HEEL_HOOK = "heel_hook"
     TOE_HOOK = "toe_hook"
     KNEEBAR = "kneebar"

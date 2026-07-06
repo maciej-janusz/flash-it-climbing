@@ -13,13 +13,14 @@ export function useCreateBeta({ route }: { route: Route }) {
   const [creating, setCreating] = useState(false);
   const t = useTranslations("BetaDocs");
 
-  const handleCreateBeta = async () => {
+  const handleCreateBeta = async (returnTo?: string) => {
     if (!user || creating || !route) return;
     setCreating(true);
     
     const result = await betaApi.createBeta(route.id);
     if (result.success && result.id) {
-      router.push(`/beta/${result.id}/edit`);
+      const returnToParam = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : '';
+      router.push(`/beta/${result.id}/edit${returnToParam}`);
     } else {
       toast.error(t("create_error") + result.error);
       setCreating(false);

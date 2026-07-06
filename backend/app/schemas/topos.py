@@ -1,3 +1,4 @@
+from datetime import datetime
 import uuid
 from enum import Enum
 from pydantic import Field
@@ -25,6 +26,7 @@ class StyleType(str, Enum):
     STATIC = "static"
     ENDURANCE = "endurance"
     BALANCE = "balance"
+    SHOULDERY = "shouldery"
 
 class ItemType(str, Enum):
     DESC = "desc"
@@ -117,6 +119,8 @@ class TopoOut(IndexedModel):
     author_name: Optional[str] = Field(None, description="Full name of the author")
     likes_count: int = Field(default=0, description="Number of likes")
     is_liked_by_me: bool = Field(default=False, description="Whether the current user liked this topo")
+    created_at: datetime = Field(..., description="Creation date")
+    updated_at: datetime = Field(..., description="Last update date")
 
 class SchemeUpdateResponse(BasicModel):
     image_url: str = Field(..., description="URL of the topo scheme image")

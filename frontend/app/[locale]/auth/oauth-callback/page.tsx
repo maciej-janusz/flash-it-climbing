@@ -63,10 +63,10 @@ function CallbackContent() {
         
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-black text-white tracking-widest uppercase">
-            Finalizowanie logowania
+            {t('finalizing_login')}
           </h1>
           <p className="text-flash-text-muted font-bold tracking-tight">
-            Zaraz zostaniesz przekierowany do aplikacji...
+            {t('redirecting')}
           </p>
         </div>
       </div>

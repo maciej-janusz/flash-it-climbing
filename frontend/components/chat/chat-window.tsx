@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Message } from "@/types/chat";
 import { useChat } from "@/hooks/useChat";
 import { useRouter } from "@/i18n/routing";
+import { useSearchParams } from "next/navigation";
 import { ChatHeader } from "./chat-header";
 import { MessageBubble } from "./message-bubble";
 import { ChatInput } from "./chat-input";
@@ -26,6 +27,7 @@ export function ChatWindow({
 }: ChatWindowProps) {
   const t = useTranslations("Chat");
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [inputValue, setInputValue] = useState("");
   const {
     messages,
@@ -72,13 +74,23 @@ export function ChatWindow({
     await deleteMessage(messageId);
   };
 
+  const handleBack = () => {
+    const returnTo = searchParams.get('returnTo');
+    if (returnTo) {
+      router.refresh();
+      router.push(returnTo);
+    } else {
+      router.back();
+    }
+  };
+
   return (
     <div className="flex flex-col h-full bg-flash-bg/50 backdrop-blur-md overflow-hidden relative">
       <ChatHeader
         recipientId={recipientId}
         recipientDetails={recipientDetails as any}
         recipientStatus={recipientStatus}
-        onBack={() => router.back()}
+        onBack={handleBack}
       />
       
       <div className="flex-1 p-4 md:p-6 overflow-y-auto" ref={scrollRef as any}>

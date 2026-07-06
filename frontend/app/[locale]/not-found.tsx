@@ -9,7 +9,7 @@ export default function NotFound() {
       <p className="text-xl text-flash-text-muted mb-8">{t('route_not_found')}</p>
       <Link 
         href="/"
-        className="px-6 py-3 bg-flash-primary text-black font-bold rounded-xl hover:bg-flash-primary/90 transition-colors"
+        className="btn-primary rounded-xl px-6 py-3"
       >
         {t('back_to_db')}
       </Link>

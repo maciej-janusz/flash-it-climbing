@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname } from "@/i18n/routing";
 import { Route } from "@/types/api";
 import { TopoDocument } from "@/types/topo";
 import { CragRoutesClient } from "./CragRoutesClient";
@@ -16,7 +17,17 @@ type CragTabsProps = {
 
 export function CragTabs({ routes, topos, cragId }: CragTabsProps) {
   const t = useTranslations("Crag");
-  const [activeTab, setActiveTab] = useState<"routes" | "topos">("routes");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const activeTab = (searchParams.get("tab") as "routes" | "topos") || "routes";
+
+  const setActiveTab = (tab: "routes" | "topos") => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", tab);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   return (
     <div className="space-y-8">

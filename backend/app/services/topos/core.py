@@ -18,14 +18,21 @@ class ToposCoreService(ToposBaseService):
         if not topo:
             raise HTTPException(status_code=404, detail="Topo not found")
         
-        topo_dict = topo.model_dump()
+        beta_dict = topo.model_dump()
         author = await UserDocument.get(topo.author_id)
         if author:
-            topo_dict["author_name"] = f"{author.first_name} {author.last_name}"
+            beta_dict["author_name"] = f"{author.first_name} {author.last_name}"
         else:
-            topo_dict["author_name"] = "-"
+            beta_dict["author_name"] = "-"
+            
+        beta_dict["is_liked_by_me"] = False
+        if user:
+            from app.models.likes import TopoLike
+            liked = await TopoLike.find_one({"user_id": user.id, "topo_id": topo.id})
+            if liked:
+                beta_dict["is_liked_by_me"] = True
                 
-        return topo_dict
+        return beta_dict
 
     @staticmethod
     async def create_topo(topo_info: TopoCreate, user: UserDocument) -> dict:
@@ -58,6 +65,7 @@ class ToposCoreService(ToposBaseService):
                 
         topo_data = dict(topo)
         topo_data['crag'] = crag.name
+        topo_data['is_liked_by_me'] = False
         return topo_data
 
     @staticmethod
@@ -102,6 +110,43 @@ class ToposCoreService(ToposBaseService):
         ToposCoreService.sync_thumbnail(topo)
         await topo.save()
         return payload.data
+
+    @staticmethod
+    async def delete_topo(topo_id: str, user: UserDocument) -> None:
+        topo = await TopoDocument.get(topo_id)
+        if not topo:
+            raise HTTPException(status_code=404, detail="Topo not found")
+            
+        if topo.author_id != user.id and not user.is_superuser:
+            raise HTTPException(status_code=403, detail="Not authorized")
+            
+        urls_to_delete = []
+        for item in topo.items:
+            if isinstance(item, TopoScheme):
+                if item.image_url:
+                    urls_to_delete.append(item.image_url)
+                if getattr(item, "thumbnail_url", None):
+                    urls_to_delete.append(item.thumbnail_url)
+            elif isinstance(item, TopoMedia):
+                if isinstance(item.content, ImageMedia):
+                    if item.content.url:
+                        urls_to_delete.append(item.content.url)
+                    if getattr(item.content, "thumbnail_url", None):
+                        urls_to_delete.append(item.content.thumbnail_url)
+                        
+        await topo.delete()
+        
+        try:
+            from app.models.likes import TopoLike
+            await TopoLike.find({"topo_id": topo.id}).delete()
+        except Exception as e:
+            print(f"Failed to delete likes for topo {topo_id}: {e}")
+            
+        for url in urls_to_delete:
+            try:
+                await StorageService.delete_file(url)
+            except Exception as e:
+                print(f"Failed to delete {url}: {e}")
 
     @staticmethod
     async def delete_section(topo_id: str, payload: SectionDelete, user: UserDocument) -> None:
@@ -160,6 +205,13 @@ class ToposCoreService(ToposBaseService):
             raise HTTPException(status_code=400, detail="Invalid crag ID")
         topos = await TopoDocument.find(TopoDocument.crag_id == crag_oid).to_list()
         
+        liked_topo_ids = set()
+        if user and topos:
+            from app.models.likes import TopoLike
+            topo_ids = [t.id for t in topos]
+            likes = await TopoLike.find({"user_id": user.id, "topo_id": {"$in": topo_ids}}).to_list()
+            liked_topo_ids = {like.topo_id for like in likes}
+        
         result = []
         users_cache = {}
         for topo in topos:
@@ -174,6 +226,31 @@ class ToposCoreService(ToposBaseService):
             else:
                 topo_dict["author_name"] = "-"
             
+            topo_dict["is_liked_by_me"] = topo.id in liked_topo_ids
+            result.append(topo_dict)
+            
+        return result
+
+    @staticmethod
+    async def get_my_topos(user: UserDocument, page: int = 1, limit: int = 20) -> list[dict]:
+        skip = (page - 1) * limit
+        topos = await TopoDocument.find(
+            TopoDocument.author_id == user.id
+        ).sort("-id").skip(skip).limit(limit).to_list()
+        
+        liked_topo_ids = set()
+        if topos:
+            from app.models.likes import TopoLike
+            topo_ids = [t.id for t in topos]
+            likes = await TopoLike.find({"user_id": user.id, "topo_id": {"$in": topo_ids}}).to_list()
+            liked_topo_ids = {like.topo_id for like in likes}
+        
+        result = []
+        author_name = f"{user.first_name} {user.last_name}"
+        for topo in topos:
+            topo_dict = topo.model_dump()
+            topo_dict["author_name"] = author_name
+            topo_dict["is_liked_by_me"] = topo.id in liked_topo_ids
             result.append(topo_dict)
             
         return result
