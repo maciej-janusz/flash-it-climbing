@@ -70,7 +70,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       await authService.googleLogin(redirect_page);
-      // Removed refreshUser() because googleLogin triggers an HTTP redirect
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t("login_error"));
       setLoading(false);

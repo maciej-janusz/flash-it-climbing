@@ -25,14 +25,11 @@ export async function processImage(
           return;
         }
 
-        // Match backend logic: only resize if width exceeds maxWidth
         if (width > maxWidth) {
           height = Math.round((height * maxWidth) / width);
           width = maxWidth;
         }
 
-        // If no resizing needed, and we just want to compress, or we keep original
-        // For simplicity, we draw to canvas to ensure orientation and compression
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
@@ -45,7 +42,6 @@ export async function processImage(
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Try to keep original type (e.g. image/png), fallback to jpeg
         const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
 
         canvas.toBlob(

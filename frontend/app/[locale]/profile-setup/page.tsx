@@ -22,6 +22,8 @@ export default function ProfileSetupPage() {
   const [sportLevelOs, setSportLevelOs] = useState<string>("");
   const [sportLevelRp, setSportLevelRp] = useState<string>("");
   const [sportLevelFlash, setSportLevelFlash] = useState<string>("");
+  const [boulderLevelRp, setBoulderLevelRp] = useState<string>("");
+  const [boulderLevelFlash, setBoulderLevelFlash] = useState<string>("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
 
@@ -68,6 +70,10 @@ export default function ProfileSetupPage() {
           os: sportLevelOs || null,
           rp: sportLevelRp || null,
           flash: sportLevelFlash || null,
+        },
+        boulder_level: {
+          rp: boulderLevelRp || null,
+          flash: boulderLevelFlash || null,
         },
         route_preferences: selectedTags,
         is_profile_completed: true,
@@ -145,6 +151,10 @@ export default function ProfileSetupPage() {
             setSportLevelRp={setSportLevelRp}
             sportLevelFlash={sportLevelFlash}
             setSportLevelFlash={setSportLevelFlash}
+            boulderLevelRp={boulderLevelRp}
+            setBoulderLevelRp={setBoulderLevelRp}
+            boulderLevelFlash={boulderLevelFlash}
+            setBoulderLevelFlash={setBoulderLevelFlash}
             tags={tags}
             selectedTags={selectedTags}
             toggleTag={toggleTag}

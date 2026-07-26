@@ -81,7 +81,7 @@ export function TopoList({ topos, cragId }: TopoListProps) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {topos.map((topo) => (
-            <TopoCard key={topo.id || topo._id} topo={topo as any} />
+            <TopoCard key={topo.id} topo={topo as any} />
           ))}
         </div>
       )}

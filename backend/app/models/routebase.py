@@ -3,18 +3,26 @@ from typing import Optional, List
 import pymongo
 from pymongo import IndexModel
 from beanie import PydanticObjectId
-from pydantic import Field
+from pydantic import Field, model_validator
 from app.models.utils import BaseDocument
 from app.schemas.routebase import RouteType, GeoPoint
 
 class RouteDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the route")
-    grade: str = Field(..., min_length=2, max_length=3, description="Grade of the route", pattern=r"^[4-9][a-c]\+?$")
+    grade: str = Field(..., min_length=2, max_length=3, description="Grade of the route", pattern=r"^[4-9][a-cA-C]\+?$")
     crag_id: PydanticObjectId = Field(..., description="ID of the associated crag")
     crag_name: str = Field(..., min_length=2, max_length=64, description="Name of the associated crag")
     type: RouteType = Field(..., description="Either lead or boulder")
     search_tokens: List[str] = []
     tag_stats: dict[str, int] = Field(default={}, description="Atomic counts of tags from BetaDocs")
+
+    @model_validator(mode='after')
+    def validate_grade_casing(self) -> 'RouteDocument':
+        if self.type == RouteType.BOULDER and any(c.islower() for c in self.grade if c.isalpha()):
+            raise ValueError("Boulder grades must use uppercase letters (e.g., 7A+).")
+        if self.type == RouteType.LEAD and any(c.isupper() for c in self.grade if c.isalpha()):
+            raise ValueError("Lead grades must use lowercase letters (e.g., 7a+).")
+        return self
 
     class Settings:
         name = "routes"

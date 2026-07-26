@@ -129,10 +129,13 @@ export function TopoRouteTable({
     }
 
     setIsFastAdding(true);
+    
+    const finalGrade = fastAddType === "boulder" ? fastAddGrade.toUpperCase() : fastAddGrade.toLowerCase();
+
     try {
       const result = await routebaseApi.createRoute({
         name: fastAddName.trim(),
-        grade: fastAddGrade,
+        grade: finalGrade,
         type: fastAddType,
         crag_id: cragId
       });
@@ -144,7 +147,7 @@ export function TopoRouteTable({
       const newRouteItem = {
         id: result.id,
         name: fastAddName.trim(),
-        grade: fastAddGrade,
+        grade: finalGrade,
         type: fastAddType,
         crag_id: cragId,
         metadata: {}
@@ -170,7 +173,6 @@ export function TopoRouteTable({
     if (!confirm(t("scheme_confirm_delete"))) return;
     const newLines = scheme.lines.filter(l => l.id !== lineId);
     
-    // Fix numbering sequentially
     newLines.forEach((l, idx) => { l.number = idx + 1; });
     
     const updatedScheme = { ...scheme, lines: newLines };
@@ -184,7 +186,7 @@ export function TopoRouteTable({
       await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
     } catch {
       showToast(t("scheme_err_delete"), "error");
-      onSchemeUpdated(scheme); // revert
+      onSchemeUpdated(scheme);
     }
   };
 
@@ -259,20 +261,20 @@ export function TopoRouteTable({
             </tr>
           </thead>
           <tbody>
-            {scheme.lines.map((line) => {
+            {[...scheme.lines].sort((a,b) => (a.number||0) - (b.number||0)).map((line) => {
               const route = cragRoutes.find(r => r.id === line.route_id);
               const isActive = activeRouteId === line.id;
               
               return (
                 <tr key={line.id} className={`border-b border-flash-border/20 transition-colors ${isActive ? 'bg-flash-primary/10' : 'hover:bg-white/5'}`}>
-                  <td className="px-4 py-3 text-center">
+                  <td className="px-4 py-3 text-center align-middle">
                     <div 
                       className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-white shadow-md bg-flash-primary"
                     >
                       {line.number}
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 align-middle">
                     {route ? (
                       <div className="flex flex-col">
                         <span className="font-bold text-white">{route.name}</span>
@@ -282,50 +284,50 @@ export function TopoRouteTable({
                       <span className="text-flash-text-muted italic">{t("scheme_unknown_route")}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 align-middle">
                     <button
                       onClick={() => onSelectRoute(isActive ? null : line.id)}
-                      className={`btn-primary flex items-center gap-2 px-3 py-1.5 rounded-full text-xs border ${
+                      className={`btn-primary flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-xs border w-full max-w-[120px] ${
                         isActive 
                           ? 'btn-primary border-flash-primary' 
                           : 'btn-ghost border-flash-border hover:border-flash-primary'
                       }`}
                     >
-                      <PenTool className="w-3.5 h-3.5" />
-                      {isActive ? t("scheme_active") : t("scheme_btn_draw")}
+                      <PenTool className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span className="truncate">{isActive ? t("scheme_active") : t("scheme_btn_draw")}</span>
                     </button>
                   </td>
-                  <td className="px-4 py-3 whitespace-normal align-top">
+                  <td className="px-4 py-3 whitespace-normal align-middle">
                     <div className="flex flex-wrap items-center gap-1">
                       {line.metadata.formations.map(f => (
-                        <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
                           {tTags(f as any)}
                         </span>
                       ))}
                       <button 
                         onClick={(e) => handleOpenTags(e, line.id, "formations")}
-                        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-emerald-500/50 text-flash-text-muted hover:text-white transition-colors"
+                        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-emerald-500/50 text-flash-text-muted hover:text-white transition-colors flex-shrink-0"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
                   </td>
-                  <td className="px-4 py-3 whitespace-normal relative">
+                  <td className="px-4 py-3 whitespace-normal align-middle">
                     <div className="flex flex-wrap items-center gap-1">
                       {line.metadata.styles.map(s => (
-                        <span key={s} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                        <span key={s} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30 whitespace-nowrap">
                           {tTags(s as any)}
                         </span>
                       ))}
                       <button 
                         onClick={(e) => handleOpenTags(e, line.id, "styles")}
-                        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-purple-500/50 text-flash-text-muted hover:text-white transition-colors"
+                        className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-purple-500/50 text-flash-text-muted hover:text-white transition-colors flex-shrink-0"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right align-middle">
                     <button 
                       onClick={() => removeLine(line.id)}
                       className="p-1.5 text-flash-text-muted hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
@@ -430,7 +432,9 @@ export function TopoRouteTable({
                         className="w-1/2 sm:w-20 bg-black border border-flash-border/60 hover:border-flash-border rounded-xl px-2 py-2.5 text-sm text-white focus:outline-none focus:border-flash-primary text-center transition-colors cursor-pointer"
                       >
                         {CLIMBING_GRADES.map(grade => (
-                          <option key={grade} value={grade}>{grade}</option>
+                          <option key={grade} value={grade}>
+                            {fastAddType === "boulder" ? grade.toUpperCase() : grade}
+                          </option>
                         ))}
                       </select>
                       <select
@@ -478,7 +482,7 @@ export function TopoRouteTable({
               {(openTagsPopover.type === "formations" ? FORMATIONS : STYLES).map(item => {
                 const line = scheme.lines.find(l => l.id === openTagsPopover.lineId);
                 if (!line) return null;
-                const hasItem = line.metadata[openTagsPopover.type].includes(item);
+                const hasItem = (line.metadata[openTagsPopover.type] as string[]).includes(item as string);
                 const isFormations = openTagsPopover.type === "formations";
                 
                 return (

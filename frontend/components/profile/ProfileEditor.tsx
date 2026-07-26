@@ -31,6 +31,8 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   const [sportLevelOs, setSportLevelOs] = useState<string>("");
   const [sportLevelRp, setSportLevelRp] = useState<string>("");
   const [sportLevelFlash, setSportLevelFlash] = useState<string>("");
+  const [boulderLevelRp, setBoulderLevelRp] = useState<string>("");
+  const [boulderLevelFlash, setBoulderLevelFlash] = useState<string>("");
   const [routePreferences, setRoutePreferences] = useState<string[]>([]);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -46,6 +48,8 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
       setSportLevelOs(user.sport_level?.os || "");
       setSportLevelRp(user.sport_level?.rp || "");
       setSportLevelFlash(user.sport_level?.flash || "");
+      setBoulderLevelRp(user.boulder_level?.rp || "");
+      setBoulderLevelFlash(user.boulder_level?.flash || "");
       setRoutePreferences(user.route_preferences || []);
     }
   }, [user]);
@@ -85,6 +89,10 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
           os: sportLevelOs || null,
           rp: sportLevelRp || null,
           flash: sportLevelFlash || null,
+        },
+        boulder_level: {
+          rp: boulderLevelRp || null,
+          flash: boulderLevelFlash || null,
         },
         route_preferences: routePreferences,
       });
@@ -234,6 +242,38 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
               <option value="">{tSetup("select_grade")}</option>
               {CLIMBING_GRADES.map((grade) => (
                 <option key={grade} value={grade}>{grade}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <label className="block text-sm font-medium text-flash-text-muted">{tSetup("boulder_level")}</label>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs text-flash-text-muted mb-1">{tSetup("boulder_level_rp")}</label>
+            <select
+              value={boulderLevelRp}
+              onChange={(e) => setBoulderLevelRp(e.target.value)}
+              className="w-full bg-black/20 border border-white/10 focus:border-flash-primary rounded-xl px-4 py-2 text-white appearance-none transition-colors"
+            >
+              <option value="">{tSetup("select_grade")}</option>
+              {CLIMBING_GRADES.map((grade) => (
+                <option key={grade} value={grade.toUpperCase()}>{grade.toUpperCase()}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-flash-text-muted mb-1">{tSetup("boulder_level_flash")}</label>
+            <select
+              value={boulderLevelFlash}
+              onChange={(e) => setBoulderLevelFlash(e.target.value)}
+              className="w-full bg-black/20 border border-white/10 focus:border-flash-primary rounded-xl px-4 py-2 text-white appearance-none transition-colors"
+            >
+              <option value="">{tSetup("select_grade")}</option>
+              {CLIMBING_GRADES.map((grade) => (
+                <option key={grade} value={grade.toUpperCase()}>{grade.toUpperCase()}</option>
               ))}
             </select>
           </div>

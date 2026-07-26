@@ -64,6 +64,11 @@ export type User = {
     rp?: string | null;
     flash?: string | null;
   } | null;
+  boulder_level?: {
+    os?: string | null;
+    rp?: string | null;
+    flash?: string | null;
+  } | null;
   route_preferences?: string[];
   is_profile_completed?: boolean;
 };
@@ -77,6 +82,11 @@ export type PublicUser = {
   gender?: string | null;
   birth_year?: number | null;
   sport_level?: {
+    os?: string | null;
+    rp?: string | null;
+    flash?: string | null;
+  } | null;
+  boulder_level?: {
     os?: string | null;
     rp?: string | null;
     flash?: string | null;

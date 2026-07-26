@@ -60,7 +60,6 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   if (!user || !user.is_verified) {
-    // Return null while redirecting or waiting for auth
     return null;
   }
 

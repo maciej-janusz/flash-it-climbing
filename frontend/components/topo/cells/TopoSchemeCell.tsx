@@ -2,27 +2,36 @@
 
 import { useState } from "react";
 import { TopoPoint, TopoScheme } from "@/types/topo";
-import { TopoRouteTable } from "./TopoRouteTable";
-import { TopoVectorCanvas } from "./TopoVectorCanvas";
+import { TopoRouteTable } from "./scheme/TopoRouteTable";
+import { TopoVectorCanvas } from "./scheme/TopoVectorCanvas";
 import { topoApi } from "@/lib/topoApi";
 import { showToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
 import { UploadCloud, Image as ImageIcon, Loader2, Layers, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useFileDrop } from "@/hooks/useFileDrop";
+import { SchemeImageUpload } from "@/components/ui/SchemeImageUpload";
 
-type TopoSchemeEditProps = {
+type TopoSchemeCellProps = {
   topoId: string;
   sectionIndex: number;
   cragId: string;
   initialScheme: TopoScheme;
+  onChange?: (scheme: TopoScheme) => void;
 };
 
-export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: TopoSchemeEditProps) {
+export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, onChange }: TopoSchemeCellProps) {
   const t = useTranslations("Topo");
   const [scheme, setScheme] = useState<TopoScheme>(initialScheme);
   const [isUploading, setIsUploading] = useState(false);
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
+
+  const updateSchemeState = (updated: TopoScheme | ((prev: TopoScheme) => TopoScheme)) => {
+    setScheme(prev => {
+      const next = typeof updated === 'function' ? updated(prev) : updated;
+      onChange?.(next);
+      return next;
+    });
+  };
 
   const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -38,7 +47,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
     try {
       // The API endpoint returns { image_url, width, height }
       const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, file);
-      setScheme(prev => ({
+      updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,
         width: response.width,
@@ -60,7 +69,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
     setIsUploading(true);
     try {
       const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, file);
-      setScheme(prev => ({
+      updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,
         width: response.width,
@@ -80,7 +89,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
     const newLines = [...scheme.lines];
     newLines[lineIndex] = { ...newLines[lineIndex], points: newPoints };
     
-    setScheme(prev => ({ ...prev, lines: newLines }));
+    updateSchemeState(prev => ({ ...prev, lines: newLines }));
 
     try {
       await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
@@ -94,36 +103,18 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
       {/* 1. Vector Workspace / Image Uploader */}
       <div className="w-full bg-transparent relative flex flex-col group">
         {!scheme.image_url ? (
-          <div 
-            className={cn(
-              "flex flex-col items-center justify-center p-6 md:p-8 rounded-none md:rounded-xl w-full min-h-[300px] border-b-2 md:border-2 border-dashed transition-all relative overflow-hidden",
-              isDragging ? "border-flash-primary bg-flash-primary/5" : "border-flash-border bg-flash-bg-secondary/30"
-            )}
+          <SchemeImageUpload
+            isUploading={isUploading}
+            isDragging={isDragging}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-          >
-            {isDragging && <div className="absolute inset-0 z-10" />}
-            
-            {isUploading ? (
-              <div className="flex flex-col items-center gap-4 text-flash-primary z-20">
-                <Loader2 className="w-12 h-12 animate-spin" />
-                <p className="font-bold animate-pulse">{t("scheme_processing")}</p>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center min-h-[300px] p-8 text-center bg-black/40 w-full relative z-20">
-                <Layers className="w-16 h-16 text-flash-border mb-4" />
-                <h3 className="font-bold text-xl mb-2">{t("scheme_upload_title")}</h3>
-                <p className="text-sm text-flash-text-muted mb-6 max-w-sm">
-                  {t("scheme_upload_hint")}
-                </p>
-                <label className="btn-primary flex items-center gap-2 px-6 py-3 rounded-xl cursor-pointer shadow-[0_0_20px_rgba(242,92,5,0.2)]">
-                  <Plus className="w-5 h-5" /> {t("scheme_upload_btn")}
-                  <input type="file" accept="image/*" className="hidden" onChange={handleUploadImage} disabled={isUploading} />
-                </label>
-              </div>
-            )}
-          </div>
+            onUploadImage={handleUploadImage}
+            title={t("scheme_upload_title")}
+            hint={t("scheme_upload_hint")}
+            btnText={t("scheme_upload_btn")}
+            processingText={t("scheme_processing")}
+          />
         ) : (
           <div className="flex flex-col gap-3 w-full md:p-2">
             
@@ -192,7 +183,7 @@ export function TopoSchemeEdit({ topoId, sectionIndex, cragId, initialScheme }: 
           scheme={scheme}
           activeRouteId={activeRouteId}
           onSelectRoute={setActiveRouteId}
-          onSchemeUpdated={setScheme}
+          onSchemeUpdated={updateSchemeState}
           topoId={topoId}
           sectionIndex={sectionIndex}
         />

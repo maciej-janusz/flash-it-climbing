@@ -7,11 +7,9 @@ import { topoApi } from "@/lib/topoApi";
 import { useTranslations } from "next-intl";
 import { Type, Image as ImageIcon, Map as MapIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
-import { MediaCell } from "@/components/betadocs/cells/MediaCell";
-import { TextCell } from "@/components/betadocs/cells/TextCell";
 import { EditorHeader } from "@/components/betadocs/editor/EditorHeader";
 import { SortableBetaSection } from "@/components/betadocs/editor/SortableBetaSection";
-import { TopoSchemeEdit } from "@/components/topo/TopoSchemeEdit";
+import { TopoEditorCellRenderer } from "./TopoEditorCellRenderer";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { useSaveState } from "@/hooks/useSaveState";
 import { useDebouncedCallback } from "@/lib/hooks";
@@ -134,6 +132,24 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
     }
   }, 1000);
 
+  const updateSectionData = useCallback((id: string, partialData: any) => {
+    setSections(prev => {
+      const index = prev.findIndex(s => s.id === id);
+      if (index === -1) return prev;
+      
+      const newSections = [...prev];
+      newSections[index] = { 
+        ...newSections[index], 
+        data: { ...newSections[index].data, ...partialData } 
+      };
+      return newSections;
+    });
+
+    if (partialData.description !== undefined) {
+      debouncedTextSave(id, partialData.description);
+    }
+  }, [debouncedTextSave]);
+
   const removeSection = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     if (!confirm(t("section_delete_confirm"))) return;
@@ -222,46 +238,17 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
               onDrop={handleDrop}
               onRemove={removeSection}
             >
-              <div className="w-full">
-                {section.type === "text" && (
-                  <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px] cursor-text">
-                    <TextCell namespace="Topo" 
-                      initialContent={(section.data as any).description} 
-                      isFocused={isFocused}
-                      onStatusChange={(status) => handleStatusChange(section.id, status)}
-                      allSections={sections as any}
-                      onChange={(text) => {
-                        const newSections = [...sectionsRef.current];
-                        const idx = newSections.findIndex(s => s.id === section.id);
-                        if (idx !== -1) {
-                          newSections[idx] = {
-                            ...newSections[idx],
-                            data: { ...newSections[idx].data, description: text } as any
-                          };
-                          setSections(newSections);
-                          debouncedTextSave(section.id, text);
-                        }
-                      }}
-                    />
-                  </div>
-                )}
-                {section.type === "media" && (
-                  <MediaCell namespace="Topo"
-                    isFocused={isFocused}
-                    initialData={{ item_type: "media", content: (section.data as any).content } as any}
-                    onMediaUpload={async (file) => await withSaveState(() => topoApi.uploadMediaImage(initialData.id, index, file))}
-                    onVideoUpdate={async (url) => await withSaveState(() => topoApi.updateMediaVideo(initialData.id, index, url))}
-                  />
-                )}
-                {section.type === "scheme" && (
-                  <TopoSchemeEdit 
-                    topoId={initialData.id}
-                    sectionIndex={index}
-                    cragId={initialData.crag_id}
-                    initialScheme={section.data as any}
-                  />
-                )}
-              </div>
+              <TopoEditorCellRenderer
+                section={section}
+                index={index}
+                topoId={initialData.id}
+                cragId={initialData.crag_id}
+                isFocused={isFocused}
+                updateSectionData={updateSectionData}
+                handleStatusChange={handleStatusChange}
+                withSaveState={withSaveState}
+                allSections={sections as any}
+              />
             </SortableBetaSection>
           );
         })}

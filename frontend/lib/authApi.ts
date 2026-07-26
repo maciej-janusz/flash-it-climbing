@@ -12,6 +12,11 @@ export const authApi = {
       rp?: string | null;
       flash?: string | null;
     } | null;
+    boulder_level?: {
+      os?: string | null;
+      rp?: string | null;
+      flash?: string | null;
+    } | null;
     route_preferences?: string[];
     is_profile_completed?: boolean;
   }) => {

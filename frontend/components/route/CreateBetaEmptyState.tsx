@@ -14,7 +14,7 @@ export function CreateBetaEmptyState({ route }: { route: Route }) {
   if (user) {
     return (
       <button 
-        onClick={handleCreateBeta} 
+        onClick={() => handleCreateBeta()} 
         disabled={creating} 
         className="text-flash-primary font-bold hover:underline underline-offset-4 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
       >

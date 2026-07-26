@@ -10,6 +10,10 @@ class SportLevel(BaseModel):
     rp: Optional[str] = None
     flash: Optional[str] = None
 
+class BoulderLevel(BaseModel):
+    flash: Optional[str] = None
+    rp: Optional[str] = None
+
 class OAuthAccount(BaseOAuthAccount):
     pass
 
@@ -24,6 +28,7 @@ class UserDocument(BeanieBaseUser, Document):
     gender: Optional[str] = Field(default=None, pattern="^(male|female)$")
     birth_year: Optional[int] = Field(default=None, ge=1900, le=2100, description="Birth year")
     sport_level: Optional[SportLevel] = Field(default_factory=SportLevel)
+    boulder_level: Optional[BoulderLevel] = Field(default_factory=BoulderLevel)
     route_preferences: List[str] = []
     is_profile_completed: bool = False
 

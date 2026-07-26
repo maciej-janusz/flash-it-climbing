@@ -9,6 +9,10 @@ class SportLevelDict(BasicModel):
     rp: Optional[str] = None
     flash: Optional[str] = None
 
+class BoulderLevelDict(BasicModel):
+    flash: Optional[str] = None
+    rp: Optional[str] = None
+
 class BaseUser(BasicModel):
     first_name: str
     last_name: str
@@ -40,6 +44,7 @@ class UserRead(schemas.BaseUser[PyObjectId], BaseUser):
     gender: Optional[str] = Field(None)
     birth_year: Optional[int] = Field(None, description="Birth year")
     sport_level: Optional[SportLevelDict] = Field(default_factory=SportLevelDict)
+    boulder_level: Optional[BoulderLevelDict] = Field(default_factory=BoulderLevelDict)
     route_preferences: list[str] = Field(default_factory=list)
     is_profile_completed: bool = Field(False)
 
@@ -50,6 +55,7 @@ class UserPublicRead(BaseUser):
     gender: Optional[str] = Field(None)
     birth_year: Optional[int] = Field(None, description="Birth year")
     sport_level: Optional[SportLevelDict] = Field(default_factory=SportLevelDict)
+    boulder_level: Optional[BoulderLevelDict] = Field(default_factory=BoulderLevelDict)
     route_preferences: list[str] = Field(default_factory=list)
 
 class UserUpdate(schemas.BaseUserUpdate):
@@ -60,5 +66,6 @@ class UserUpdate(schemas.BaseUserUpdate):
     gender: Optional[str] = Field(None, pattern="^(male|female)$")
     birth_year: Optional[int] = Field(None, ge=1900, le=2100, description="Birth year")
     sport_level: Optional[SportLevelDict] = Field(None)
+    boulder_level: Optional[BoulderLevelDict] = Field(None)
     route_preferences: Optional[list[str]] = Field(None)
     is_profile_completed: Optional[bool] = Field(None)

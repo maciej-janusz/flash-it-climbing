@@ -12,7 +12,7 @@ export const HoldTagExtension = Node.create({
   addOptions() {
     return {
       HTMLAttributes: {},
-      getAllSections: () => [],
+      getAllSections: (): any[] => [],
       subscribeToSections: (cb: any) => () => {},
     };
   },

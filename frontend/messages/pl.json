@@ -135,7 +135,8 @@
     "delete_account_confirm": "Czy na pewno chcesz usunąć swoje konto? Stracisz dostęp do wszystkich swoich rozwiązań i polubień.",
     "delete_account_confirm_secondary": "OSTRZEŻENIE! Ta operacja jest NIEODWRACALNA. Czy jesteś absolutnie pewien?",
     "account_deleted": "Konto zostało pomyślnie usunięte",
-    "delete_account_error": "Wystąpił błąd podczas usuwania konta"
+    "delete_account_error": "Wystąpił błąd podczas usuwania konta",
+    "boulder_level": "Poziom boulderowy"
   },
   "ProfileSetup": {
     "title": "Uzupełnij swój profil",
@@ -161,7 +162,10 @@
     "invalid_height": "Podaj poprawny wzrost (50-250 cm)",
     "invalid_year": "Podaj poprawny rok urodzenia",
     "fav_style": "Ulubiony styl wspinania",
-    "save_continue": "Zapisz profil i kontynuuj"
+    "save_continue": "Zapisz profil i kontynuuj",
+    "boulder_level": "Poziom boulderowy",
+    "boulder_level_rp": "Max RP (Boulder)",
+    "boulder_level_flash": "Max Flash (Boulder)"
   },
   "AddCrag": {
     "validation_error": "Proszę poprawnie wypełnić wszystkie pola.",
@@ -427,7 +431,10 @@
     "scheme_finish_drawing": "Zakończ",
     "scheme_change_image": "Zmień zdjęcie schematu",
     "scheme_add_route_title": "Dodaj drogę do schematu",
-    "last_updated": "Ostatnia aktualizacja"
+    "last_updated": "Ostatnia aktualizacja",
+    "no_scheme_image": "Brak obrazka schematu",
+    "scheme_alt": "Schemat",
+    "drawings_alt": "Rysunki"
   },
   "Tags": {
     "overhang": "overhang",
@@ -483,6 +490,7 @@
     "gender_female": "Kobieta",
     "send_message": "Wyślij wiadomość",
     "sport_level": "Poziom sportowy",
+    "boulder_level": "Poziom boulderowy",
     "preferences": "Ulubione formacje i styl",
     "no_preferences": "Ten użytkownik nie podał jeszcze preferencji.",
     "preferences_options": {
@@ -593,6 +601,8 @@
     "scheme_err_add": "Błąd podczas dodawania drogi",
     "scheme_err_route_exists": "Droga o takiej nazwie już istnieje",
     "scheme_confirm_delete": "Na pewno usunąć tę linię ze schematu?",
+    "scheme_formations": "Formacje",
+    "scheme_style": "Styl",
     "scheme_err_delete": "Błąd usuwania",
     "scheme_err_metadata": "Błąd aktualizacji metadanych",
     "scheme_draw_hint": "Rysuj klikając. Przeciągnij punkt by przenieść. <br></br><primary>Enter</primary> - Zakończ. <primary>Backspace</primary> - Cofnij.",
@@ -606,6 +616,16 @@
     "likes_count": "polubień",
     "login_required_to_like": "Zaloguj się, aby polubić.",
     "like_update_failed": "Nie udało się zaktualizować polubienia.",
-    "last_updated": "Ostatnia aktualizacja"
+    "last_updated": "Ostatnia aktualizacja",
+    "no_scheme_image": "Brak obrazka schematu",
+    "scheme_alt": "Schemat",
+    "drawings_alt": "Rysunki",
+    "create_error": "Wystąpił błąd podczas tworzenia Topo.",
+    "create_first": "Bądź pierwszy i stwórz Topo",
+    "create_topo": "Nowe Topo",
+    "creating": "Tworzenie...",
+    "no_topos_yet": "Brak przewodników",
+    "no_topos_desc": "Nikt nie stworzył jeszcze wektorowego przewodnika Topo dla tego rejonu.",
+    "topos_subtitle": "Odkrywaj i udostępniaj interaktywne schematy skał."
   }
 }

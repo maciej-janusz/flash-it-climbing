@@ -1,8 +1,10 @@
 import React, { useRef, useEffect } from 'react';
 import { RouteScheme } from '@/types/betadocs';
 import { renderHoldsOnCanvas } from '@/lib/canvas';
+import { useTranslations } from 'next-intl';
 
 export function ReadOnlyScheme({ item }: { item: RouteScheme }) {
+  const t = useTranslations('BetaDocs');
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -39,20 +41,20 @@ export function ReadOnlyScheme({ item }: { item: RouteScheme }) {
   }, [item.holds, item.image_url]);
 
   if (!item.image_url) {
-    return <div className="p-8 text-center text-flash-text-muted">Brak obrazka schematu</div>;
+    return <div className="p-8 text-center text-flash-text-muted">{t('no_scheme_image')}</div>;
   }
 
   return (
     <div ref={containerRef} className="relative w-full rounded-2xl overflow-hidden border border-white/10 bg-black/40">
       <img 
         src={item.image_url} 
-        alt="Schemat" 
+        alt={t('scheme_alt')} 
         className="w-full h-auto block"
       />
       {item.canvas_url && (
         <img 
           src={item.canvas_url} 
-          alt="Rysunki" 
+          alt={t('drawings_alt')} 
           className="absolute top-0 left-0 w-full h-full object-cover pointer-events-none"
         />
       )}

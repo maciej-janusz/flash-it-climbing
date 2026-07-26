@@ -49,13 +49,13 @@ export default function ProfilePage() {
         };
 
         // Add a type flag to distinguish them
-        const betasWithType = myBetasData.map(b => ({ ...b, docType: 'beta' }));
-        const toposWithType = myToposData.map(t => ({ ...t, docType: 'topo' }));
+        const betasWithType = myBetasData.map((b: any) => ({ ...b, docType: 'beta' }));
+        const toposWithType = myToposData.map((t: any) => ({ ...t, docType: 'topo' }));
         const mergedMyDocs = [...betasWithType, ...toposWithType].sort((a, b) => getTimestamp(b) - getTimestamp(a));
         setMyDocs(mergedMyDocs);
         
-        const likedBetasWithType = likedBetasData.map(b => ({ ...b, docType: 'beta' }));
-        const likedToposWithType = likedToposData.map(t => ({ ...t, docType: 'topo' }));
+        const likedBetasWithType = likedBetasData.map((b: any) => ({ ...b, docType: 'beta' }));
+        const likedToposWithType = likedToposData.map((t: any) => ({ ...t, docType: 'topo' }));
         const mergedLikedDocs = [...likedBetasWithType, ...likedToposWithType].sort((a, b) => getTimestamp(b) - getTimestamp(a));
         setLikedDocs(mergedLikedDocs);
         

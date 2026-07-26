@@ -104,7 +104,7 @@ router.include_router(
         associate_by_email=True,
         is_verified_by_default=True,
         redirect_url= f"{settings.frontend_url}/auth/oauth-callback",
-        csrf_token_cookie_secure=False, #todo: wyjebac
+        csrf_token_cookie_secure=False, # todo: wyjebac
         csrf_token_cookie_samesite="lax",
     ),
     prefix="/google",

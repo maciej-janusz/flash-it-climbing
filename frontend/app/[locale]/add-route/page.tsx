@@ -7,11 +7,10 @@ import { Plus, Mountain, Map, X, Rocket } from "lucide-react";
 import type { Crag, Country, RouteType, CreateCragRequest } from "@/types/api";
 
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { CragSelector } from "@/components/crag/CragSelector";
 import { CragForm, CragFormData, isCragValid } from "@/components/forms/CragForm";
+import { RouteDetailsForm, RouteFormData, isRouteNameValid } from "@/components/forms/RouteDetailsForm";
 import { useToast } from "@/hooks/useToast";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useTranslations } from "next-intl";
@@ -23,18 +22,12 @@ export default function AddRoutePage() {
   const [loading, setLoading] = useState(false);
   const [countries, setCountries] = useState<Country[]>([]);
   
-  const [name, setName] = useState("");
-  const [grade, setGrade] = useState("6a");
-  const [type, setType] = useState<RouteType>("lead");
+  const [routeData, setRouteData] = useState<RouteFormData>({ name: "", grade: "6a", type: "lead" });
   const [selectedCrag, setSelectedCrag] = useState<Crag | null>(null);
   const [isAddingNewCrag, setIsAddingNewCrag] = useState(false);
   const [newCragData, setNewCragData] = useState<CragFormData>({ name: "", area: "", country_id: "", location: null });
 
-  const grades = ["6a", "6a+", "6b", "6b+", "6c", "6c+", "7a", "7a+", "7b", "7b+", "7c", "7c+", "8a", "8a+", "8b", "8b+", "8c", "8c+", "9a", "9a+", "9b", "9b+", "9c", "9c+"];
-
-  const isRouteNameValid = (n: string) => n.trim().length >= 2;
-
-  const canSubmit = isRouteNameValid(name) && 
+  const canSubmit = isRouteNameValid(routeData.name) && 
     (isAddingNewCrag ? isCragValid(newCragData) : !!selectedCrag);
 
   useEffect(() => {
@@ -72,7 +65,7 @@ export default function AddRoutePage() {
         return;
       }
 
-      const routeRes = await routebaseApi.createRoute({ name, grade, type, crag_id: cragId });
+      const routeRes = await routebaseApi.createRoute({ name: routeData.name, grade: routeData.grade, type: routeData.type, crag_id: cragId });
 
       if (routeRes.success) {
         toast.success(t('route_create_success'));
@@ -102,46 +95,7 @@ export default function AddRoutePage() {
 
         <form onSubmit={handleSubmit} className="space-y-8 animate-fade-in" style={{ animationDelay: "100ms" }}>
           <GlassCard title={t('route_details')} icon={<Mountain className="w-5 h-5" />}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-1">
-                <Input
-                  required
-                  label={t('route_name')}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t('route_name_placeholder')}
-                  className={name && !isRouteNameValid(name) ? "border-red-500/50" : ""}
-                />
-                {name && !isRouteNameValid(name) && (
-                  <p className="text-[10px] text-red-400 ml-1 font-bold italic">{t('min_2_chars')}</p>
-                )}
-              </div>
-              <Select
-                label={t('grade')}
-                value={grade}
-                onChange={(e) => setGrade(e.target.value)}
-                options={grades.map(g => ({ value: g, label: g }))}
-              />
-              <div className="md:col-span-2 space-y-2">
-                <label className="text-xs font-black text-flash-text-muted uppercase tracking-widest ml-1">{t('type')}</label>
-                <div className="flex bg-white/5 p-1 rounded-[1.25rem] border border-white/5">
-                  {(["lead", "boulder"] as const).map((tp) => (
-                    <button
-                      key={tp}
-                      type="button"
-                      onClick={() => setType(tp)}
-                      className={`flex-1 py-3 rounded-xl text-sm font-black transition-all ${
-                        type === tp 
-                          ? "bg-flash-primary text-black shadow-lg shadow-flash-primary/20" 
-                          : "text-flash-text-muted hover:text-white"
-                      }`}
-                    >
-                      {tp === "lead" ? t('type_lead') : t('type_boulder')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <RouteDetailsForm value={routeData} onChange={setRouteData} />
           </GlassCard>
 
           <GlassCard title={t('crag_section')} icon={<Map className="w-5 h-5" />}>

@@ -11,6 +11,7 @@ import { SchemeToolMenu, Mode } from './scheme/SchemeToolMenu';
 import { SchemeOptionMenu } from './scheme/SchemeOptionMenu';
 import { SchemeCanvas, Stroke, Rect } from './scheme/SchemeCanvas';
 import { useTranslations } from "next-intl";
+import { SchemeImageUpload } from '@/components/ui/SchemeImageUpload';
 
 interface SchemeCellProps {
   isFocused: boolean;
@@ -288,32 +289,23 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
         ref={containerRef}
         className={cn(
           "relative w-full rounded-none md:rounded-xl overflow-hidden bg-flash-bg-secondary/30 transition-all",
-          !bgImage ? cn(
-            "border-b-2 md:border-2 border-dashed min-h-[400px] flex items-center justify-center w-full",
-            isDragging ? "border-flash-primary bg-flash-primary/5" : "border-flash-border"
-          ) : "h-fit"
+          bgImage ? "h-fit" : ""
         )}
-        onDragOver={!bgImage ? handleDragOver : undefined}
-        onDragLeave={!bgImage ? handleDragLeave : undefined}
-        onDrop={!bgImage ? handleDrop : undefined}
       >
-        {isDragging && !bgImage && !isUploading && <div className="absolute inset-0 z-10" />}
-        {!bgImage && !isUploading ? (
-          <label className="flex flex-col items-center gap-3 cursor-pointer p-6 md:p-8 hover:bg-flash-bg-secondary/50 transition-colors rounded-none md:rounded-xl w-full h-full justify-center relative z-20">
-            <div className="p-4 bg-flash-bg-secondary rounded-full">
-              <Upload className="w-8 h-8 text-flash-primary" />
-            </div>
-            <div className="text-center">
-              <p className="font-semibold text-flash-text">{t('scheme_upload_btn')}</p>
-              <p className="text-sm text-flash-text-muted">{t('scheme_upload_btn_hint')}</p>
-            </div>
-            <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-          </label>
-        ) : isUploading ? (
-          <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 w-full h-full relative z-20">
-             <div className="w-12 h-12 border-4 border-flash-primary border-t-transparent rounded-full animate-spin" />
-             <p className="text-flash-text font-bold animate-pulse">{t('scheme_processing')}</p>
-          </div>
+        {!bgImage ? (
+          <SchemeImageUpload
+            isUploading={isUploading}
+            isDragging={isDragging}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onUploadImage={handleImageUpload}
+            title={t('scheme_upload_title')}
+            hint={t('scheme_upload_hint')}
+            btnText={t('scheme_upload_btn')}
+            processingText={t('scheme_processing')}
+            className="min-h-[400px]"
+          />
         ) : (
           <SchemeCanvas
             exportCanvasRef={exportCanvasRef}

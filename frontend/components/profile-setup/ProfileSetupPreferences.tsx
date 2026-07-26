@@ -11,6 +11,10 @@ interface ProfileSetupPreferencesProps {
   setSportLevelRp: (val: string) => void;
   sportLevelFlash: string;
   setSportLevelFlash: (val: string) => void;
+  boulderLevelRp: string;
+  setBoulderLevelRp: (val: string) => void;
+  boulderLevelFlash: string;
+  setBoulderLevelFlash: (val: string) => void;
   tags: string[];
   selectedTags: string[];
   toggleTag: (tag: string) => void;
@@ -23,6 +27,10 @@ export function ProfileSetupPreferences({
   setSportLevelRp,
   sportLevelFlash,
   setSportLevelFlash,
+  boulderLevelRp,
+  setBoulderLevelRp,
+  boulderLevelFlash,
+  setBoulderLevelFlash,
   tags,
   selectedTags,
   toggleTag,
@@ -108,6 +116,62 @@ export function ProfileSetupPreferences({
                   {CLIMBING_GRADES.map((g) => (
                     <option key={g} value={g} className="bg-flash-dark">
                       {g}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <ChevronDown className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Boulder level grid */}
+        <div>
+          <label className="block text-base font-bold text-white mb-4">{t("boulder_level")}</label>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="relative group">
+              <label className="block text-xs font-bold text-flash-text-muted mb-2 text-center uppercase tracking-wider">
+                {t("boulder_level_rp")}
+              </label>
+              <div className="relative">
+                <select
+                  value={boulderLevelRp}
+                  onChange={(e) => setBoulderLevelRp(e.target.value)}
+                  className="w-full bg-black/40 border-2 border-white/5 hover:border-white/20 rounded-2xl py-4 px-4 text-white font-black text-center appearance-none outline-none focus:border-flash-primary transition-all cursor-pointer"
+                >
+                  <option value="" className="bg-flash-dark">
+                    --
+                  </option>
+                  {CLIMBING_GRADES.map((g) => (
+                    <option key={g} value={g.toUpperCase()} className="bg-flash-dark">
+                      {g.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <ChevronDown className="w-4 h-4 text-white/30 group-hover:text-white transition-colors" />
+                </div>
+              </div>
+            </div>
+
+            <div className="relative group">
+              <label className="block text-xs font-bold text-flash-text-muted mb-2 text-center uppercase tracking-wider">
+                {t("boulder_level_flash")}
+              </label>
+              <div className="relative">
+                <select
+                  value={boulderLevelFlash}
+                  onChange={(e) => setBoulderLevelFlash(e.target.value)}
+                  className="w-full bg-black/40 border-2 border-white/5 hover:border-white/20 rounded-2xl py-4 px-4 text-white font-black text-center appearance-none outline-none focus:border-flash-primary transition-all cursor-pointer"
+                >
+                  <option value="" className="bg-flash-dark">
+                    --
+                  </option>
+                  {CLIMBING_GRADES.map((g) => (
+                    <option key={g} value={g.toUpperCase()} className="bg-flash-dark">
+                      {g.toUpperCase()}
                     </option>
                   ))}
                 </select>

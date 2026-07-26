@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import Field
+from pydantic import Field, model_validator
 from app.schemas.utils import PyObjectId, IndexedModel, BasicModel
 from enum import Enum
 
@@ -12,6 +12,14 @@ class RouteCreate(BasicModel):
     grade: str = Field(..., min_length=2, max_length=3, description="Grade of the route", pattern=r"^[4-9][a-cA-C]\+?$")
     crag_id: PyObjectId = Field(..., description="ID of the associated crag")
     type: RouteType = Field(..., description="Either lead or boulder")
+
+    @model_validator(mode='after')
+    def validate_grade_casing(self) -> 'RouteCreate':
+        if self.type == RouteType.BOULDER and any(c.islower() for c in self.grade if c.isalpha()):
+            raise ValueError("Boulder grades must use uppercase letters (e.g., 7A+).")
+        if self.type == RouteType.LEAD and any(c.isupper() for c in self.grade if c.isalpha()):
+            raise ValueError("Lead grades must use lowercase letters (e.g., 7a+).")
+        return self
 
 class GeoPoint(BasicModel):
     type: str = Field("Point", pattern="^Point$")

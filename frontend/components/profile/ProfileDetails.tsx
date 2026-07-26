@@ -32,7 +32,9 @@ export function ProfileDetails({ user }: ProfileDetailsProps) {
         user?.gender ||
         user?.sport_level?.os ||
         user?.sport_level?.rp ||
-        user?.sport_level?.flash) && (
+        user?.sport_level?.flash ||
+        user?.boulder_level?.rp ||
+        user?.boulder_level?.flash) && (
         <div className="mt-6 p-4 bg-white/5 rounded-2xl border border-white/5">
           <h3 className="text-sm font-bold text-flash-text-muted mb-3 uppercase tracking-wider">
             {t("user_data")}
@@ -73,6 +75,19 @@ export function ProfileDetails({ user }: ProfileDetailsProps) {
             )}
             {user?.sport_level?.flash && (
               <span className="text-flash-primary font-medium">FL: {user.sport_level.flash}</span>
+            )}
+            {(user?.sport_level?.os || user?.sport_level?.rp || user?.sport_level?.flash) &&
+              (user?.boulder_level?.rp || user?.boulder_level?.flash) && (
+                <span className="text-white/30 text-xs mx-2">•</span>
+              )}
+            {user?.boulder_level?.rp && (
+              <span className="text-flash-accent font-medium">B-RP: {user.boulder_level.rp}</span>
+            )}
+            {user?.boulder_level?.rp && user?.boulder_level?.flash && (
+              <span className="text-white/30 text-xs mx-1">|</span>
+            )}
+            {user?.boulder_level?.flash && (
+              <span className="text-flash-accent font-medium">B-FL: {user.boulder_level.flash}</span>
             )}
           </div>
         </div>

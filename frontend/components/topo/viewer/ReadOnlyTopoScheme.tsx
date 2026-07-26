@@ -19,7 +19,7 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
   }, [cragId]);
 
   if (!item.image_url) {
-    return <div className="p-8 text-center text-flash-text-muted">Brak obrazka schematu</div>;
+    return <div className="p-8 text-center text-flash-text-muted">{t("no_scheme_image")}</div>;
   }
 
   return (
@@ -36,7 +36,7 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
         >
           <img 
             src={item.image_url} 
-            alt="Topo Scheme" 
+            alt={t("scheme_alt")} 
             className="w-full h-full object-cover pointer-events-none block"
           />
           
@@ -121,7 +121,7 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
                 </tr>
               </thead>
               <tbody>
-                {item.lines.map((line) => {
+                {[...item.lines].sort((a,b) => (a.number||0) - (b.number||0)).map((line) => {
                   const route = routes.find(r => r.id === line.route_id);
                   const isActive = activeRouteId === line.id;
                   
@@ -132,12 +132,12 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
                       onMouseEnter={() => setActiveRouteId(line.id)}
                       onMouseLeave={() => setActiveRouteId(null)}
                     >
-                      <td className="px-4 py-3 text-center">
+                      <td className="px-4 py-3 text-center align-middle">
                         <div className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-white shadow-md bg-flash-primary">
                           {line.number}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 align-middle">
                         {route ? (
                           <Link href={`/route/${route.id}`} className="flex flex-col hover:opacity-80">
                             <span className="font-bold text-white hover:underline">{route.name}</span>
@@ -147,19 +147,19 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
                           <span className="text-flash-text-muted italic">{t("scheme_unknown_route")}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 whitespace-normal">
+                      <td className="px-4 py-3 whitespace-normal align-middle">
                         <div className="flex flex-wrap items-center gap-1">
                           {line.metadata?.formations?.map(f => (
-                            <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
                               {tTags(f as any)}
                             </span>
                           ))}
                         </div>
                       </td>
-                      <td className="px-4 py-3 whitespace-normal">
+                      <td className="px-4 py-3 whitespace-normal align-middle">
                         <div className="flex flex-wrap items-center gap-1">
                           {line.metadata?.styles?.map(s => (
-                            <span key={s} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                            <span key={s} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30 whitespace-nowrap">
                               {tTags(s as any)}
                             </span>
                           ))}

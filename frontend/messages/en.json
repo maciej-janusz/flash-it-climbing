@@ -135,7 +135,8 @@
     "delete_account_confirm": "Are you sure you want to delete your account? You will lose access to all your publications and likes.",
     "delete_account_confirm_secondary": "WARNING! This action is IRREVERSIBLE. Are you absolutely sure?",
     "account_deleted": "Account deleted successfully",
-    "delete_account_error": "Failed to delete account"
+    "delete_account_error": "Failed to delete account",
+    "boulder_level": "Boulder Level"
   },
   "ProfileSetup": {
     "title": "Complete your profile",
@@ -152,6 +153,9 @@
     "sport_level_os": "Max OS",
     "sport_level_rp": "Max RP",
     "sport_level_flash": "Max Flash",
+    "boulder_level": "Boulder Level",
+    "boulder_level_rp": "Max RP",
+    "boulder_level_flash": "Max Flash",
     "select_grade": "Select grade",
     "preferences": "Climbing preferences",
     "submit": "Finish setup",
@@ -427,7 +431,10 @@
     "scheme_finish_drawing": "Finish",
     "scheme_change_image": "Change scheme image",
     "scheme_add_route_title": "Add route to scheme",
-    "last_updated": "Last updated"
+    "last_updated": "Last updated",
+    "no_scheme_image": "No scheme image",
+    "scheme_alt": "Scheme",
+    "drawings_alt": "Drawings"
   },
   "Tags": {
     "overhang": "overhang",
@@ -483,6 +490,7 @@
     "gender_female": "Female",
     "send_message": "Send message",
     "sport_level": "Sport level",
+    "boulder_level": "Boulder level",
     "preferences": "Favorite styles & formations",
     "no_preferences": "This user hasn't provided preferences yet.",
     "preferences_options": {
@@ -593,6 +601,8 @@
     "scheme_err_add": "Error adding route",
     "scheme_err_route_exists": "Route with this name already exists",
     "scheme_confirm_delete": "Remove this line from the scheme?",
+    "scheme_formations": "Formations",
+    "scheme_style": "Style",
     "scheme_err_delete": "Delete error",
     "scheme_err_metadata": "Metadata update error",
     "scheme_draw_hint": "Click to draw. Drag points to move. <br></br><primary>Enter</primary> - Finish. <primary>Backspace</primary> - Undo.",
@@ -606,6 +616,16 @@
     "likes_count": "likes",
     "login_required_to_like": "Log in to like.",
     "like_update_failed": "Failed to update like.",
-    "last_updated": "Last updated"
+    "last_updated": "Last updated",
+    "no_scheme_image": "No scheme image",
+    "scheme_alt": "Scheme",
+    "drawings_alt": "Drawings",
+    "create_error": "An error occurred while creating Topo.",
+    "create_first": "Be the first to create a Topo",
+    "create_topo": "New Topo",
+    "creating": "Creating...",
+    "no_topos_yet": "No topos yet",
+    "no_topos_desc": "No one has created a vector Topo guide for this crag yet.",
+    "topos_subtitle": "Discover and share interactive crag schemes."
   }
 }
