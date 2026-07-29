@@ -55,6 +55,8 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
       if (!user) {
         toast.error(t('login_to_edit'));
         router.push(`/crag/${initialData.crag_id}`);
+      } else if (!user.is_verified) {
+        router.push('/verify-required');
       } else if (initialData.author_id && user.id !== initialData.author_id && !user.is_superuser) {
         toast.error(t('no_edit_permission'));
         router.push(`/crag/${initialData.crag_id}`);

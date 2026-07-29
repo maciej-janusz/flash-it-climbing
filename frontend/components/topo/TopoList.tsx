@@ -31,6 +31,11 @@ export function TopoList({ topos, cragId }: TopoListProps) {
       return;
     }
     
+    if (!user.is_verified) {
+      router.push(`/verify-required?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    
     setIsCreating(true);
     const result = await topoApi.createTopo(cragId);
     if (result.success && result.id) {

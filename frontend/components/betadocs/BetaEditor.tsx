@@ -54,6 +54,8 @@ export function BetaEditor({
       if (!user) {
         toast.error(t('login_to_edit'));
         router.push(`/beta/${betaId}`);
+      } else if (!user.is_verified) {
+        router.push('/verify-required');
       } else if (authorId && user.id !== authorId && !user.is_superuser) {
         toast.error(t('no_edit_permission'));
         router.push(`/beta/${betaId}`);
