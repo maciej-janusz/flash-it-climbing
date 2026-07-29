@@ -71,5 +71,9 @@ async def get_my_betas(page: int = 1, limit: int = 20, user: UserDocument = Depe
 
 @router.get("/my/liked", response_model=List[BetaOut])
 async def get_my_liked_betas(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
-    """Fetch betas liked by the logged in user"""
     return await BetaDocsLikesService.get_user_liked_betas(user, page, limit)
+
+@router.get("/user/{user_id}", response_model=List[BetaOut])
+async def get_user_betas(user_id: str, page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user_optional)):
+    """Fetch betas created by a specific user"""
+    return await BetaDocsCoreService.get_user_betas(user_id, user, page, limit)

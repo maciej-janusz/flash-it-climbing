@@ -166,6 +166,18 @@ export const betaApi = {
     return data.map((beta: Record<string, unknown>) => normalizeId(beta));
   },
 
+  getUserBetas: async (userId: string, page = 1, limit = 20) => {
+    try {
+      const res = await api(`/v1/betadocs/user/${userId}?page=${page}&limit=${limit}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data.map((beta: Record<string, unknown>) => normalizeId(beta)) : [];
+    } catch (err) {
+      console.error("Error fetching user betas:", err);
+      return [];
+    }
+  },
+
   likeBeta: async (beta_id: string) => {
     const res = await api(`/v1/betadocs/beta/${beta_id}/like`, {
       method: "POST"

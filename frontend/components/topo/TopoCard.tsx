@@ -15,8 +15,9 @@ interface TopoCardProps {
     id?: string;
     name: string;
     author_id: string;
-    author_name?: string;
-    thumbnail_url?: string;
+    author_name: string;
+    author_picture?: string;
+    thumbnail_url?: string | null;
     items?: any[];
     likes_count?: number;
     is_liked_by_me?: boolean;
@@ -89,11 +90,14 @@ export function TopoCard({ topo }: TopoCardProps) {
         )}
       </div>
       <div className="flex flex-col gap-1 mb-6 flex-1">
-        {topo.author_name && (
+        <div className="flex items-center gap-2">
+          {topo.author_picture && (
+            <img src={topo.author_picture} alt={topo.author_name} className="w-5 h-5 rounded-full object-cover border border-white/10" />
+          )}
           <p className="text-xs font-medium text-flash-primary/80 uppercase tracking-widest truncate">
             {topo.author_name}
           </p>
-        )}
+        </div>
         <p className="text-flash-text-muted text-sm">
           {topo.items?.length || 0} {t('sections_count')}
         </p>

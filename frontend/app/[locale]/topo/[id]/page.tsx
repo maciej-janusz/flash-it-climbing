@@ -18,7 +18,8 @@ export default async function TopoViewPage({ params }: { params: Promise<{ id: s
         cragId={topo.crag_id} 
         topoId={topo.id}
         authorId={topo.author_id}
-        authorName={topo.author_name || undefined}
+        authorName={topo.author_name}
+        authorPicture={topo.author_picture}
         initialLikesCount={topo.likes_count}
         initialIsLikedByMe={topo.is_liked_by_me}
         updatedAt={topo.updated_at}

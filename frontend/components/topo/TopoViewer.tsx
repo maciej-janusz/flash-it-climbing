@@ -21,6 +21,7 @@ export function TopoViewer({
   topoId, 
   authorId, 
   authorName,
+  authorPicture,
   initialLikesCount = 0,
   initialIsLikedByMe = false,
   updatedAt
@@ -30,7 +31,8 @@ export function TopoViewer({
   cragId: string; 
   topoId: string; 
   authorId: string; 
-  authorName?: string;
+  authorName: string;
+  authorPicture?: string;
   initialLikesCount?: number;
   initialIsLikedByMe?: boolean;
   updatedAt?: string;
@@ -133,8 +135,11 @@ export function TopoViewer({
         <div className="flex flex-wrap items-center gap-4">
           {authorName && (
             <div className="flex items-center gap-2">
-              <Link href={`/users/${authorId}`} className="text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors inline-block">
-                {t('author')}: <span className="text-white">{authorName}</span>
+              <Link href={`/users/${authorId}`} className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors">
+                {authorPicture && (
+                  <img src={authorPicture} alt={authorName} className="w-5 h-5 rounded-full object-cover border border-white/10" />
+                )}
+                <span>{t('author')}: <span className="text-white">{authorName}</span></span>
               </Link>
               {user && !isAuthor && (
                 <button 

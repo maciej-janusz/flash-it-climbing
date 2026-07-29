@@ -40,7 +40,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
   };
 
   return (
-    <div className="glass-card p-10 md:p-12 rounded-[3rem] relative overflow-hidden flex flex-col gap-10 group">
+    <div className="glass-card p-10 md:p-12 rounded-[3rem] relative overflow-hidden flex flex-col gap-10 group isolate transform-gpu" style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)' }}>
       {user?.is_superuser && (
         <button
           onClick={handleDelete}
@@ -65,6 +65,11 @@ export function CragHeader({ crag }: CragHeaderProps) {
           <h1 className="text-5xl md:text-6xl font-black text-white tracking-tighter">
             {crag.name}
           </h1>
+          {crag.description && (
+            <p className="text-flash-text-muted max-w-2xl text-base md:text-lg mt-4 leading-relaxed">
+              {crag.description}
+            </p>
+          )}
         </div>
         
         <Link 

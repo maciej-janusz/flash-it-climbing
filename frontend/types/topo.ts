@@ -72,7 +72,8 @@ export interface TopoDocument {
   thumbnail_url: string | null;
   crag_id: string;
   author_id: string;
-  author_name: string | null;
+  author_name: string;
+  author_picture?: string;
   likes_count: number;
   is_liked_by_me: boolean;
   created_at: string;

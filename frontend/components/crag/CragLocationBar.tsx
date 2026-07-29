@@ -6,9 +6,13 @@ import type { Crag, GeoPoint } from "@/types/api";
 import { parseCoordinates } from "@/lib/geo";
 import { useTranslations } from "next-intl";
 import { MapPin, Check, Loader2, Edit2, ExternalLink, X } from "lucide-react";
+import { useAuth } from "@/components/providers/AuthContext";
+import { useToast } from "@/hooks/useToast";
 
 export function CragLocationBar({ crag }: { crag: Crag }) {
   const t = useTranslations('Crag');
+  const { user } = useAuth();
+  const toast = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [parsedLocation, setParsedLocation] = useState<GeoPoint | null>(null);
@@ -86,27 +90,36 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
     const lat = crag.location.coordinates[1];
     const lng = crag.location.coordinates[0];
     return (
-      <div className="flex items-center gap-6 text-sm">
-        <div className="flex items-center gap-2 text-flash-text-muted">
-          <MapPin className="w-4 h-4" />
-          <span className="font-medium tracking-wide">
-            {Math.abs(lat).toFixed(4)}° {lat >= 0 ? 'N' : 'S'}, {Math.abs(lng).toFixed(4)}° {lng >= 0 ? 'E' : 'W'}
-          </span>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-6 text-sm">
+          <div className="flex items-center gap-2 text-flash-text-muted">
+            <MapPin className="w-4 h-4" />
+            <span className="font-medium tracking-wide">
+              {Math.abs(lat).toFixed(4)}° {lat >= 0 ? 'N' : 'S'}, {Math.abs(lng).toFixed(4)}° {lng >= 0 ? 'E' : 'W'}
+            </span>
+          </div>
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-flash-primary font-bold hover:underline flex items-center gap-1"
+          >
+            <ExternalLink className="w-3 h-3" /> {t('open_in_maps') || "Mapy"}
+          </a>
+          
+          <button
+            onClick={() => {
+              if (!user) {
+                toast.error(t('login_to_edit_location'));
+                return;
+              }
+              setIsEditing(true);
+            }}
+            className="text-flash-text-muted hover:text-white font-bold flex items-center gap-1 transition-colors"
+          >
+            <Edit2 className="w-3 h-3" /> {t('edit') || "Edytuj"}
+          </button>
         </div>
-        <a
-          href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-flash-primary font-bold hover:underline flex items-center gap-1"
-        >
-          <ExternalLink className="w-3 h-3" /> {t('open_in_maps') || "Mapy"}
-        </a>
-        <button
-          onClick={() => setIsEditing(true)}
-          className="text-flash-text-muted hover:text-white font-bold flex items-center gap-1 transition-colors"
-        >
-          <Edit2 className="w-3 h-3" /> {t('edit') || "Edytuj"}
-        </button>
       </div>
     );
   }
@@ -114,7 +127,13 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
   return (
     <div className="flex justify-start">
       <button
-        onClick={() => setIsEditing(true)}
+        onClick={() => {
+          if (!user) {
+            toast.error(t('login_to_edit_location'));
+            return;
+          }
+          setIsEditing(true);
+        }}
         className="flex items-center gap-2 text-sm font-bold text-flash-text-muted hover:text-flash-primary transition-colors"
       >
         <MapPin className="w-4 h-4" /> {t('add_exact_location')}

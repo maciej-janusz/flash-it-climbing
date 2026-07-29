@@ -5,7 +5,7 @@ from pymongo import IndexModel
 from beanie import PydanticObjectId
 from pydantic import Field, model_validator
 from app.models.utils import BaseDocument
-from app.schemas.routebase import RouteType, GeoPoint
+from app.schemas.routebase import RouteType, GeoPoint, LocationHistoryItem
 
 class RouteDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the route")
@@ -52,6 +52,7 @@ class CragDocument(BaseDocument):
     search_tokens: List[str] = []
     routes_cnt: int = Field(0, description="Total number of routes in this crag")
     beta_cnt: int = Field(0, description="Total number of betas across all routes in this crag")
+    location_history: List[LocationHistoryItem] = Field(default_factory=list, description="History of location updates")
 
     class Settings:
         name = "crags"

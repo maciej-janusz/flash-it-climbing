@@ -10,6 +10,8 @@ import httpx
 from fastapi_users import exceptions
 import secrets
 from app.services.email import EmailService
+from app.models.betadocs import BetaDocument
+from app.models.topos import TopoDocument
 
 class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
     settings = get_settings()
@@ -30,6 +32,21 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
 
     async def on_after_verify(self, user: UserDocument, request: Optional[Request] = None):
         await user.update({"$set": {"is_verified": True}})
+
+    async def on_after_update(
+        self,
+        user: UserDocument,
+        update_dict: dict[str, any],
+        request: Optional[Request] = None,
+    ):
+        if "first_name" in update_dict or "last_name" in update_dict or "picture" in update_dict:
+            new_name = f"{user.first_name} {user.last_name}"
+            await BetaDocument.find(BetaDocument.author_id == user.id).update(
+                {"$set": {"author_name": new_name, "author_picture": user.picture}}
+            )
+            await TopoDocument.find(TopoDocument.author_id == user.id).update(
+                {"$set": {"author_name": new_name, "author_picture": user.picture}}
+            )
 
     async def oauth_callback(
         self,

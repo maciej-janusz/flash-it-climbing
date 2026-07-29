@@ -7,6 +7,7 @@ import { Link } from "@/i18n/routing";
 import { notFound } from "next/navigation";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileStats } from "@/components/profile/ProfileStats";
+import { PublicPublications } from "@/components/profile/PublicPublications";
 
 interface PublicProfilePageProps {
   params: Promise<{ id: string; locale: string }>;
@@ -31,6 +32,10 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         
         <Suspense fallback={<div className="h-64 flex items-center justify-center"><div className="w-8 h-8 border-4 border-flash-primary border-t-transparent rounded-full animate-spin"></div></div>}>
           <ProfileStats user={user} t={t} />
+        </Suspense>
+
+        <Suspense fallback={<div className="mt-12 h-64 flex items-center justify-center"><div className="w-8 h-8 border-4 border-flash-primary border-t-transparent rounded-full animate-spin"></div></div>}>
+          <PublicPublications userId={user.id} />
         </Suspense>
       </div>
     </div>

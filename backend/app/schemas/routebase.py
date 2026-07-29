@@ -25,6 +25,13 @@ class GeoPoint(BasicModel):
     type: str = Field("Point", pattern="^Point$")
     coordinates: list[float] = Field(..., min_length=2, max_length=2, description="[longitude, latitude]")
 
+from datetime import datetime, timezone
+
+class LocationHistoryItem(BasicModel):
+    location: GeoPoint
+    user_id: PyObjectId
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class RouteOut(RouteCreate, IndexedModel):
     crag_name: str = Field(..., min_length=2, max_length=64, description="Name of the associated crag")
 

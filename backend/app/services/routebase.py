@@ -4,7 +4,7 @@ from app.models.routebase import RouteDocument, CragDocument, CountryDocument
 from app.models.users import UserDocument
 from app.schemas.routebase import RouteType
 from pymongo.errors import DuplicateKeyError
-from app.schemas.routebase import RouteCreate, CragCreate
+from app.schemas.routebase import RouteCreate, CragCreate, LocationHistoryItem
 from app.services.utils import clean_string, validate_id
 from app.models.betadocs import BetaDocument
 from app.services.betadocs.core import BetaDocsCoreService
@@ -110,6 +110,10 @@ class RoutebaseService:
             raise HTTPException(status_code=404, detail="Crag not found")
         
         crag.location = location
+        if crag.location_history is None:
+            crag.location_history = []
+        crag.location_history.append(LocationHistoryItem(location=location, user_id=user.id))
+        
         try:
             await crag.save()
         except Exception:
@@ -126,6 +130,11 @@ class RoutebaseService:
             raise HTTPException(status_code=404, detail="Country not found")
         
         search_tokens = RoutebaseService._generate_weighted_tokens([name, area, country.name])
+        
+        location_history = []
+        if location:
+            location_history.append(LocationHistoryItem(location=location, user_id=user.id))
+            
         crag = CragDocument(
             country_id=country_id, 
             name=name, 
@@ -133,6 +142,7 @@ class RoutebaseService:
             country_name=country.name,
             description=description,
             location=location,
+            location_history=location_history,
             search_tokens = search_tokens,
             author_id=user.id
         )

@@ -125,30 +125,40 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-col md:flex-row gap-3">
-        <input
-          type="text"
-          value={firstName}
-          onChange={(e) => {
-            setFirstName(e.target.value);
-            if (errors.firstName) setErrors({ ...errors, firstName: false });
-          }}
-          placeholder={t("first_name_placeholder")}
-          className={`bg-black/20 border focus:border-flash-primary rounded-xl px-4 py-2 text-white outline-none transition-colors w-full md:flex-1 ${
-            errors.firstName ? "border-red-500" : "border-white/10"
-          }`}
-        />
-        <input
-          type="text"
-          value={lastName}
-          onChange={(e) => {
-            setLastName(e.target.value);
-            if (errors.lastName) setErrors({ ...errors, lastName: false });
-          }}
-          placeholder={t("last_name_placeholder")}
-          className={`bg-black/20 border focus:border-flash-primary rounded-xl px-4 py-2 text-white outline-none transition-colors w-full md:flex-1 ${
-            errors.lastName ? "border-red-500" : "border-white/10"
-          }`}
-        />
+        <div className="flex-1">
+          <label className={`block text-xs mb-1 ${errors.firstName ? "text-red-500" : "text-flash-text-muted"}`}>
+            {t("first_name")}
+          </label>
+          <input
+            type="text"
+            value={firstName}
+            onChange={(e) => {
+              setFirstName(e.target.value);
+              if (errors.firstName) setErrors({ ...errors, firstName: false });
+            }}
+            placeholder={t("first_name_placeholder")}
+            className={`bg-black/20 border focus:border-flash-primary rounded-xl px-4 py-2 text-white outline-none transition-colors w-full ${
+              errors.firstName ? "border-red-500" : "border-white/10"
+            }`}
+          />
+        </div>
+        <div className="flex-1">
+          <label className={`block text-xs mb-1 ${errors.lastName ? "text-red-500" : "text-flash-text-muted"}`}>
+            {t("last_name")}
+          </label>
+          <input
+            type="text"
+            value={lastName}
+            onChange={(e) => {
+              setLastName(e.target.value);
+              if (errors.lastName) setErrors({ ...errors, lastName: false });
+            }}
+            placeholder={t("last_name_placeholder")}
+            className={`bg-black/20 border focus:border-flash-primary rounded-xl px-4 py-2 text-white outline-none transition-colors w-full ${
+              errors.lastName ? "border-red-500" : "border-white/10"
+            }`}
+          />
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row gap-3">

@@ -21,10 +21,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             raise HTTPException(status_code=404, detail="Beta not found")
         
         beta_dict = beta.model_dump()
-        author = await UserDocument.get(beta.author_id)
-        if author:
-            beta_dict["author_name"] = f"{author.first_name} {author.last_name}"
-        else:
+        if "author_name" not in beta_dict or not beta_dict["author_name"]:
             beta_dict["author_name"] = "-"
             
         beta_dict["is_liked_by_me"] = False
@@ -53,7 +50,9 @@ class BetaDocsCoreService(BetaDocsBaseService):
             beta = BetaDocument(
                 name=name,
                 route_id=route.id,
-                author_id=user.id
+                author_id=user.id,
+                author_name=f"{user.first_name} {user.last_name}",
+                author_picture=user.picture
             )
             try:
                 beta = await beta.insert()
@@ -239,17 +238,9 @@ class BetaDocsCoreService(BetaDocsBaseService):
             liked_beta_ids = {like.beta_id for like in likes}
         
         result = []
-        users_cache = {}
         for beta in betas:
             beta_dict = beta.model_dump()
-            author_id = beta.author_id
-            if author_id not in users_cache:
-                users_cache[author_id] = await UserDocument.get(author_id)
-            
-            author = users_cache[author_id]
-            if author:
-                beta_dict["author_name"] = f"{author.first_name} {author.last_name}"
-            else:
+            if "author_name" not in beta_dict or not beta_dict["author_name"]:
                 beta_dict["author_name"] = "-"
             
             beta_dict["is_liked_by_me"] = beta.id in liked_beta_ids
@@ -271,10 +262,34 @@ class BetaDocsCoreService(BetaDocsBaseService):
             liked_beta_ids = {like.beta_id for like in likes}
         
         result = []
-        author_name = f"{user.first_name} {user.last_name}"
         for beta in betas:
             beta_dict = beta.model_dump()
-            beta_dict["author_name"] = author_name
+            beta_dict["is_liked_by_me"] = beta.id in liked_beta_ids
+            result.append(beta_dict)
+            
+        return result
+
+    @staticmethod
+    async def get_user_betas(user_id: str, current_user: Optional[UserDocument] = None, page: int = 1, limit: int = 20) -> list[dict]:
+        try:
+            user_oid = PydanticObjectId(user_id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid user ID")
+            
+        skip = (page - 1) * limit
+        betas = await BetaDocument.find(
+            BetaDocument.author_id == user_oid
+        ).sort("-id").skip(skip).limit(limit).to_list()
+        
+        liked_beta_ids = set()
+        if current_user and betas:
+            beta_ids = [b.id for b in betas]
+            likes = await BetaLike.find({"user_id": current_user.id, "beta_id": {"$in": beta_ids}}).to_list()
+            liked_beta_ids = {like.beta_id for like in likes}
+        
+        result = []
+        for beta in betas:
+            beta_dict = beta.model_dump()
             beta_dict["is_liked_by_me"] = beta.id in liked_beta_ids
             result.append(beta_dict)
             

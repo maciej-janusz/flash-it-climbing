@@ -117,6 +117,7 @@ class TopoOut(IndexedModel):
     crag_id: PyObjectId = Field(..., description="ID of the associated crag")
     author_id: PyObjectId = Field(..., description="ID of the author")
     author_name: Optional[str] = Field(None, description="Full name of the author")
+    author_picture: Optional[str] = Field(None, description="URL of the author's picture")
     likes_count: int = Field(default=0, description="Number of likes")
     is_liked_by_me: bool = Field(default=False, description="Whether the current user liked this topo")
     created_at: datetime = Field(..., description="Creation date")

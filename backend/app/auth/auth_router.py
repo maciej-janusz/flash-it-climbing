@@ -8,6 +8,8 @@ from beanie import PydanticObjectId
 from app.services.storage import StorageService
 from fastapi import UploadFile, File, Depends, APIRouter, HTTPException
 from app.models.users import UserDocument
+from app.models.betadocs import BetaDocument
+from app.models.topos import TopoDocument
 
 router = APIRouter()
 settings = get_settings()
@@ -54,6 +56,14 @@ async def upload_avatar(
 
     user.picture = url
     await user.save()
+    
+    await BetaDocument.find(BetaDocument.author_id == user.id).update(
+        {"$set": {"author_picture": url}}
+    )
+    await TopoDocument.find(TopoDocument.author_id == user.id).update(
+        {"$set": {"author_picture": url}}
+    )
+    
     return {"picture": url}
 
 @router.delete("/users/me/avatar", tags=["users"])
@@ -66,6 +76,14 @@ async def delete_avatar(user: UserDocument = Depends(current_active_user)):
                 pass
         user.picture = None
         await user.save()
+        
+        await BetaDocument.find(BetaDocument.author_id == user.id).update(
+            {"$set": {"author_picture": None}}
+        )
+        await TopoDocument.find(TopoDocument.author_id == user.id).update(
+            {"$set": {"author_picture": None}}
+        )
+        
     return {"status": "ok"}
 
 @router.delete("/users/me", tags=["users"], status_code=status.HTTP_204_NO_CONTENT)

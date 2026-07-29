@@ -62,7 +62,8 @@ export interface BetaDocument {
   items: BetaItem[];
   route_id: string;
   author_id: string;
-  author_name?: string;
+  author_name: string;
+  author_picture?: string;
   thumbnail_url?: string;
   likes_count: number;
   is_liked_by_me: boolean;

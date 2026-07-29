@@ -177,5 +177,17 @@ export const topoApi = {
       console.error("Error fetching liked topos:", err);
       return [];
     }
+  },
+
+  getUserTopos: async (userId: string, page = 1, limit = 20): Promise<TopoDocument[]> => {
+    try {
+      const res = await api(`/v1/topos/user/${userId}?page=${page}&limit=${limit}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(normalizeId) as TopoDocument[] : [];
+    } catch (err) {
+      console.error("Error fetching user topos:", err);
+      return [];
+    }
   }
 };

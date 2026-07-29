@@ -76,3 +76,8 @@ async def get_my_liked_topos(page: int = 1, limit: int = 20, user: UserDocument 
 async def get_my_topos(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
     """Fetch topos created by the logged in user"""
     return await ToposCoreService.get_my_topos(user, page, limit)
+
+@router.get("/user/{user_id}", response_model=List[TopoOut])
+async def get_user_topos(user_id: str, page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user_optional)):
+    """Fetch topos created by a specific user"""
+    return await ToposCoreService.get_user_topos(user_id, user, page, limit)
