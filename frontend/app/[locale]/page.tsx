@@ -3,6 +3,7 @@ import { Plus, Mountain, MapPin } from "lucide-react";
 import { FeatureCard } from "@/components/home/FeatureCard";
 import { getTranslations } from "next-intl/server";
 import { IndexCard } from "@/components/home/IndexCard";
+import { RouteRecommendations } from "@/components/home/RouteRecommendations";
 
 export default async function HomePage() {
   const t = await getTranslations('Home');
@@ -16,6 +17,7 @@ export default async function HomePage() {
   return (
     <div className="flex flex-1 flex-col gap-12">
       <IndexCard />
+      <RouteRecommendations />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {features.map((item, i) => (
           <FeatureCard 

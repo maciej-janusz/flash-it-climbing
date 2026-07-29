@@ -3,6 +3,7 @@
 import { Activity, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CLIMBING_GRADES } from "@/lib/grades";
+import { TagOut } from "@/types/api";
 
 interface ProfileSetupPreferencesProps {
   sportLevelOs: string;
@@ -15,7 +16,7 @@ interface ProfileSetupPreferencesProps {
   setBoulderLevelRp: (val: string) => void;
   boulderLevelFlash: string;
   setBoulderLevelFlash: (val: string) => void;
-  tags: string[];
+  tags: TagOut[];
   selectedTags: string[];
   toggleTag: (tag: string) => void;
 }
@@ -36,7 +37,12 @@ export function ProfileSetupPreferences({
   toggleTag,
 }: ProfileSetupPreferencesProps) {
   const t = useTranslations("ProfileSetup");
-  const tTags = useTranslations("Tags");
+  
+  const tagsByCategory = tags.reduce((acc, tag) => {
+    if (!acc[tag.category]) acc[tag.category] = [];
+    acc[tag.category].push(tag);
+    return acc;
+  }, {} as Record<string, TagOut[]>);
 
   return (
     <div className="bg-white/5 border border-white/10 rounded-3xl p-6 md:p-8 backdrop-blur-md relative overflow-hidden shadow-xl">
@@ -186,20 +192,29 @@ export function ProfileSetupPreferences({
         {/* Tags */}
         <div>
           <label className="block text-base font-bold text-white mb-4">{t("fav_style")}</label>
-          <div className="flex flex-wrap gap-3">
-            {tags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => toggleTag(tag)}
-                className={`px-5 py-3 rounded-2xl text-sm font-black transition-all duration-300 border-2 ${
-                  selectedTags.includes(tag)
-                    ? "bg-flash-primary/10 border-flash-primary text-flash-primary shadow-[0_0_20px_-5px_rgba(242,92,5,0.3)] scale-[1.02]"
-                    : "bg-black/40 border-white/5 text-white/60 hover:bg-white/10 hover:text-white hover:border-white/20"
-                }`}
-              >
-                {tTags(tag)}
-              </button>
+          <div className="space-y-6">
+            {Object.entries(tagsByCategory).map(([category, catTags]) => (
+              <div key={category}>
+                <h3 className="text-xs font-bold text-flash-text-muted mb-3 uppercase tracking-wider">
+                  {category}
+                </h3>
+                <div className="flex flex-wrap gap-3">
+                  {catTags.map((tag) => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTag(tag.id)}
+                      className={`px-5 py-3 rounded-2xl text-sm font-black transition-all duration-300 border-2 ${
+                        selectedTags.includes(tag.id)
+                          ? "bg-flash-primary/10 border-flash-primary text-flash-primary shadow-[0_0_20px_-5px_rgba(242,92,5,0.3)] scale-[1.02]"
+                          : "bg-black/40 border-white/5 text-white/60 hover:bg-white/10 hover:text-white hover:border-white/20"
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         </div>

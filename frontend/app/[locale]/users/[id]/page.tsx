@@ -31,7 +31,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         </Suspense>
         
         <Suspense fallback={<div className="h-64 flex items-center justify-center"><div className="w-8 h-8 border-4 border-flash-primary border-t-transparent rounded-full animate-spin"></div></div>}>
-          <ProfileStats user={user} t={t} />
+          <ProfileStats user={user} />
         </Suspense>
 
         <Suspense fallback={<div className="mt-12 h-64 flex items-center justify-center"><div className="w-8 h-8 border-4 border-flash-primary border-t-transparent rounded-full animate-spin"></div></div>}>

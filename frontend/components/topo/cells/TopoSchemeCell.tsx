@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { TopoPoint, TopoScheme } from "@/types/topo";
 import { TopoRouteTable } from "./scheme/TopoRouteTable";
 import { TopoVectorCanvas } from "./scheme/TopoVectorCanvas";
@@ -25,12 +25,23 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
   const [isUploading, setIsUploading] = useState(false);
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
 
+  const isFirstRender = useRef(true);
+  const onChangeRef = useRef(onChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    onChangeRef.current?.(scheme);
+  }, [scheme]);
+
   const updateSchemeState = (updated: TopoScheme | ((prev: TopoScheme) => TopoScheme)) => {
-    setScheme(prev => {
-      const next = typeof updated === 'function' ? updated(prev) : updated;
-      onChange?.(next);
-      return next;
-    });
+    setScheme(updated);
   };
 
   const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {

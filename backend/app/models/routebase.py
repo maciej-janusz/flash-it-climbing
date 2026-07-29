@@ -6,6 +6,9 @@ from beanie import PydanticObjectId
 from pydantic import Field, model_validator
 from app.models.utils import BaseDocument
 from app.schemas.routebase import RouteType, GeoPoint, LocationHistoryItem
+from pydantic import BaseModel
+
+from typing import Dict
 
 class RouteDocument(BaseDocument):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the route")
@@ -14,7 +17,8 @@ class RouteDocument(BaseDocument):
     crag_name: str = Field(..., min_length=2, max_length=64, description="Name of the associated crag")
     type: RouteType = Field(..., description="Either lead or boulder")
     search_tokens: List[str] = []
-    tag_stats: dict[str, int] = Field(default={}, description="Atomic counts of tags from BetaDocs")
+    tag_stats: Dict[str, int] = Field(default_factory=dict, description="Counts of tags from BetaDocs and TopoDocs")
+    beta_cnt: int = Field(0, description="Total number of betas for this route")
 
     @model_validator(mode='after')
     def validate_grade_casing(self) -> 'RouteDocument':
@@ -30,6 +34,7 @@ class RouteDocument(BaseDocument):
             IndexModel([("type", 1)]),
             IndexModel([("crag_id", 1)]),
             IndexModel([("search_tokens", 1)]),
+            IndexModel([("beta_cnt", -1)]),
             IndexModel(
                 [
                     ("name", 1), 

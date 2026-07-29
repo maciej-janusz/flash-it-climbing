@@ -3,18 +3,20 @@ import { authApi } from "@/lib/authApi";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { Mail, ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { ProfileSetupBasicData } from "@/components/profile-setup/ProfileSetupBasicData";
 import { ProfileSetupPreferences } from "@/components/profile-setup/ProfileSetupPreferences";
+import { TagOut } from "@/types/api";
 
 export default function ProfileSetupPage() {
   const { user, loading, refreshUser } = useAuth();
   const router = useRouter();
   const t = useTranslations("ProfileSetup");
   const tProfile = useTranslations("Profile");
-  const [tags, setTags] = useState<string[]>([]);
+  const locale = useLocale();
+  const [tags, setTags] = useState<TagOut[]>([]);
 
   const [height, setHeight] = useState<string>("");
   const [birthYear, setBirthYear] = useState<string>("");
@@ -34,7 +36,9 @@ export default function ProfileSetupPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`)
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
+      headers: { "Accept-Language": locale }
+    })
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) setTags(data);

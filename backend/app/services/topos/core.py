@@ -9,6 +9,9 @@ from app.services.storage import StorageService
 from app.services.utils import validate_id
 from beanie import PydanticObjectId
 from .base import ToposBaseService
+import logging
+
+logger = logging.getLogger(__name__)
 
 class ToposCoreService(ToposBaseService):
     @staticmethod
@@ -35,7 +38,8 @@ class ToposCoreService(ToposBaseService):
     async def create_topo(topo_info: TopoCreate, user: UserDocument) -> dict:
         try:
             crag = await CragDocument.get(topo_info.crag_id)
-        except:
+        except Exception as e:
+            logger.error(f"Error fetching crag {topo_info.crag_id}: {e}", exc_info=True)
             raise HTTPException(status_code=400, detail="Cannot fetch crag")
 
         if crag is None:
@@ -59,7 +63,8 @@ class ToposCoreService(ToposBaseService):
             except DuplicateKeyError:
                 counter += 1
                 name = f"{base_name} {counter}"
-            except Exception:
+            except Exception as e:
+                logger.error(f"Error inserting TopoDocument: {e}", exc_info=True)
                 raise HTTPException(status_code=400, detail="Invalid fields") 
                 
         topo_data = dict(topo)
@@ -73,7 +78,8 @@ class ToposCoreService(ToposBaseService):
         topo.name = payload.name
         try:
             await topo.save()
-        except Exception:
+        except Exception as e:
+            logger.error(f"Error saving topo name update: {e}", exc_info=True)
             raise HTTPException(status_code=400, detail="Topo with this name already exists in the crag")
         return None
 
@@ -139,13 +145,13 @@ class ToposCoreService(ToposBaseService):
             from app.models.likes import TopoLike
             await TopoLike.find({"topo_id": topo.id}).delete()
         except Exception as e:
-            print(f"Failed to delete likes for topo {topo_id}: {e}")
+            logger.error(f"Failed to delete likes for topo {topo_id}: {e}", exc_info=True)
             
         for url in urls_to_delete:
             try:
                 await StorageService.delete_file(url)
             except Exception as e:
-                print(f"Failed to delete {url}: {e}")
+                logger.error(f"Failed to delete {url}: {e}", exc_info=True)
 
     @staticmethod
     async def delete_section(topo_id: str, payload: SectionDelete, user: UserDocument) -> None:
@@ -200,7 +206,8 @@ class ToposCoreService(ToposBaseService):
     async def get_crag_topos(crag_id: str, user: Optional[UserDocument] = None) -> list[dict]:
         try:
             crag_oid = PydanticObjectId(crag_id)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Invalid crag_id '{crag_id}': {e}")
             raise HTTPException(status_code=400, detail="Invalid crag ID")
         topos = await TopoDocument.find(TopoDocument.crag_id == crag_oid).to_list()
         
@@ -248,7 +255,8 @@ class ToposCoreService(ToposBaseService):
     async def get_user_topos(user_id: str, current_user: Optional[UserDocument] = None, page: int = 1, limit: int = 20) -> list[dict]:
         try:
             user_oid = PydanticObjectId(user_id)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Invalid user_id '{user_id}': {e}")
             raise HTTPException(status_code=400, detail="Invalid user ID")
             
         skip = (page - 1) * limit

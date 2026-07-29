@@ -4,19 +4,29 @@ import React, { useEffect, useState } from 'react';
 import { TopoScheme } from '@/types/topo';
 import { Route } from '@/types/api';
 import { routebaseApi } from '@/lib/routebaseApi';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { TagOut } from '@/types/api';
 import { Layers } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 
 export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId: string }) {
   const t = useTranslations("Topo");
-  const tTags = useTranslations("Tags");
+  const locale = useLocale();
   const [routes, setRoutes] = useState<Route[]>([]);
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
+  const [tags, setTags] = useState<TagOut[]>([]);
 
   useEffect(() => {
     routebaseApi.getRoutesByCrag(cragId).then(setRoutes).catch(console.error);
-  }, [cragId]);
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
+      headers: { "Accept-Language": locale }
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setTags(data);
+      })
+      .catch(console.error);
+  }, [cragId, locale]);
 
   if (!item.image_url) {
     return <div className="p-8 text-center text-flash-text-muted">{t("no_scheme_image")}</div>;
@@ -118,6 +128,8 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
                   <th className="px-4 py-3">{t("scheme_route")}</th>
                   <th className="px-4 py-3 min-w-[200px]">{t("scheme_formations")}</th>
                   <th className="px-4 py-3 min-w-[200px]">{t("scheme_style")}</th>
+                  <th className="px-4 py-3 w-20 text-center">{t("scheme_length")}</th>
+                  <th className="px-4 py-3 w-20 text-center">{t("scheme_bolts")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -149,21 +161,31 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
                       </td>
                       <td className="px-4 py-3 whitespace-normal align-middle">
                         <div className="flex flex-wrap items-center gap-1">
-                          {line.metadata?.formations?.map(f => (
+                          {line.metadata?.formations?.map(f => {
+                            const t = tags.find(tag => tag.id === f);
+                            return (
                             <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
-                              {tTags(f as any)}
+                              {t ? t.name : "..."}
                             </span>
-                          ))}
+                          )})}
                         </div>
                       </td>
                       <td className="px-4 py-3 whitespace-normal align-middle">
                         <div className="flex flex-wrap items-center gap-1">
-                          {line.metadata?.styles?.map(s => (
+                          {line.metadata?.styles?.map(s => {
+                            const t = tags.find(tag => tag.id === s);
+                            return (
                             <span key={s} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30 whitespace-nowrap">
-                              {tTags(s as any)}
+                              {t ? t.name : "..."}
                             </span>
-                          ))}
+                          )})}
                         </div>
+                      </td>
+                      <td className="px-4 py-3 align-middle text-center font-bold text-white text-sm">
+                        {line.metadata?.length ? `${line.metadata.length}m` : "-"}
+                      </td>
+                      <td className="px-4 py-3 align-middle text-center font-bold text-white text-sm">
+                        {line.metadata?.bolts_count || "-"}
                       </td>
                     </tr>
                   )

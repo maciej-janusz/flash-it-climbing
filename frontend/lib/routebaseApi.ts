@@ -98,6 +98,17 @@ export const routebaseApi = {
     }
   },
 
+  getRecommendations: async (limit: number = 20, lat?: number, lng?: number) => {
+    const params = new URLSearchParams({ limit: limit.toString() });
+    if (lat !== undefined && lng !== undefined) {
+      params.append("lat", lat.toString());
+      params.append("lng", lng.toString());
+    }
+    const res = await api(`/v1/recommendations?${params.toString()}`);
+    const data = await res.json();
+    return Array.isArray(data) ? data.map(item => normalizeId<Route>(item)) : [];
+  },
+
   createRoute: async (route: CreateRouteRequest): Promise<{ success: boolean; id?: string; error?: string }> => {
     try {
       const res = await api(`/v1/routebase/route`, {

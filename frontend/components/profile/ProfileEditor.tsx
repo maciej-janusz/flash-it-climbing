@@ -3,11 +3,12 @@ import { authApi } from "@/lib/authApi";
 
 import { useEffect, useState } from "react";
 import { Loader2, Save, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { useToast } from "@/hooks/useToast";
 import { CLIMBING_GRADES } from "@/lib/grades";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useRouter } from "@/i18n/routing";
+import { TagOut } from "@/types/api";
 
 interface ProfileEditorProps {
   user: any;
@@ -22,6 +23,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   const toast = useToast();
   const { logout } = useAuth();
   const router = useRouter();
+  const locale = useLocale();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -34,7 +36,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   const [boulderLevelRp, setBoulderLevelRp] = useState<string>("");
   const [boulderLevelFlash, setBoulderLevelFlash] = useState<string>("");
   const [routePreferences, setRoutePreferences] = useState<string[]>([]);
-  const [availableTags, setAvailableTags] = useState<string[]>([]);
+  const [availableTags, setAvailableTags] = useState<TagOut[]>([]);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -55,13 +57,21 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   }, [user]);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`)
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
+      headers: { "Accept-Language": locale }
+    })
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) setAvailableTags(data);
       })
       .catch((err) => console.error("Failed to fetch tags", err));
   }, []);
+
+  const tagsByCategory = availableTags.reduce((acc, tag) => {
+    if (!acc[tag.category]) acc[tag.category] = [];
+    acc[tag.category].push(tag);
+    return acc;
+  }, {} as Record<string, TagOut[]>);
 
   const handleSaveProfile = async () => {
     const newErrors: Record<string, boolean> = {};
@@ -291,31 +301,38 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
       </div>
 
       <div>
-        <label className="block text-xs text-flash-text-muted mb-1">{tSetup("preferences")}</label>
-        <div className="flex flex-wrap gap-2">
-          {availableTags.map((tag) => {
-            const isSelected = routePreferences.includes(tag);
-            return (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => {
-                  if (isSelected) {
-                    setRoutePreferences((prev) => prev.filter((t) => t !== tag));
-                  } else {
-                    setRoutePreferences((prev) => [...prev, tag]);
-                  }
-                }}
-                className={`px-3 py-1 text-xs rounded-full border transition-colors ${
-                  isSelected
-                    ? "bg-flash-primary/20 border-flash-primary text-flash-primary"
-                    : "bg-black/20 border-white/10 text-flash-text-muted hover:text-white"
-                }`}
-              >
-                {tTags(tag)}
-              </button>
-            );
-          })}
+        <label className="block text-xs text-flash-text-muted mb-3">{tSetup("preferences")}</label>
+        <div className="space-y-4">
+          {Object.entries(tagsByCategory).map(([category, catTags]) => (
+            <div key={category}>
+              <h3 className="text-[10px] font-bold text-flash-text-muted/70 mb-2 uppercase tracking-wider">{category}</h3>
+              <div className="flex flex-wrap gap-2">
+                {catTags.map((tag) => {
+                  const isSelected = routePreferences.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          setRoutePreferences((prev) => prev.filter((t) => t !== tag.id));
+                        } else {
+                          setRoutePreferences((prev) => [...prev, tag.id]);
+                        }
+                      }}
+                      className={`px-3 py-1 text-xs rounded-full border transition-colors ${
+                        isSelected
+                          ? "bg-flash-primary/20 border-flash-primary text-flash-primary"
+                          : "bg-black/20 border-white/10 text-flash-text-muted hover:text-white"
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -1,7 +1,9 @@
 "use client";
 
 import { User, Mail } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
+import { useEffect, useState } from "react";
+import { TagOut } from "@/types/api";
 
 interface ProfileDetailsProps {
   user: any;
@@ -9,8 +11,20 @@ interface ProfileDetailsProps {
 
 export function ProfileDetails({ user }: ProfileDetailsProps) {
   const t = useTranslations("Profile");
-  const tTags = useTranslations("Tags");
   const tSetup = useTranslations("ProfileSetup");
+  const locale = useLocale();
+  const [tags, setTags] = useState<TagOut[]>([]);
+
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
+      headers: { "Accept-Language": locale }
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setTags(data);
+      })
+      .catch(console.error);
+  }, [locale]);
 
   return (
     <>
@@ -100,14 +114,16 @@ export function ProfileDetails({ user }: ProfileDetailsProps) {
           </h3>
           <div className="w-full">
             <div className="flex flex-wrap gap-1.5">
-              {user.route_preferences.map((tag: string) => (
+              {user.route_preferences.map((tagId: string) => {
+                const tag = tags.find(t => t.id === tagId);
+                return (
                 <span
-                  key={tag}
+                  key={tagId}
                   className="px-2.5 py-1 bg-flash-primary/10 text-flash-primary text-xs rounded-lg border border-flash-primary/20"
                 >
-                  {tTags(tag)}
+                  {tag ? tag.name : "..."}
                 </span>
-              ))}
+              )})}
             </div>
           </div>
         </div>

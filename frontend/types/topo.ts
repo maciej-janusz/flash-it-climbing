@@ -1,14 +1,11 @@
 export type TopoItemType = "desc" | "media" | "scheme";
 export type TopoMediaType = "image" | "video";
 
-export type TopoFormationType = "overhang" | "roof" | "vertical" | "slab" | "dihedral" | "crack" | "chimney";
-export type TopoStyleType = "crimpy" | "slopery" | "pinchy" | "pockety" | "juggy" | "powerful" | "technical" | "dynamic" | "static" | "endurance" | "balance" | "shouldery";
-
 export interface TopoRouteMetadata {
   length: number | null;
   safety: string | null;
-  formations: TopoFormationType[];
-  styles: TopoStyleType[];
+  formations: string[];
+  styles: string[];
   bolts_count: number | null;
 }
 

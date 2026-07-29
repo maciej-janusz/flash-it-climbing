@@ -1,11 +1,29 @@
-import { PublicUser } from "@/types/api";
+"use client";
+
+import { PublicUser, TagOut } from "@/types/api";
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 
 interface ProfileStatsProps {
   user: PublicUser;
-  t: any; // translation function
 }
 
-export function ProfileStats({ user, t }: ProfileStatsProps) {
+export function ProfileStats({ user }: ProfileStatsProps) {
+  const locale = useLocale();
+  const t = useTranslations("PublicProfile");
+  const [tags, setTags] = useState<TagOut[]>([]);
+
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
+      headers: { "Accept-Language": locale }
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setTags(data);
+      })
+      .catch(console.error);
+  }, [locale]);
+
   return (
     <div className="max-w-4xl mx-auto p-6 md:p-8 space-y-8">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -57,11 +75,13 @@ export function ProfileStats({ user, t }: ProfileStatsProps) {
           
           {user.route_preferences && user.route_preferences.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              {user.route_preferences.map((pref) => (
+              {user.route_preferences.map((pref) => {
+                const tag = tags.find(t => t.id === pref);
+                return (
                 <span key={pref} className="px-4 py-2 bg-blue-500/10 text-blue-400 rounded-xl font-medium border border-blue-500/20">
-                  {t(`preferences_options.${pref}`)}
+                  {tag ? tag.name : "..."}
                 </span>
-              ))}
+              )})}
             </div>
           ) : (
             <p className="text-flash-text-muted italic">{t("no_preferences")}</p>

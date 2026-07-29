@@ -2,13 +2,15 @@ import { ReactRenderer } from '@tiptap/react';
 import tippy, { Instance as TippyInstance } from 'tippy.js';
 import { HashtagList } from './HashtagList';
 
-export default function getHashtagSuggestion(tTags: (key: string) => string, getAvailableTags: () => string[]) {
+import { TagOut } from '@/types/api';
+
+export default function getHashtagSuggestion(getAvailableTags: () => TagOut[]) {
   return {
     char: '#',
     items: ({ query }: { query: string }) => {
-      const allTags = getAvailableTags().map(key => ({
-        id: key,
-        label: tTags(key)
+      const allTags = getAvailableTags().map(tag => ({
+        id: tag.id,
+        label: tag.name
       }));
       
       return allTags.filter(item => item.label.toLowerCase().includes(query.toLowerCase()) || item.id.toLowerCase().includes(query.toLowerCase()));

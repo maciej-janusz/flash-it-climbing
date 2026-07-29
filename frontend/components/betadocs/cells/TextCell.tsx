@@ -5,12 +5,13 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo } from 'lucide-react';
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { useDebouncedCallback } from '@/lib/hooks';
 import Mention from '@tiptap/extension-mention';
 import getSuggestion from './text/mentionSuggestion';
 import getHashtagSuggestion from './text/hashtagSuggestion';
 import { HoldTagExtension } from './text/HoldTagExtension';
+import { TagOut } from '@/types/api';
 
 const Hashtag = Mention.extend({
   name: 'hashtag',
@@ -29,6 +30,7 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
   const [content, setContent] = useState(initialContent);
   const t = useTranslations(namespace as any);
   const tTags = useTranslations('Tags');
+  const locale = useLocale();
   
   const debouncedOnChange = useDebouncedCallback((html: string) => {
     onChange?.(html);
@@ -36,11 +38,13 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
 
   const allSectionsRef = useRef(allSections);
   const listenersRef = useRef<Set<Function>>(new Set());
-  const tagsRef = useRef<string[]>([]);
+  const tagsRef = useRef<TagOut[]>([]);
   
   useEffect(() => {
     // Fetch tags from backend
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/v1/metadata/tags`)
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/v1/metadata/tags`, {
+      headers: { "Accept-Language": locale }
+    })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -55,12 +59,23 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
     listenersRef.current.forEach(cb => cb(allSections));
   }, [allSections]);
 
+  const lastStatusRef = useRef<{ title: string; hint: string } | null>(null);
+
   useEffect(() => {
     if (onStatusChange) {
-      if (isFocused) {
-        onStatusChange({ title: t('text_edit_title'), hint: t('text_edit_hint') });
-      } else {
-        onStatusChange(null);
+      const newStatus = isFocused 
+        ? { title: t('text_edit_title'), hint: t('text_edit_hint') } 
+        : null;
+
+      // Only trigger if status actually changed
+      if (
+        (lastStatusRef.current === null && newStatus !== null) ||
+        (lastStatusRef.current !== null && newStatus === null) ||
+        (lastStatusRef.current && newStatus && 
+          (lastStatusRef.current.title !== newStatus.title || lastStatusRef.current.hint !== newStatus.hint))
+      ) {
+        lastStatusRef.current = newStatus;
+        onStatusChange(newStatus);
       }
     }
   }, [isFocused, onStatusChange, t]);
@@ -98,7 +113,7 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
         HTMLAttributes: {
           class: 'hashtag font-bold text-flash-primary bg-flash-primary/10 px-1.5 py-0.5 rounded cursor-pointer hover:bg-flash-primary/20 transition-colors',
         },
-        suggestion: getHashtagSuggestion(tTags, () => tagsRef.current),
+        suggestion: getHashtagSuggestion(() => tagsRef.current),
       }),
     ],
     content: initialContent,

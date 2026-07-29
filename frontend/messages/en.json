@@ -51,6 +51,7 @@
     "oauth_success": "Welcome back! Logged in successfully.",
     "oauth_error": "An error occurred during authorization.",
     "login_success": "Logged in successfully!",
+    "logout_success": "Logged out successfully!",
     "login_error": "Login error",
     "register_success": "Account created! You can now log in.",
     "register_error": "Registration error",
@@ -609,6 +610,8 @@
     "scheme_confirm_delete": "Remove this line from the scheme?",
     "scheme_formations": "Formations",
     "scheme_style": "Style",
+    "scheme_length": "Length (m)",
+    "scheme_bolts": "Bolts",
     "scheme_err_delete": "Delete error",
     "scheme_err_metadata": "Metadata update error",
     "scheme_draw_hint": "Click to draw. Drag points to move. <br></br><primary>Enter</primary> - Finish. <primary>Backspace</primary> - Undo.",
@@ -632,6 +635,16 @@
     "creating": "Creating...",
     "no_topos_yet": "No topos yet",
     "no_topos_desc": "No one has created a vector Topo guide for this crag yet.",
-    "topos_subtitle": "Discover and share interactive crag schemes."
+    "topos_subtitle": "Discover and share interactive rock climbing schemes."
+  },
+  "Dashboard": {
+    "recommended_for_you": "Recommended for You",
+    "local_results": "Local",
+    "complete_profile_hint": "Complete your profile (favorite tags and climbing level) to receive personalized recommendations!",
+    "btn_complete_profile": "Complete Profile",
+    "betas": "betas",
+    "login_to_personalize": "Log in to set your level and favorite climbing styles. The system will automatically pick the perfect routes for you!",
+    "available_after_login": "Available after login",
+    "no_matches": "We couldn't find any routes matching your current stats (grades and tags). Try adding more favorite tags!"
   }
 }

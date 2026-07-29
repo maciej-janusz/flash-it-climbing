@@ -48,19 +48,30 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
   const [videoInput, setVideoInput] = useState('');
 
 
+  const lastStatusRef = useRef<{ title: string; hint: string } | null>(null);
+
   useEffect(() => {
     if (onStatusChange) {
+      let newStatus = null;
       if (isFocused) {
         if (!mediaUrl) {
-          onStatusChange({ title: t('media_add_title'), hint: t('media_add_hint') });
+          newStatus = { title: t('media_add_title'), hint: t('media_add_hint') };
         } else {
-          onStatusChange({ title: t('media_preview_title'), hint: mediaType === 'video' ? t('media_preview_video') : t('media_preview_image') });
+          newStatus = { title: t('media_preview_title'), hint: mediaType === 'video' ? t('media_preview_video') : t('media_preview_image') };
         }
-      } else {
-        onStatusChange(null);
+      }
+      
+      if (
+        (lastStatusRef.current === null && newStatus !== null) ||
+        (lastStatusRef.current !== null && newStatus === null) ||
+        (lastStatusRef.current && newStatus && 
+          (lastStatusRef.current.title !== newStatus.title || lastStatusRef.current.hint !== newStatus.hint))
+      ) {
+        lastStatusRef.current = newStatus;
+        onStatusChange(newStatus);
       }
     }
-  }, [isFocused, mediaUrl, mediaType, onStatusChange]);
+  }, [isFocused, mediaUrl, mediaType, onStatusChange, t]);
 
   const emitChange = (url: string, type: 'image' | 'video') => {
     if (onChange) {

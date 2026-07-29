@@ -7,10 +7,13 @@ from app.models.users import UserDocument
 from app.models.likes import BetaLike
 from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, RouteScheme, RouteMedia, ImageMedia, VideoMedia, BetaItem
 from app.services.storage import StorageService
-from app.services.utils import validate_id
+from app.services.utils import validate_id, extract_tags
+from app.services.tags_aggregator import TagsAggregator
 from .base import BetaDocsBaseService
 from beanie import PydanticObjectId
+import logging
 
+logger = logging.getLogger(__name__)
 
 class BetaDocsCoreService(BetaDocsBaseService):
     @staticmethod
@@ -36,7 +39,8 @@ class BetaDocsCoreService(BetaDocsBaseService):
     async def create_beta(beta_info: BetaCreate, user: UserDocument) -> dict:
         try:
             route = await RouteDocument.get(beta_info.route_id)
-        except:
+        except Exception as e:
+            logger.error(f"Error fetching route {beta_info.route_id}: {e}", exc_info=True)
             raise HTTPException(status_code=400, detail="Cannot fetch route")
 
         if route is None:
@@ -60,9 +64,12 @@ class BetaDocsCoreService(BetaDocsBaseService):
             except DuplicateKeyError:
                 counter += 1
                 name = f"{base_name} {counter}"
-            except Exception:
+            except Exception as e:
+                logger.error(f"Error inserting BetaDocument: {e}", exc_info=True)
                 raise HTTPException(status_code=400, detail="Invalid fields") 
                 
+        await route.update({"$inc": {"beta_cnt": 1}})
+        
         crag = await CragDocument.get(route.crag_id)
         if crag:
             await crag.update({"$inc": {"beta_cnt": 1}})
@@ -80,7 +87,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         urls_to_delete = []
         for item in beta.items:
             if item.item_type == "desc" and getattr(item, "description", None):
-                tags_to_remove.extend(list(BetaDocsCoreService.extract_tags(item.description)))
+                tags_to_remove.extend(list(extract_tags(item.description)))
             elif isinstance(item, RouteScheme):
                 if item.image_url:
                     urls_to_delete.append(item.image_url)
@@ -98,6 +105,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         
         route = await RouteDocument.get(beta.route_id)
         if route:
+            await route.update({"$inc": {"beta_cnt": -1}})
             crag = await CragDocument.get(route.crag_id)
             if crag:
                 await crag.update({"$inc": {"beta_cnt": -1}})
@@ -111,7 +119,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
                 pass
         
         if tags_to_remove:
-            await BetaDocsCoreService.modify_tag_stats(beta.route_id, tags_to_remove=tags_to_remove)
+            await TagsAggregator.modify_tag_stats(beta.route_id, tags_to_remove=tags_to_remove)
         return None
 
     @staticmethod
@@ -120,7 +128,8 @@ class BetaDocsCoreService(BetaDocsBaseService):
         beta.name = payload.name
         try:
             await beta.save()
-        except Exception:
+        except Exception as e:
+            logger.error(f"Error saving beta name update: {e}", exc_info=True)
             raise HTTPException(status_code=400, detail="Beta with this name already exists in the route")
         return None
 
@@ -158,9 +167,9 @@ class BetaDocsCoreService(BetaDocsBaseService):
         await beta.save()
         
         if payload.data.item_type == "desc" and getattr(payload.data, "description", None):
-            tags_to_add = list(BetaDocsCoreService.extract_tags(payload.data.description))
+            tags_to_add = list(extract_tags(payload.data.description))
             if tags_to_add:
-                await BetaDocsCoreService.modify_tag_stats(beta.route_id, tags_to_add=tags_to_add)
+                await TagsAggregator.modify_tag_stats(beta.route_id, tags_to_add=tags_to_add)
                 
         return payload.data
 
@@ -203,9 +212,9 @@ class BetaDocsCoreService(BetaDocsBaseService):
                     except Exception:
                         pass
         elif deleted_item.item_type == "desc" and getattr(deleted_item, "description", None):
-            tags_to_remove = list(BetaDocsCoreService.extract_tags(deleted_item.description))
+            tags_to_remove = list(extract_tags(deleted_item.description))
             if tags_to_remove:
-                await BetaDocsCoreService.modify_tag_stats(beta.route_id, tags_to_remove=tags_to_remove)
+                await TagsAggregator.modify_tag_stats(beta.route_id, tags_to_remove=tags_to_remove)
         return None
 
     @staticmethod
@@ -226,7 +235,8 @@ class BetaDocsCoreService(BetaDocsBaseService):
     async def get_route_betas(route_id: str, user: Optional[UserDocument] = None) -> list[dict]:
         try:
             route_oid = PydanticObjectId(route_id)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Invalid route_id '{route_id}': {e}")
             raise HTTPException(status_code=400, detail="Invalid route ID")
         betas = await BetaDocument.find(BetaDocument.route_id == route_oid).to_list()
         
@@ -273,7 +283,8 @@ class BetaDocsCoreService(BetaDocsBaseService):
     async def get_user_betas(user_id: str, current_user: Optional[UserDocument] = None, page: int = 1, limit: int = 20) -> list[dict]:
         try:
             user_oid = PydanticObjectId(user_id)
-        except Exception:
+        except Exception as e:
+            logger.error(f"Invalid user_id '{user_id}': {e}")
             raise HTTPException(status_code=400, detail="Invalid user ID")
             
         skip = (page - 1) * limit
@@ -294,33 +305,3 @@ class BetaDocsCoreService(BetaDocsBaseService):
             result.append(beta_dict)
             
         return result
-
-    @staticmethod
-    def extract_tags(html: str) -> set:
-        if not html: return set()
-        import re
-        tags = set()
-        spans = re.findall(r'<span[^>]*data-type="hashtag"[^>]*>', html)
-        for span in spans:
-            match = re.search(r'data-id="([^"]+)"', span)
-            if match:
-                tags.add(match.group(1))
-        return tags
-
-    @staticmethod
-    async def modify_tag_stats(route_id: PydanticObjectId, tags_to_add: list = None, tags_to_remove: list = None) -> None:
-        if not tags_to_add: tags_to_add = []
-        if not tags_to_remove: tags_to_remove = []
-        
-        inc_query = {}
-        for t in tags_to_add:
-            inc_query[f"tag_stats.{t}"] = inc_query.get(f"tag_stats.{t}", 0) + 1
-        for t in tags_to_remove:
-            inc_query[f"tag_stats.{t}"] = inc_query.get(f"tag_stats.{t}", 0) - 1
-            
-        final_inc = {k: v for k, v in inc_query.items() if v != 0}
-        
-        if final_inc:
-            route = await RouteDocument.get(route_id)
-            if route:
-                await route.update({"$inc": final_inc})

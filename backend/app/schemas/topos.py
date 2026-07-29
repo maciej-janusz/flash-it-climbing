@@ -66,11 +66,11 @@ class TopoPoint(BasicModel):
     y: float = Field(..., ge=0, le=1, description="Y coordinate percentage (0-1)")
 
 class TopoRouteMetadata(BasicModel):
-    length: Optional[int] = Field(None, description="Długość drogi w metrach w ocenie autora Topo")
-    safety: Optional[str] = Field(None, description="np. 'Dobre spity', 'Runout', 'Niebezpieczna'")
-    formations: List[FormationType] = Field([], description="Formacja skały, np. pion, przewieszenie")
-    styles: List[StyleType] = Field([], description="Styl wspinania, np. techniczny, siłowy")
-    bolts_count: Optional[int] = Field(None, description="Liczba wpinek podana przez autora")
+    length: Optional[int] = Field(None, ge=0, description="Length [m]")
+    safety: Optional[str] = Field(None, description="Route safety")
+    formations: List[PyObjectId] = Field(default_factory=list, description="Formation")
+    styles: List[PyObjectId] = Field(default_factory=list, description="Climbing style")
+    bolts_count: Optional[int] = Field(None, ge=0, description="Liczba wpinek podana przez autora")
 
 class TopoLine(BasicModel):
     id: str = Field(default_factory=lambda: uuid.uuid4().hex[:8], description="Unique ID of the line")

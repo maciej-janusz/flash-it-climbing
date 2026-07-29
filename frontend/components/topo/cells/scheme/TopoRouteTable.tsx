@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { TopoScheme, TopoLine, TopoFormationType, TopoStyleType } from "@/types/topo";
-import { Route } from "@/types/api";
+import { TopoScheme, TopoLine } from "@/types/topo";
+import { Route, TagOut } from "@/types/api";
 import { routebaseApi } from "@/lib/routebaseApi";
 import { topoApi } from "@/lib/topoApi";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { Plus, Trash2, PenTool, Layers, Search, ChevronDown, Check, X, Loader2 } from "lucide-react";
 import { showToast } from "@/components/ui/Toast";
 import { CLIMBING_GRADES } from "@/lib/grades";
@@ -21,8 +21,7 @@ type TopoRouteTableProps = {
   onSchemeUpdated: (scheme: TopoScheme) => void;
 };
 
-const FORMATIONS: TopoFormationType[] = ["overhang", "roof", "vertical", "slab", "dihedral", "crack", "chimney"];
-const STYLES: TopoStyleType[] = ["crimpy", "slopery", "pinchy", "pockety", "juggy", "powerful", "technical", "dynamic", "static", "endurance", "balance", "shouldery"];
+
 
 export function TopoRouteTable({ 
   topoId, 
@@ -35,8 +34,11 @@ export function TopoRouteTable({
 }: TopoRouteTableProps) {
   const t = useTranslations("Topo");
   const tTags = useTranslations("Tags");
+  const locale = useLocale();
   const [cragRoutes, setCragRoutes] = useState<Route[]>([]);
   const [isLoadingRoutes, setIsLoadingRoutes] = useState(true);
+  const [formations, setFormations] = useState<TagOut[]>([]);
+  const [styles, setStyles] = useState<TagOut[]>([]);
 
   // Fast Add state
   const [isFastAdding, setIsFastAdding] = useState(false);
@@ -76,6 +78,18 @@ export function TopoRouteTable({
       .then(setCragRoutes)
       .catch(console.error)
       .finally(() => setIsLoadingRoutes(false));
+      
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
+      headers: { "Accept-Language": locale }
+    })
+      .then((res) => res.json())
+      .then((data: TagOut[]) => {
+        if (Array.isArray(data)) {
+          setFormations(data.filter(t => t.category === "formation"));
+          setStyles(data.filter(t => t.category === "style"));
+        }
+      })
+      .catch(console.error);
   }, [cragId]);
 
   const addLine = async (routeId: string) => {
@@ -220,6 +234,34 @@ export function TopoRouteTable({
     }
   };
 
+  const handleUpdateNumber = async (lineId: string, field: "length" | "bolts_count", value: string) => {
+    const parsed = value === "" ? null : parseInt(value, 10);
+    if (value !== "" && isNaN(parsed as number)) return;
+    if (parsed !== null && parsed < 0) return; // Frontend validation for negative values
+
+    const lineIndex = scheme.lines.findIndex(l => l.id === lineId);
+    if (lineIndex === -1) return;
+
+    const line = scheme.lines[lineIndex];
+    const newLines = [...scheme.lines];
+    newLines[lineIndex] = {
+      ...line,
+      metadata: {
+        ...line.metadata,
+        [field]: parsed
+      }
+    };
+
+    onSchemeUpdated({ ...scheme, lines: newLines });
+
+    try {
+      await topoApi.updateSchemeLineMetadata(topoId, sectionIndex, lineId, newLines[lineIndex].metadata);
+    } catch {
+      onSchemeUpdated(scheme); // revert
+      showToast(t("scheme_err_metadata"), "error");
+    }
+  };
+
   // Compute available crag routes not yet added
   const availableRoutes = cragRoutes.filter(cr => !scheme.lines.some(l => l.route_id === cr.id));
   const filteredRoutes = availableRoutes.filter(r => 
@@ -257,6 +299,8 @@ export function TopoRouteTable({
               <th className="px-4 py-3">{t("scheme_draw")}</th>
               <th className="px-4 py-3 min-w-[200px]">{t("scheme_formations")}</th>
               <th className="px-4 py-3 min-w-[200px]">{t("scheme_style")}</th>
+              <th className="px-4 py-3 w-20 text-center">{t("scheme_length")}</th>
+              <th className="px-4 py-3 w-20 text-center">{t("scheme_bolts")}</th>
               <th className="px-4 py-3 text-right">{t("scheme_actions")}</th>
             </tr>
           </thead>
@@ -299,11 +343,13 @@ export function TopoRouteTable({
                   </td>
                   <td className="px-4 py-3 whitespace-normal align-middle">
                     <div className="flex flex-wrap items-center gap-1">
-                      {line.metadata.formations.map(f => (
+                      {line.metadata.formations.map(f => {
+                        const tag = formations.find(t => t.id === f);
+                        return (
                         <span key={f} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
-                          {tTags(f as any)}
+                          {tag?.name || f}
                         </span>
-                      ))}
+                      )})}
                       <button 
                         onClick={(e) => handleOpenTags(e, line.id, "formations")}
                         className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-emerald-500/50 text-flash-text-muted hover:text-white transition-colors flex-shrink-0"
@@ -314,11 +360,13 @@ export function TopoRouteTable({
                   </td>
                   <td className="px-4 py-3 whitespace-normal align-middle">
                     <div className="flex flex-wrap items-center gap-1">
-                      {line.metadata.styles.map(s => (
+                      {line.metadata.styles.map(s => {
+                        const tag = styles.find(t => t.id === s);
+                        return (
                         <span key={s} className="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30 whitespace-nowrap">
-                          {tTags(s as any)}
+                          {tag?.name || s}
                         </span>
-                      ))}
+                      )})}
                       <button 
                         onClick={(e) => handleOpenTags(e, line.id, "styles")}
                         className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-flash-border/30 hover:bg-purple-500/50 text-flash-text-muted hover:text-white transition-colors flex-shrink-0"
@@ -326,6 +374,44 @@ export function TopoRouteTable({
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
+                  </td>
+                  <td className="px-2 py-3 align-middle text-center">
+                    <input 
+                      type="number" 
+                      min={0}
+                      className="w-14 bg-black/30 focus:bg-black border border-flash-border/50 focus:border-flash-primary rounded-lg px-2 py-1.5 text-sm text-center transition-colors outline-none text-white font-bold"
+                      placeholder="-"
+                      defaultValue={line.metadata?.length || ""}
+                      onBlur={(e) => {
+                        const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0).toString();
+                        e.target.value = val;
+                        if (String(line.metadata?.length || "") !== val) {
+                           handleUpdateNumber(line.id, "length", val)
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                      }}
+                    />
+                  </td>
+                  <td className="px-2 py-3 align-middle text-center">
+                    <input 
+                      type="number" 
+                      min={0}
+                      className="w-14 bg-black/30 focus:bg-black border border-flash-border/50 focus:border-flash-primary rounded-lg px-2 py-1.5 text-sm text-center transition-colors outline-none text-white font-bold"
+                      placeholder="-"
+                      defaultValue={line.metadata?.bolts_count || ""}
+                      onBlur={(e) => {
+                        const val = e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value) || 0).toString();
+                        e.target.value = val;
+                        if (String(line.metadata?.bolts_count || "") !== val) {
+                           handleUpdateNumber(line.id, "bolts_count", val)
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                      }}
+                    />
                   </td>
                   <td className="px-4 py-3 text-right align-middle">
                     <button 
@@ -479,23 +565,23 @@ export function TopoRouteTable({
               </button>
             </div>
             <div className="flex flex-wrap gap-1">
-              {(openTagsPopover.type === "formations" ? FORMATIONS : STYLES).map(item => {
+              {(openTagsPopover.type === "formations" ? formations : styles).map(item => {
                 const line = scheme.lines.find(l => l.id === openTagsPopover.lineId);
                 if (!line) return null;
-                const hasItem = (line.metadata[openTagsPopover.type] as string[]).includes(item as string);
+                const hasItem = (line.metadata[openTagsPopover.type] as string[]).includes(item.id);
                 const isFormations = openTagsPopover.type === "formations";
                 
                 return (
                   <button
-                    key={item}
-                    onClick={() => toggleMetadata(line.id, openTagsPopover.type, item)}
+                    key={item.id}
+                    onClick={() => toggleMetadata(line.id, openTagsPopover.type, item.id)}
                     className={`text-[10px] px-2 py-0.5 rounded-md font-bold uppercase transition-colors border ${
                       hasItem 
                         ? (isFormations ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-purple-500/20 text-purple-400 border-purple-500/30') 
                         : 'bg-transparent text-flash-text-muted border-flash-border/50 hover:border-flash-border'
                     }`}
                   >
-                    {tTags(item as any)}
+                    {item.name}
                   </button>
                 )
               })}

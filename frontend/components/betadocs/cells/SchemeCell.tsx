@@ -137,17 +137,28 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   };
   const modeInfo = getModeInfo();
 
+  const lastStatusRef = useRef<{ title: string; hint: string } | null>(null);
+
   useEffect(() => {
     if (onStatusChange) {
+      let newStatus = null;
       if (isFocused && bgImage) {
-        onStatusChange(modeInfo);
+        newStatus = modeInfo;
       } else if (isFocused && !bgImage) {
-        onStatusChange({ title: t('scheme_upload_title'), hint: t('scheme_upload_hint') });
-      } else {
-        onStatusChange(null);
+        newStatus = { title: t('scheme_upload_title'), hint: t('scheme_upload_hint') };
+      }
+      
+      if (
+        (lastStatusRef.current === null && newStatus !== null) ||
+        (lastStatusRef.current !== null && newStatus === null) ||
+        (lastStatusRef.current && newStatus && 
+          (lastStatusRef.current.title !== newStatus.title || lastStatusRef.current.hint !== newStatus.hint))
+      ) {
+        lastStatusRef.current = newStatus;
+        onStatusChange(newStatus);
       }
     }
-  }, [mode, isFocused, bgImage]);
+  }, [mode, isFocused, bgImage, onStatusChange, t, modeInfo.title, modeInfo.hint]);
 
   const onCanvasSaveRequestRef = useRef(onCanvasSaveRequest);
   useEffect(() => {

@@ -1,5 +1,6 @@
 import uuid
 from typing import List, Optional
+from beanie import PydanticObjectId
 from beanie import Document, init_beanie
 from fastapi_users_db_beanie import BeanieBaseUser, BaseOAuthAccount
 from pydantic import Field, BaseModel, field_validator
@@ -29,7 +30,7 @@ class UserDocument(BeanieBaseUser, Document):
     birth_year: Optional[int] = Field(default=None, ge=1900, le=2100, description="Birth year")
     sport_level: Optional[SportLevel] = Field(default_factory=SportLevel)
     boulder_level: Optional[BoulderLevel] = Field(default_factory=BoulderLevel)
-    route_preferences: List[str] = []
+    route_preferences: List[PydanticObjectId] = []
     is_profile_completed: bool = False
 
     class Settings:

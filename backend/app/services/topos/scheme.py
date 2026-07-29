@@ -48,6 +48,7 @@ class ToposSchemeService(ToposBaseService):
     @staticmethod
     async def update_scheme_line_metadata(topo_id: str, section_index: int, line_id: str, metadata: dict, user: UserDocument) -> None:
         from app.schemas.topos import TopoRouteMetadata
+        from app.services.tags_aggregator import TagsAggregator
         
         topo = await ToposSchemeService.get_authorized_topo(topo_id, user)
         section = ToposSchemeService.get_section(topo, section_index, TopoScheme)
@@ -61,6 +62,22 @@ class ToposSchemeService(ToposBaseService):
         if not target_line:
             raise HTTPException(status_code=404, detail="Line not found in this scheme")
             
+        old_tags = set()
+        if target_line.metadata:
+            old_tags.update(target_line.metadata.formations)
+            old_tags.update(target_line.metadata.styles)
+            
         target_line.metadata = TopoRouteMetadata(**metadata)
+        
+        if target_line.route_id:
+            new_tags = set(target_line.metadata.formations)
+            new_tags.update(target_line.metadata.styles)
+            
+            added = list(new_tags - old_tags)
+            removed = list(old_tags - old_tags.intersection(new_tags))
+            
+            if added or removed:
+                await TagsAggregator.modify_tag_stats(target_line.route_id, tags_to_add=added, tags_to_remove=removed)
+
         await topo.save()
         return None

@@ -5,6 +5,9 @@ from fastapi import HTTPException, UploadFile
 from app.core.config import get_settings
 import anyio
 from app.services.image import ImageProcessor
+import logging
+
+logger = logging.getLogger(__name__)
 
 class StorageService:
     @staticmethod
@@ -47,7 +50,9 @@ class StorageService:
                         Bucket=settings.s3_bucket_name,
                         Policy=json.dumps(bucket_policy)
                     )
-                    print(f"Bucket '{settings.s3_bucket_name}' created and configured successfully.")
+                    logger.info(f"Bucket '{settings.s3_bucket_name}' created and configured successfully.")
+                else:
+                    logger.error(f"Error accessing bucket '{settings.s3_bucket_name}': {e}", exc_info=True)
         
         await anyio.to_thread.run_sync(_init)
 
@@ -74,7 +79,8 @@ class StorageService:
                     ContentType=file.content_type
                 )
             except Exception as e:
-                raise HTTPException(status_code=500, detail=f"S3 Upload failed: {str(e)}")
+                logger.error(f"S3 Upload failed for key {unique_name}: {e}", exc_info=True)
+                raise HTTPException(status_code=500, detail="S3 Upload failed")
         
         await anyio.to_thread.run_sync(_upload)
         return f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}"
@@ -105,7 +111,8 @@ class StorageService:
                     ContentType=file.content_type
                 )
             except Exception as e:
-                raise HTTPException(status_code=500, detail=f"S3 Upload failed: {str(e)}")
+                logger.error(f"S3 Upload image failed for key {unique_name}: {e}", exc_info=True)
+                raise HTTPException(status_code=500, detail="S3 Upload failed")
         
         await anyio.to_thread.run_sync(_upload)
         return f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}", width, height
@@ -125,7 +132,8 @@ class StorageService:
             try:
                 client.delete_object(Bucket=settings.s3_bucket_name, Key=key)
             except Exception as e:
-                raise HTTPException(status_code=500, detail=f"S3 Delete failed: {str(e)}")
+                logger.error(f"S3 Delete failed for key {key}: {e}", exc_info=True)
+                raise HTTPException(status_code=500, detail="S3 Delete failed")
                 
         await anyio.to_thread.run_sync(_delete)
 
@@ -166,7 +174,8 @@ class StorageService:
                     ContentType=file.content_type
                 )
             except Exception as e:
-                raise HTTPException(status_code=500, detail=f"S3 Upload failed: {str(e)}")
+                logger.error(f"S3 Upload image+thumb failed for key {unique_name}: {e}", exc_info=True)
+                raise HTTPException(status_code=500, detail="S3 Upload failed")
         
         await anyio.to_thread.run_sync(_upload)
         

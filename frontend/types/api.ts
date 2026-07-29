@@ -1,5 +1,11 @@
 export type RouteType = "boulder" | "lead";
 
+export type TagOut = {
+  id: string;
+  name: string;
+  category: string;
+};
+
 export type Route = {
   id: string;
   name: string;
@@ -7,7 +13,7 @@ export type Route = {
   crag_id: string;
   crag_name: string;
   type: RouteType;
-  tag_stats?: Record<string, number>;
+  tag_stats?: { tag_id: string; count: number }[];
 };
 
 export type GeoPoint = {

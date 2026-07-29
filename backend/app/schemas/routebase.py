@@ -34,6 +34,7 @@ class LocationHistoryItem(BasicModel):
 
 class RouteOut(RouteCreate, IndexedModel):
     crag_name: str = Field(..., min_length=2, max_length=64, description="Name of the associated crag")
+    beta_cnt: int = 0
 
 class CragCreate(BasicModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the crag")

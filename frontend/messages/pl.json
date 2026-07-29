@@ -51,6 +51,7 @@
     "oauth_success": "Witaj z powrotem! Zalogowano pomyślnie.",
     "oauth_error": "Wystąpił błąd podczas autoryzacji.",
     "login_success": "Zalogowano pomyślnie!",
+    "logout_success": "Wylogowano pomyślnie!",
     "login_error": "Błąd logowania",
     "register_success": "Konto zostało utworzone! Możesz się teraz zalogować.",
     "register_error": "Błąd rejestracji",
@@ -609,6 +610,8 @@
     "scheme_confirm_delete": "Na pewno usunąć tę linię ze schematu?",
     "scheme_formations": "Formacje",
     "scheme_style": "Styl",
+    "scheme_length": "Długość (m)",
+    "scheme_bolts": "Przeloty",
     "scheme_err_delete": "Błąd usuwania",
     "scheme_err_metadata": "Błąd aktualizacji metadanych",
     "scheme_draw_hint": "Rysuj klikając. Przeciągnij punkt by przenieść. <br></br><primary>Enter</primary> - Zakończ. <primary>Backspace</primary> - Cofnij.",
@@ -633,5 +636,15 @@
     "no_topos_yet": "Brak przewodników",
     "no_topos_desc": "Nikt nie stworzył jeszcze wektorowego przewodnika Topo dla tego rejonu.",
     "topos_subtitle": "Odkrywaj i udostępniaj interaktywne schematy skał."
+  },
+  "Dashboard": {
+    "recommended_for_you": "Polecane dla Ciebie",
+    "local_results": "W okolicy",
+    "complete_profile_hint": "Wypełnij swój profil (ulubione tagi i poziom wspinaczkowy), aby otrzymywać spersonalizowane rekomendacje!",
+    "btn_complete_profile": "Wypełnij profil",
+    "betas": "patentów",
+    "login_to_personalize": "Zaloguj się, aby zdefiniować swój poziom i ulubione style wspinaczkowe. System automatycznie dobierze dla Ciebie idealne drogi!",
+    "available_after_login": "Dostępne po zalogowaniu",
+    "no_matches": "Nie znaleźliśmy żadnych dróg pasujących do Twoich aktualnych statystyk (wyceny i tagi). Spróbuj dodać więcej ulubionych tagów!"
   }
 }

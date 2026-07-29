@@ -26,3 +26,14 @@ def validate_id(obj_id: str) -> PydanticObjectId:
         return PydanticObjectId(obj_id)
     except (TypeError, ValueError, InvalidId):
         raise HTTPException(400, "Invalid ObjectId")
+
+def extract_tags(html: str) -> list:
+    if not html: return []
+    import re
+    tags = []
+    spans = re.findall(r'<span[^>]*data-type="hashtag"[^>]*>', html)
+    for span in spans:
+        match = re.search(r'data-id="([^"]+)"', span)
+        if match:
+            tags.append(match.group(1))
+    return tags
