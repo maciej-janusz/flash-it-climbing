@@ -52,8 +52,9 @@ export function TopoEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const { processImage } = await import("@/lib/image");
-                const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+                const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+                const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.MEDIA;
+                const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
                 const response = await withSaveState(() => topoApi.uploadMediaImage(topoId, index, processedFile));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err) {

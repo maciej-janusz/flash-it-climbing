@@ -57,7 +57,9 @@ export function BetaEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+                const { IMAGE_LIMITS } = await import("@/lib/image");
+                const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.MEDIA;
+                const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
                 const response = await betaApi.uploadBetaMediaImage(betaId, index, processedFile, t("image_upload_name"));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err) {
@@ -87,7 +89,9 @@ export function BetaEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onCanvasSaveRequest={(blob) => debouncedCanvasSave(section.id, blob)}
             onImageUpload={async (file) => {
-              const processed = await processImage(file);
+              const { IMAGE_LIMITS } = await import("@/lib/image");
+              const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
+              const processed = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
               const sectionIndex = sectionsRef.current.findIndex(s => s.id === section.id);
               if (sectionIndex === -1) throw new Error("Section not found");
               const result = await withSaveState(() => betaApi.uploadBetaImage(betaId, sectionIndex, processed));

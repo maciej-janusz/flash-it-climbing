@@ -1,9 +1,34 @@
+export const IMAGE_LIMITS = {
+  AVATAR: {
+    maxWidth: 500,
+    maxAspectRatio: 5.0, // Before cropping
+    quality: 0.8,
+    format: "image/webp" as const,
+    cropToSquare: true,
+  },
+  MEDIA: {
+    maxWidth: 1920,
+    maxAspectRatio: 5.0,
+    quality: 0.85,
+    format: "image/webp" as const,
+    cropToSquare: false,
+  },
+  SCHEME: {
+    maxWidth: 1920,
+    maxAspectRatio: 5.0,
+    quality: 0.85,
+    format: "image/webp" as const,
+    cropToSquare: false,
+  }
+};
+
 export async function processImage(
   file: File,
-  maxWidth = 1920,
-  maxAspectRatio = 5.0,
-  quality = 0.85,
-  outputType: "image/webp" | "image/jpeg" | "image/png" | "auto" = "image/webp"
+  maxWidth = IMAGE_LIMITS.MEDIA.maxWidth,
+  maxAspectRatio = IMAGE_LIMITS.MEDIA.maxAspectRatio,
+  quality = IMAGE_LIMITS.MEDIA.quality,
+  outputType: "image/webp" | "image/jpeg" | "image/png" | "auto" = IMAGE_LIMITS.MEDIA.format,
+  cropToSquare = false
 ): Promise<File> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -20,15 +45,32 @@ export async function processImage(
           return;
         }
 
-        const aspectRatio = Math.max(width / height, height / width);
-        if (aspectRatio > maxAspectRatio) {
-          reject(new Error(`Zbyt szeroki lub wysoki obraz. Maksymalna proporcja to ${maxAspectRatio}:1`));
+        const originalAspectRatio = Math.max(width / height, height / width);
+        if (originalAspectRatio > maxAspectRatio) {
+          reject(new Error(`Invalid aspect ratio. Max: ${maxAspectRatio}:1`));
           return;
         }
 
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
+        let sX = 0, sY = 0, sW = width, sH = height;
+        if (cropToSquare) {
+          const size = Math.min(width, height);
+          sX = (width - size) / 2;
+          sY = (height - size) / 2;
+          sW = size;
+          sH = size;
+          width = size;
+          height = size;
+        }
+
+        // Limit the longest edge to maxWidth
+        if (width > maxWidth || height > maxWidth) {
+          if (width > height) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          } else {
+            width = Math.round((width * maxWidth) / height);
+            height = maxWidth;
+          }
         }
 
         const canvas = document.createElement("canvas");
@@ -41,7 +83,7 @@ export async function processImage(
           return;
         }
 
-        ctx.drawImage(img, 0, 0, width, height);
+        ctx.drawImage(img, sX, sY, sW, sH, 0, 0, width, height);
 
         let finalType = outputType;
         if (outputType === "auto") {

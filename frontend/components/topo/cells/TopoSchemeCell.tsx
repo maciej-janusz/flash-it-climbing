@@ -56,8 +56,9 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
     setIsUploading(true);
     try {
-      const { processImage } = await import("@/lib/image");
-      const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+      const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+      const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
+      const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
       // The API endpoint returns { image_url, width, height }
       const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile);
@@ -82,8 +83,9 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
     setIsUploading(true);
     try {
-      const { processImage } = await import("@/lib/image");
-      const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+      const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+      const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
+      const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
       const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile);
       updateSchemeState(prev => ({

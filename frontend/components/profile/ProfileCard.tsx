@@ -27,8 +27,9 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
       setIsSaving(true);
       toast.success(t("uploading_avatar"));
       
-      const { processImage } = await import("@/lib/image");
-      const processedFile = await processImage(file, 500, 1.0, 0.8, "image/webp");
+      const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+      const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.AVATAR;
+      const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
       await authApi.uploadAvatar(processedFile);
       toast.success(t("avatar_updated"));
