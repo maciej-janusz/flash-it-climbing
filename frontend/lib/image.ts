@@ -2,7 +2,8 @@ export async function processImage(
   file: File,
   maxWidth = 1920,
   maxAspectRatio = 5.0,
-  quality = 0.8
+  quality = 0.85,
+  outputType: "image/webp" | "image/jpeg" | "image/png" | "auto" = "image/webp"
 ): Promise<File> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -42,7 +43,15 @@ export async function processImage(
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
+        let finalType = outputType;
+        if (outputType === "auto") {
+          finalType = file.type === "image/png" ? "image/png" : "image/jpeg";
+        }
+        
+        // Generate new filename with correct extension
+        const ext = finalType === "image/webp" ? ".webp" : finalType === "image/png" ? ".png" : ".jpg";
+        const oldName = file.name.replace(/\.[^/.]+$/, "");
+        const newFileName = `${oldName}${ext}`;
 
         canvas.toBlob(
           (blob) => {
@@ -50,13 +59,13 @@ export async function processImage(
               reject(new Error("Canvas to Blob failed"));
               return;
             }
-            const processedFile = new File([blob], file.name, {
-              type: outType,
+            const processedFile = new File([blob], newFileName, {
+              type: finalType,
               lastModified: Date.now(),
             });
             resolve(processedFile);
           },
-          outType,
+          finalType,
           quality
         );
       };

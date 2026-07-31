@@ -56,8 +56,11 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
     setIsUploading(true);
     try {
+      const { processImage } = await import("@/lib/image");
+      const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+
       // The API endpoint returns { image_url, width, height }
-      const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, file);
+      const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile);
       updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,
@@ -79,7 +82,10 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
     setIsUploading(true);
     try {
-      const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, file);
+      const { processImage } = await import("@/lib/image");
+      const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+
+      const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile);
       updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,

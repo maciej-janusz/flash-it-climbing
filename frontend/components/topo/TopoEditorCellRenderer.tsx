@@ -52,7 +52,9 @@ export function TopoEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const response = await withSaveState(() => topoApi.uploadMediaImage(topoId, index, file));
+                const { processImage } = await import("@/lib/image");
+                const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+                const response = await withSaveState(() => topoApi.uploadMediaImage(topoId, index, processedFile));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err) {
                 console.error("Failed to upload media image:", err);

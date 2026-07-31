@@ -57,7 +57,8 @@ export function BetaEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const response = await betaApi.uploadBetaMediaImage(betaId, index, file, t("image_upload_name"));
+                const processedFile = await processImage(file, 1920, 5.0, 0.85, "image/webp");
+                const response = await betaApi.uploadBetaMediaImage(betaId, index, processedFile, t("image_upload_name"));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err) {
                 console.error("Failed to upload media image:", err);
