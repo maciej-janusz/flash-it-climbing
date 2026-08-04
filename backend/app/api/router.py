@@ -1,0 +1,29 @@
+from fastapi import APIRouter
+from slowapi import Limiter
+
+from app.api.v1.endpoints.routebase import router as routebase_router
+from app.api.v1.endpoints.betadocs import router as betadocs_router
+from app.api.v1.endpoints.topos import router as topos_router
+from app.api.v1.endpoints.metadata import router as metadata_router
+from app.api.v1.endpoints.chat import router as chat_router
+from app.api.v1.endpoints.recommendations import router as recommendations_router
+from app.auth.auth_router import router as auth_router
+
+api_router = APIRouter()
+
+api_router.include_router(routebase_router)
+api_router.include_router(betadocs_router)
+api_router.include_router(topos_router)
+api_router.include_router(recommendations_router)
+api_router.include_router(metadata_router, prefix="/v1/metadata")
+api_router.include_router(chat_router, prefix="/v1/chat")
+api_router.include_router(auth_router, prefix="/auth")
+
+def apply_route_rate_limits(app_routes, limiter: Limiter) -> None:
+    """Apply strict rate limits to sensitive authentication routes."""
+    for route in app_routes:
+        if hasattr(route, "path"):
+            if route.path in ["/auth/jwt/login", "/auth/register"]:
+                route.endpoint = limiter.limit("5/minute")(route.endpoint)
+            elif route.path == "/auth/request-verify-token":
+                route.endpoint = limiter.limit("3/minute")(route.endpoint)

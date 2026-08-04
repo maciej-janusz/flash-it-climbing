@@ -15,6 +15,7 @@ class BetaDocument(BaseDocument):
     author_name: str = Field(..., description="Denormalized author name")
     author_picture: Optional[str] = Field(None, description="Denormalized author picture")
     likes_count: int = Field(default=0, description="Number of likes")
+    version: int = Field(default=0, description="Version for optimistic concurrency")
 
     class Settings:
         name = "betadocs"

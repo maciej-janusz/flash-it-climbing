@@ -1,5 +1,5 @@
 import React from 'react';
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { TopoItem } from '@/types/topo';
 import { TextCell } from '@/components/betadocs/cells/TextCell';
 import { MediaCell } from '@/components/betadocs/cells/MediaCell';
@@ -52,7 +52,7 @@ export function TopoEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+                const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
                 const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.MEDIA;
                 const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
                 const response = await withSaveState(() => topoApi.uploadMediaImage(topoId, index, processedFile));

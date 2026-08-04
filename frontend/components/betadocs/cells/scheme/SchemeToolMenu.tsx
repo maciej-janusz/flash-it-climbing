@@ -1,6 +1,6 @@
 import React from 'react';
 import { CircleDot, MousePointer2, Trash2, Edit3, Square, Eraser, XCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils/utils";
 import { useTranslations } from 'next-intl';
 
 export type Mode = 'add-hold' | 'draw-line' | 'draw-rect' | 'edit-hold' | 'delete-hold' | 'erase-draw';

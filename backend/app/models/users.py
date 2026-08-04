@@ -1,9 +1,8 @@
-import uuid
 from typing import List, Optional
 from beanie import PydanticObjectId
-from beanie import Document, init_beanie
+from beanie import Document
 from fastapi_users_db_beanie import BeanieBaseUser, BaseOAuthAccount
-from pydantic import Field, BaseModel, field_validator
+from pydantic import Field, BaseModel
 from pymongo.collation import Collation
 
 class SportLevel(BaseModel):
@@ -36,3 +35,19 @@ class UserDocument(BeanieBaseUser, Document):
     class Settings:
         name = "users"
         email_collation = Collation("en", strength=2)
+
+from datetime import datetime
+
+class UserNameHistory(Document):
+    user_id: PydanticObjectId
+    old_first_name: Optional[str] = None
+    new_first_name: Optional[str] = None
+    old_last_name: Optional[str] = None
+    new_last_name: Optional[str] = None
+    changed_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "user_name_history"
+        indexes = [
+            [("user_id", 1), ("changed_at", -1)]
+        ]

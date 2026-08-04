@@ -1,5 +1,5 @@
-import { betaApi } from "@/lib/betaApi";
-import { topoApi } from "@/lib/topoApi";
+import { betaApi } from "@/lib/api/betaApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { BetaCard } from "@/components/route/BetaCard";
 import { TopoCard } from "@/components/topo/TopoCard";
 import { getTranslations } from "next-intl/server";

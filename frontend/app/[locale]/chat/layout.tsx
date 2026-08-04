@@ -5,7 +5,7 @@ import { useAuth } from "@/components/providers/AuthContext";
 import { useRouter, usePathname } from "@/i18n/routing";
 import { Loader2 } from "lucide-react";
 import { ChatList } from "@/components/chat/chat-list";
-import { chatApi } from "@/lib/chatApi";
+import { chatApi } from "@/lib/api/chatApi";
 import { Conversation } from "@/types/chat";
 
 export default function ChatLayout({ children }: { children: React.ReactNode }) {

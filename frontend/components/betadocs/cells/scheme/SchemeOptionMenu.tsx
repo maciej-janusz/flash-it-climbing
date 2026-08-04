@@ -1,6 +1,6 @@
 import React from 'react';
 import { Repeat, MousePointer2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils/utils";
 import { HoldType, Hold as BackendHold } from '@/types/betadocs';
 import { Mode } from './SchemeToolMenu';
 import { useTranslations } from 'next-intl';

@@ -2,7 +2,7 @@
 
 import { Activity, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { CLIMBING_GRADES } from "@/lib/grades";
+import { CLIMBING_GRADES } from "@/lib/utils/grades";
 import { TagOut } from "@/types/api";
 
 interface ProfileSetupPreferencesProps {

@@ -164,7 +164,12 @@ class BetaDocsCoreService(BetaDocsBaseService):
             beta.items.insert(payload.order, payload.data)
 
         BetaDocsCoreService.sync_thumbnail(beta)
-        await beta.save()
+        result = await BetaDocument.get_motor_collection().update_one(
+            {"_id": beta.id, "version": beta.version},
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
         
         if payload.data.item_type == "desc" and getattr(payload.data, "description", None):
             tags_to_add = list(extract_tags(payload.data.description))
@@ -182,7 +187,12 @@ class BetaDocsCoreService(BetaDocsBaseService):
         deleted_item = beta.items.pop(payload.order)
 
         BetaDocsCoreService.sync_thumbnail(beta)
-        await beta.save()
+        result = await BetaDocument.get_motor_collection().update_one(
+            {"_id": beta.id, "version": beta.version},
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
 
         if isinstance(deleted_item, RouteScheme):
             if deleted_item.image_url:
@@ -228,7 +238,12 @@ class BetaDocsCoreService(BetaDocsBaseService):
         beta.items.insert(payload.new_order, item)
 
         BetaDocsCoreService.sync_thumbnail(beta)
-        await beta.save()
+        result = await BetaDocument.get_motor_collection().update_one(
+            {"_id": beta.id, "version": beta.version},
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
         return None
 
     @staticmethod

@@ -48,6 +48,7 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
+      INTERNAL_API_URL: ${INTERNAL_API_URL}
     depends_on:
       - backend
     ports:

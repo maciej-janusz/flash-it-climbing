@@ -1,5 +1,5 @@
 import { api, BASE, normalizeId } from "./api";
-import { TopoDocument } from "@/types/topo";
+import { TopoDocument, TopoItem, TopoLine, TopoRouteMetadata } from "@/types/topo";
 
 export const topoApi = {
   createTopo: async (cragId: string): Promise<{ success: boolean; id?: string; error?: string }> => {
@@ -51,7 +51,7 @@ export const topoApi = {
     });
   },
 
-  addTopoSection: async (id: string, order: number, data: any) => {
+  addTopoSection: async (id: string, order: number, data: TopoItem) => {
     const res = await api(`/v1/topos/${id}/section`, {
       method: "POST",
       body: JSON.stringify({ order, data })
@@ -81,7 +81,7 @@ export const topoApi = {
     return res;
   },
 
-  updateSchemeLines: async (id: string, section_index: number, lines: any[]) => {
+  updateSchemeLines: async (id: string, section_index: number, lines: TopoLine[]) => {
     const res = await api(`/v1/topos/${id}/section/${section_index}/lines`, {
       method: "PUT",
       body: JSON.stringify({ lines })
@@ -89,7 +89,7 @@ export const topoApi = {
     return res;
   },
 
-  updateSchemeLineMetadata: async (id: string, section_index: number, line_id: string, metadata: any) => {
+  updateSchemeLineMetadata: async (id: string, section_index: number, line_id: string, metadata: TopoRouteMetadata) => {
     const res = await api(`/v1/topos/${id}/section/${section_index}/line/${line_id}/metadata`, {
       method: "PUT",
       body: JSON.stringify(metadata)

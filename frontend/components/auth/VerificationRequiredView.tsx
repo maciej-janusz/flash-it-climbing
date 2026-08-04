@@ -1,5 +1,5 @@
 "use client";
-import { authApi } from "@/lib/authApi";
+import { authApi } from "@/lib/api/authApi";
 
 import React, { useState } from "react";
 import { useToast } from "@/hooks/useToast";

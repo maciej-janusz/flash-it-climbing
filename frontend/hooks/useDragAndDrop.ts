@@ -1,12 +1,24 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 export function useDragAndDrop<T>(
   items: T[], 
   setItems: (items: T[]) => void, 
   onReorder: (oldIndex: number, newIndex: number) => Promise<void>
 ) {
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [draggedIndex, setDraggedIndexState] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  
+  const draggedIndexRef = useRef<number | null>(null);
+  const itemsRef = useRef<T[]>(items);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  const setDraggedIndex = (index: number | null) => {
+    draggedIndexRef.current = index;
+    setDraggedIndexState(index);
+  };
 
   const handleDragStart = (e: React.DragEvent, index: number, onFocus?: () => void) => {
     setDraggedIndex(index);
@@ -18,20 +30,20 @@ export function useDragAndDrop<T>(
   const handleDragOver = (e: React.DragEvent, index: number) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    if (draggedIndex === null) return;
-    if (draggedIndex !== index) {
+    if (draggedIndexRef.current === null) return;
+    if (draggedIndexRef.current !== index) {
       setDragOverIndex(index);
     }
   };
 
   const handleDrop = async (e: React.DragEvent, index: number) => {
     e.preventDefault();
-    if (draggedIndex === null || draggedIndex === index) return;
+    if (draggedIndexRef.current === null || draggedIndexRef.current === index) return;
 
-    const oldIndex = draggedIndex;
+    const oldIndex = draggedIndexRef.current;
     const newIndex = index;
 
-    const newItems = [...items];
+    const newItems = [...itemsRef.current];
     const [draggedItem] = newItems.splice(oldIndex, 1);
     newItems.splice(newIndex, 0, draggedItem);
 
@@ -44,7 +56,7 @@ export function useDragAndDrop<T>(
     } catch (err) {
       console.error("Failed to reorder:", err);
       // Revert if failed
-      setItems(items);
+      setItems(itemsRef.current);
     }
   };
 

@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     s3_public_url: str = Field(default="http://localhost:9000")
     s3_max_image_width: int = Field(default=1920, description="Max width of uploaded images in pixels")
     s3_max_aspect_ratio: float = Field(default=5.0, description="Max aspect ratio of uploaded images")
+    s3_max_file_size_mb: int = Field(default=10, description="Max allowed file size for image uploads in MB")
 
     @property
     def mongo_uri(self) -> str:

@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { RouteScheme, Hold as BackendHold, HoldType } from '@/types/betadocs';
 import { Mode } from './SchemeToolMenu';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils/utils";
 
 interface Point { x: number; y: number }
 
@@ -55,7 +55,7 @@ interface SchemeCanvasProps {
   exportCanvasRef?: React.MutableRefObject<(() => Promise<Blob | null>) | null>;
 }
 
-import { HOLD_COLORS, renderHoldsOnCanvas } from '@/lib/canvas';
+import { HOLD_COLORS, renderHoldsOnCanvas } from "@/lib/utils/canvas";
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
@@ -129,7 +129,7 @@ export function SchemeCanvas({
     if (exportCanvasRef) {
       exportCanvasRef.current = () => new Promise<Blob | null>((resolve) => {
         if (!drawCanvasRef.current) return resolve(null);
-        drawCanvasRef.current.toBlob(blob => resolve(blob), 'image/png');
+        drawCanvasRef.current.toBlob(blob => resolve(blob), 'image/webp', 0.85);
       });
     }
   }, [exportCanvasRef]);

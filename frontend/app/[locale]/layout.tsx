@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ToastContainer } from "@/components/ui/Toast";
 import "../globals.css";
-import { Header } from "@/components/Header";
+import { Header } from "@/components/layout/Header";
 import { Outfit } from "next/font/google";
 
 const outfit = Outfit({ 

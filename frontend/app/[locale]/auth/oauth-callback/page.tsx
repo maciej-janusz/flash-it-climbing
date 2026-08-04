@@ -40,8 +40,8 @@ function CallbackContent() {
           localStorage.removeItem("auth_return_to");
           router.push(returnTo);
         })
-        .catch((err: any) => {
-          console.error('OAuth Error:', err);
+        .catch((err: unknown) => {
+          console.error("Failed to login with Google:", err);
           toast.error(t("oauth_error"));
           router.push('/');
         });

@@ -1,4 +1,5 @@
 import { User, LoginRequest, RegisterRequest } from "@/types/api";
+import { normalizeId } from "@/lib/api/api";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -64,7 +65,8 @@ export const authService = {
         return null;
       }
 
-      return await res.json();
+      const data = await res.json();
+      return normalizeId<User>(data);
     } catch (error: unknown) {
       return null;
     }

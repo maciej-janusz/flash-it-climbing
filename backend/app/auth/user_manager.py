@@ -1,11 +1,11 @@
-from fastapi import Depends
+from datetime import datetime, timedelta
+from fastapi import Depends, Request, HTTPException, status
 from fastapi_users import BaseUserManager
 from fastapi_users_db_beanie import BeanieUserDatabase
 from app.core.config import get_settings
-from app.models.users import UserDocument, OAuthAccount
+from app.models.users import UserDocument, OAuthAccount, UserNameHistory
 from beanie import PydanticObjectId
 from typing import Optional
-from fastapi import Request
 import httpx
 from fastapi_users import exceptions
 import secrets
@@ -33,12 +33,62 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
     async def on_after_verify(self, user: UserDocument, request: Optional[Request] = None):
         await user.update({"$set": {"is_verified": True}})
 
+    async def update(
+        self,
+        user_update: any,
+        user: UserDocument,
+        safe: bool = False,
+        request: Optional[Request] = None,
+    ) -> UserDocument:
+        update_dict = user_update.create_update_dict() if safe else user_update.create_update_dict_superuser()
+
+        new_first_name = update_dict.get("first_name")
+        new_last_name = update_dict.get("last_name")
+
+        first_name_changed = new_first_name is not None and new_first_name != user.first_name
+        last_name_changed = new_last_name is not None and new_last_name != user.last_name
+
+        if first_name_changed or last_name_changed:
+            cutoff = datetime.utcnow() - timedelta(days=30)
+            recent_changes = await UserNameHistory.find(
+                UserNameHistory.user_id == user.id,
+                UserNameHistory.changed_at >= cutoff
+            ).count()
+
+            if recent_changes >= 3:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="You can only change your first and last name 3 times per month."
+                )
+
+            if request is not None and hasattr(request, "state"):
+                request.state.old_first_name = user.first_name
+                request.state.old_last_name = user.last_name
+
+        return await super().update(user_update, user, safe=safe, request=request)
+
     async def on_after_update(
         self,
         user: UserDocument,
         update_dict: dict[str, any],
         request: Optional[Request] = None,
     ):
+        old_first_name = getattr(request.state, "old_first_name", None) if request and hasattr(request, "state") else None
+        old_last_name = getattr(request.state, "old_last_name", None) if request and hasattr(request, "state") else None
+
+        first_name_changed = "first_name" in update_dict and update_dict["first_name"] != old_first_name
+        last_name_changed = "last_name" in update_dict and update_dict["last_name"] != old_last_name
+
+        if first_name_changed or last_name_changed:
+            await UserNameHistory(
+                user_id=user.id,
+                old_first_name=old_first_name,
+                new_first_name=user.first_name,
+                old_last_name=old_last_name,
+                new_last_name=user.last_name,
+                changed_at=datetime.utcnow()
+            ).insert()
+
         if "first_name" in update_dict or "last_name" in update_dict or "picture" in update_dict:
             new_name = f"{user.first_name} {user.last_name}"
             await BetaDocument.find(BetaDocument.author_id == user.id).update(

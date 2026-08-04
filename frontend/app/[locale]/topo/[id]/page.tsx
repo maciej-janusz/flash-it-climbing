@@ -1,4 +1,4 @@
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { notFound } from "next/navigation";
 import { TopoViewer } from "@/components/topo/TopoViewer";
 

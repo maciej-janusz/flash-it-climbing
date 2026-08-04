@@ -1,60 +1,79 @@
-export type ItemType = 'desc' | 'media' | 'scheme';
-export type MediaType = 'image' | 'video';
-export type HoldType = 'left' | 'right' | 'foot';
+import { z } from "zod";
 
-export interface Point {
-  x: number;
-  y: number;
-}
+export const ItemTypeSchema = z.enum(['desc', 'media', 'scheme']);
+export type ItemType = z.infer<typeof ItemTypeSchema>;
 
-export interface Hold {
-  id: string; // Frontend only, used for React keys and dragging
-  type: HoldType;
-  x: number; // 0-1 (percentage of width)
-  y: number; // 0-1 (percentage of height)
-  size: number; // 0-1
-  angle: number; // 0-360
-  label?: string;
-}
+export const MediaTypeSchema = z.enum(['image', 'video']);
+export type MediaType = z.infer<typeof MediaTypeSchema>;
 
-export interface ImageMedia {
-  media_type: 'image';
-  url: string;
-  width: number;
-  height: number;
-  alt_text: string;
-}
+export const HoldTypeSchema = z.enum(['left', 'right', 'foot']);
+export type HoldType = z.infer<typeof HoldTypeSchema>;
 
-export interface VideoMedia {
-  media_type: 'video';
-  video_url: string;
-  thumbnail_url: string;
-  duration_seconds: number;
-}
+export const PointSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+});
+export type Point = z.infer<typeof PointSchema>;
 
-export interface RouteMedia {
-  item_type: 'media';
-  ref_id?: string;
-  content: ImageMedia | VideoMedia;
-}
+export const HoldSchema = z.object({
+  id: z.string(),
+  type: HoldTypeSchema,
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  size: z.number().min(0).max(1),
+  angle: z.number().min(0).max(360),
+  label: z.string().optional(),
+});
+export type Hold = z.infer<typeof HoldSchema>;
 
-export interface RouteDesc {
-  item_type: 'desc';
-  ref_id?: string;
-  description: string;
-}
+export const ImageMediaSchema = z.object({
+  media_type: z.literal('image'),
+  url: z.string(),
+  width: z.number(),
+  height: z.number(),
+  alt_text: z.string(),
+});
+export type ImageMedia = z.infer<typeof ImageMediaSchema>;
 
-export interface RouteScheme {
-  item_type: 'scheme';
-  ref_id?: string;
-  image_url: string;
-  height: number;
-  width: number;
-  holds: Hold[];
-  canvas_url: string | null;
-}
+export const VideoMediaSchema = z.object({
+  media_type: z.literal('video'),
+  video_url: z.string(),
+  thumbnail_url: z.string(),
+  duration_seconds: z.number(),
+});
+export type VideoMedia = z.infer<typeof VideoMediaSchema>;
 
-export type BetaItem = RouteMedia | RouteDesc | RouteScheme;
+export const RouteMediaSchema = z.object({
+  item_type: z.literal('media'),
+  ref_id: z.string().optional(),
+  content: z.discriminatedUnion("media_type", [ImageMediaSchema, VideoMediaSchema]),
+});
+export type RouteMedia = z.infer<typeof RouteMediaSchema>;
+
+export const RouteDescSchema = z.object({
+  item_type: z.literal('desc'),
+  ref_id: z.string().optional(),
+  description: z.string().min(0).max(20000),
+});
+export type RouteDesc = z.infer<typeof RouteDescSchema>;
+
+export const RouteSchemeSchema = z.object({
+  item_type: z.literal('scheme'),
+  ref_id: z.string().optional(),
+  image_url: z.string(),
+  height: z.number(),
+  width: z.number(),
+  holds: z.array(HoldSchema),
+  canvas_url: z.string().nullable(),
+});
+export type RouteScheme = z.infer<typeof RouteSchemeSchema>;
+
+export const BetaItemSchema = z.discriminatedUnion("item_type", [
+  RouteMediaSchema,
+  RouteDescSchema,
+  RouteSchemeSchema,
+]);
+export type BetaItem = z.infer<typeof BetaItemSchema>;
 
 export interface BetaDocument {
   id: string;

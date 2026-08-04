@@ -1,9 +1,9 @@
 "use client";
-import { routebaseApi } from "@/lib/routebaseApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 
 import { useState } from "react";
 import type { Crag, GeoPoint } from "@/types/api";
-import { parseCoordinates } from "@/lib/geo";
+import { parseCoordinates } from "@/lib/utils/geo";
 import { useTranslations } from "next-intl";
 import { MapPin, Check, Loader2, Edit2, ExternalLink, X } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";

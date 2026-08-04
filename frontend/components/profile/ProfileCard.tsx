@@ -1,5 +1,5 @@
 "use client";
-import { authApi } from "@/lib/authApi";
+import { authApi } from "@/lib/api/authApi";
 
 import { useState, useRef } from "react";
 import { User, Camera, Trash2, Edit3 } from "lucide-react";
@@ -27,7 +27,7 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
       setIsSaving(true);
       toast.success(t("uploading_avatar"));
       
-      const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+      const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
       const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.AVATAR;
       const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 

@@ -1,5 +1,5 @@
 "use client";
-import { betaApi } from "@/lib/betaApi";
+import { betaApi } from "@/lib/api/betaApi";
 
 import { Link, usePathname } from "@/i18n/routing";
 import { Video, Trash2, Loader2, Heart } from "lucide-react";
@@ -9,24 +9,15 @@ import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
+import type { BetaDocument } from "@/types/betadocs";
+
 interface BetaCardProps {
-  beta: {
-    _id: string;
-    id?: string;
-    name: string;
-    author_id: string;
-    author_name: string;
-    author_picture?: string;
-    thumbnail_url?: string;
-    items?: any[];
-    likes_count?: number;
-    is_liked_by_me?: boolean;
-  };
+  beta: BetaDocument;
 }
 
 export function BetaCard({ beta }: BetaCardProps) {
   const { user } = useAuth();
-  const betaId = beta._id || beta.id || "";
+  const betaId = beta.id;
   const isOwner = user && (beta.author_id === user.id || user.is_superuser);
   const [isDeleting, setIsDeleting] = useState(false);
   const toast = useToast();

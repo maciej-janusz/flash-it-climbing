@@ -1,10 +1,10 @@
 from typing import List, Optional, Iterable, Callable, Coroutine, Any, Union
 from fastapi import HTTPException, status
-from app.models.routebase import RouteDocument, CragDocument, CountryDocument
+from app.models.routebase import RouteDocument, CragDocument, CountryDocument, CragLocationHistory
 from app.models.users import UserDocument
 from app.schemas.routebase import RouteType
 from pymongo.errors import DuplicateKeyError
-from app.schemas.routebase import RouteCreate, CragCreate, LocationHistoryItem
+from app.schemas.routebase import RouteCreate, CragCreate
 from app.services.utils import clean_string, validate_id
 from app.models.betadocs import BetaDocument
 from app.services.betadocs.core import BetaDocsCoreService
@@ -79,7 +79,7 @@ class RoutebaseService:
         except ValueError:
             raise HTTPException(status_code=400, detail="Invalid type. allowed: lead, boulder")
 
-        grade = grade.lower()
+        grade = grade.upper() if route_type == RouteType.BOULDER else grade.lower()
         search_tokens = RoutebaseService._generate_weighted_tokens([name, crag.name, grade])
 
         route = RouteDocument(
@@ -109,13 +109,22 @@ class RoutebaseService:
         if not crag:
             raise HTTPException(status_code=404, detail="Crag not found")
         
+        old_location = crag.location
+        if old_location == location:
+            return crag
+            
         crag.location = location
-        if crag.location_history is None:
-            crag.location_history = []
-        crag.location_history.append(LocationHistoryItem(location=location, user_id=user.id))
+        
+        history_item = CragLocationHistory(
+            crag_id=crag.id,
+            user_id=user.id,
+            old_location=old_location,
+            new_location=location
+        )
         
         try:
             await crag.save()
+            await history_item.insert()
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid fields")
         return crag
@@ -131,10 +140,6 @@ class RoutebaseService:
         
         search_tokens = RoutebaseService._generate_weighted_tokens([name, area, country.name])
         
-        location_history = []
-        if location:
-            location_history.append(LocationHistoryItem(location=location, user_id=user.id))
-            
         crag = CragDocument(
             country_id=country_id, 
             name=name, 
@@ -142,16 +147,24 @@ class RoutebaseService:
             country_name=country.name,
             description=description,
             location=location,
-            location_history=location_history,
             search_tokens = search_tokens,
             author_id=user.id
         )
 
         try:
-            crag = await crag.insert()
+            await crag.insert()
+            if location:
+                history_item = CragLocationHistory(
+                    crag_id=crag.id,
+                    user_id=user.id,
+                    old_location=None,
+                    new_location=location
+                )
+                await history_item.insert()
         except DuplicateKeyError:
             raise HTTPException(status_code=400, detail="Crag already exists")
-        except Exception:
+        except Exception as e:
+            print("CRAG INSERT ERROR", repr(e))
             raise HTTPException(status_code=400, detail="Invalid fields")
         return crag
     
@@ -235,52 +248,117 @@ class RoutebaseService:
 
     @staticmethod
     async def add_routes(payloads: List[RouteCreate], user: UserDocument):
-        sem = asyncio.Semaphore(10)
+        if not payloads:
+            return []
+            
+        from beanie.operators import In
+        from beanie.operators import In
+        crag_ids = list({validate_id(p.crag_id) for p in payloads})
+        crags = await CragDocument.find(In(CragDocument.id, crag_ids)).to_list()
+        crags_map = {str(c.id): c for c in crags}
 
-        async def safe_add(p: RouteCreate):
-            async with sem:
-                return await RoutebaseService.add_route(
-                    p.crag_id, p.name, p.grade, p.type, user
-                )
+        route_docs = []
+        crag_increments = {}
 
-        return await RoutebaseService._grouped_insert(safe_add, payloads)
+        for p in payloads:
+            crag_id_str = str(validate_id(p.crag_id))
+            if crag_id_str not in crags_map:
+                continue
+                
+            crag = crags_map[crag_id_str]
+            
+            try:
+                route_type = RouteType(p.type)
+            except ValueError:
+                continue
+                
+            grade = p.grade.upper() if route_type == RouteType.BOULDER else p.grade.lower()
+            search_tokens = RoutebaseService._generate_weighted_tokens([p.name, crag.name, grade])
 
+            route = RouteDocument(
+                name=p.name,
+                grade=grade,
+                crag_id=crag.id,
+                crag_name=crag.name,
+                type=route_type,
+                search_tokens=search_tokens,
+                author_id=user.id
+            )
+            route_docs.append(route)
+            crag_increments[crag_id_str] = crag_increments.get(crag_id_str, 0) + 1
+
+        if not route_docs:
+            raise HTTPException(status_code=400, detail="No valid routes to add")
+            
+        try:
+            res = await RouteDocument.insert_many(route_docs)
+            for route, inserted_id in zip(route_docs, res.inserted_ids):
+                route.id = validate_id(str(inserted_id))
+            for cid, count in crag_increments.items():
+                await CragDocument.find({"_id": validate_id(cid)}).update({"$inc": {"routes_cnt": count}})
+        except DuplicateKeyError:
+            raise HTTPException(status_code=400, detail="One or more routes already exist")
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid fields")
+            
+        return route_docs
 
     @staticmethod
     async def add_crags(payloads: List[CragCreate], user: UserDocument):
-        sem = asyncio.Semaphore(10)
-
-        async def safe_add(p: CragCreate):
-            async with sem:
-                return await RoutebaseService.add_crag(
-                    p.country_id, p.name, p.area, p.description, p.location, user
-                )
-
-        return await RoutebaseService._grouped_insert(safe_add, payloads)
-
-
-    @staticmethod
-    async def _grouped_insert(add_func: Callable[[Union[CragCreate, RouteCreate]], Coroutine[Any, Any, Union[CragDocument, RouteDocument]]], payloads):
-        tasks = [add_func(p) for p in payloads]
-
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-
-        final_results = []
-        errors = []
-
-        for res in results:
-            if isinstance(res, Exception):
-                errors.append(str(res))
-            else:
-                final_results.append(res)
-
-        if not final_results and errors:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={"message": "All operations failed", "errors": errors}
+        if not payloads:
+            return []
+            
+        from beanie.operators import In
+        country_ids = list({validate_id(p.country_id) for p in payloads})
+        countries = await CountryDocument.find(In(CountryDocument.id, country_ids)).to_list()
+        countries_map = {str(c.id): c for c in countries}
+        
+        crag_docs = []
+        for p in payloads:
+            country_id_str = str(validate_id(p.country_id))
+            if country_id_str not in countries_map:
+                continue
+            country = countries_map[country_id_str]
+            
+            search_tokens = RoutebaseService._generate_weighted_tokens([p.name, p.area, country.name])
+            crag = CragDocument(
+                country_id=country.id,
+                name=p.name,
+                area=p.area,
+                country_name=country.name,
+                description=p.description,
+                location=p.location,
+                search_tokens=search_tokens,
+                author_id=user.id
             )
+            crag_docs.append(crag)
 
-        return final_results
+        if not crag_docs:
+            raise HTTPException(status_code=400, detail="No valid crags to add")
+
+        try:
+            res = await CragDocument.insert_many(crag_docs)
+            for crag, inserted_id in zip(crag_docs, res.inserted_ids):
+                crag.id = validate_id(str(inserted_id))
+            history_docs = []
+            for crag in crag_docs:
+                if crag.location:
+                    history_docs.append(
+                        CragLocationHistory(
+                            crag_id=crag.id,
+                            user_id=user.id,
+                            old_location=None,
+                            new_location=crag.location
+                        )
+                    )
+            if history_docs:
+                await CragLocationHistory.insert_many(history_docs)
+        except DuplicateKeyError:
+            raise HTTPException(status_code=400, detail="One or more crags already exist")
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid fields")
+            
+        return crag_docs
 
     @staticmethod
     def _generate_weighted_tokens(items: Iterable[str]) -> List[str]:
@@ -318,7 +396,13 @@ class RoutebaseService:
             raise HTTPException(status_code=404, detail="Crag not found")
             
         routes = await RouteDocument.find(RouteDocument.crag_id == crag.id).to_list()
-        for route in routes:
-            await RoutebaseService.delete_route(str(route.id), user)
+        route_ids = [r.id for r in routes]
+        
+        if route_ids:
+            betas = await BetaDocument.find({"route_id": {"$in": route_ids}}).to_list()
+            for b in betas:
+                await BetaDocsCoreService.delete_beta(str(b.id), user)
+            
+            await RouteDocument.find({"crag_id": crag.id}).delete()
             
         await crag.delete()

@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { TopoScheme, TopoLine } from "@/types/topo";
 import { Route, TagOut } from "@/types/api";
-import { routebaseApi } from "@/lib/routebaseApi";
-import { topoApi } from "@/lib/topoApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { useTranslations, useLocale } from "next-intl";
 import { Plus, Trash2, PenTool, Layers, Search, ChevronDown, Check, X, Loader2 } from "lucide-react";
 import { showToast } from "@/components/ui/Toast";
-import { CLIMBING_GRADES } from "@/lib/grades";
+import { CLIMBING_GRADES } from "@/lib/utils/grades";
 
 type TopoRouteTableProps = {
   topoId: string;

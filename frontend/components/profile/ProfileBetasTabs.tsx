@@ -1,20 +1,23 @@
 "use client";
 
+import { useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BetaCard } from "@/components/route/BetaCard";
-import { TopoCard } from "@/components/topo/TopoCard";
-import { Calendar, Heart, MessageSquare, User as UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Link, usePathname } from "@/i18n/routing";
+import { usePathname } from "@/i18n/routing";
+import { Calendar, Heart } from "lucide-react";
+import { betaApi } from "@/lib/api/betaApi";
+import { topoApi } from "@/lib/api/topoApi";
+
+import { useDocsPagination } from "./tabs/useDocsPagination";
+import { useMessages } from "./tabs/useMessages";
+import { DocsTabContent } from "./tabs/DocsTabContent";
+import { MessagesTabContent } from "./tabs/MessagesTabContent";
 
 interface ProfileBetasTabsProps {
-  betas: any[];
-  likedBetas: any[];
-  conversations?: any[];
   currentUserId?: string;
 }
 
-export function ProfileBetasTabs({ betas, likedBetas, conversations = [], currentUserId = "" }: ProfileBetasTabsProps) {
+export function ProfileBetasTabs({ currentUserId = "" }: ProfileBetasTabsProps) {
   const t = useTranslations("Profile");
   const tChat = useTranslations("Chat");
   const searchParams = useSearchParams();
@@ -22,7 +25,6 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
   const pathname = usePathname();
 
   const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
-
   const activeTab = (searchParams.get("tab") as "my_betas" | "liked_betas" | "messages") || "my_betas";
 
   const setActiveTab = (tab: "my_betas" | "liked_betas" | "messages") => {
@@ -31,7 +33,22 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const totalUnreadCount = conversations.reduce((acc: number, conv: any) => acc + (conv.unread_count || 0), 0);
+  // State hooks
+  const fetchMyDocs = useCallback((page: number, size: number) => Promise.all([
+    betaApi.getMyBetas(page, size),
+    topoApi.getMyTopos(page, size)
+  ]), []);
+  const myDocsState = useDocsPagination(fetchMyDocs, activeTab === "my_betas");
+
+  const fetchLikedDocs = useCallback((page: number, size: number) => Promise.all([
+    betaApi.getLikedBetas(page, size),
+    topoApi.getLikedTopos(page, size)
+  ]), []);
+  const likedDocsState = useDocsPagination(fetchLikedDocs, activeTab === "liked_betas");
+
+  const messagesState = useMessages(activeTab === "messages");
+
+  const totalUnreadCount = messagesState.conversations.reduce((acc: number, conv: any) => acc + (conv.unread_count || 0), 0);
   const hasAnyUnread = totalUnreadCount > 0;
 
   return (
@@ -43,10 +60,7 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
             activeTab === "my_betas" ? "text-white" : "text-flash-text-muted hover:text-white/80"
           }`}
         >
-          {t("your_docs") || "Twoje Publikacje"}{" "}
-          <span className="text-sm font-normal px-2 py-0.5 bg-white/10 rounded-full">
-            {betas.length}
-          </span>
+          {t("your_docs")}
         </button>
         <button
           onClick={() => setActiveTab("liked_betas")}
@@ -54,10 +68,7 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
             activeTab === "liked_betas" ? "text-white" : "text-flash-text-muted hover:text-white/80"
           }`}
         >
-          {t("liked_docs") || "Polubione"}{" "}
-          <span className="text-sm font-normal px-2 py-0.5 bg-white/10 rounded-full">
-            {likedBetas.length}
-          </span>
+          {t("liked_docs")}
         </button>
         <button
           onClick={() => setActiveTab("messages")}
@@ -78,86 +89,32 @@ export function ProfileBetasTabs({ betas, likedBetas, conversations = [], curren
       </div>
 
       <div>
-        {activeTab === "my_betas" ? (
-          betas.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {betas.map((doc) => (
-                doc.docType === 'topo' ? 
-                <TopoCard key={`topo-${doc._id || doc.id}`} topo={doc} /> :
-                <BetaCard key={`beta-${doc._id || doc.id}`} beta={doc} />
-              ))}
-            </div>
-          ) : (
-            <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                <Calendar className="w-8 h-8 text-white/20" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">{t("no_docs_title") || "Brak publikacji"}</h3>
-              <p className="text-flash-text-muted max-w-md">{t("no_docs_desc") || "Nie dodałeś jeszcze żadnych publikacji."}</p>
-            </div>
-          )
-        ) : activeTab === "liked_betas" ? (
-          likedBetas.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {likedBetas.map((doc) => (
-                doc.docType === 'topo' ? 
-                <TopoCard key={`topo-${doc._id || doc.id}`} topo={doc} /> :
-                <BetaCard key={`beta-${doc._id || doc.id}`} beta={doc} />
-              ))}
-            </div>
-          ) : (
-            <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                <Heart className="w-8 h-8 text-white/20" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">{t("no_liked_docs_title") || "Brak polubień"}</h3>
-              <p className="text-flash-text-muted max-w-md">{t("no_liked_docs_desc") || "Nie polubiłeś jeszcze żadnych publikacji."}</p>
-            </div>
-          )
-        ) : activeTab === "messages" ? (
-          conversations.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {conversations.map((conv) => {
-                const recipientId = conv.participants.find((id: string) => id !== currentUserId) || "unknown";
-                const recipientDetails = conv.participant_details?.find((p: any) => p.id === recipientId);
-                const displayName = recipientDetails ? `${recipientDetails.first_name} ${recipientDetails.last_name}` : `User ${recipientId.slice(-4)}`;
-                const isUnread = conv.has_unread;
-
-                return (
-                  <Link href={`/chat/${conv.id}?returnTo=${encodeURIComponent(currentUrl)}`} key={conv.id} className={`glass-card rounded-2xl p-6 transition-all border flex items-center gap-4 ${isUnread ? 'bg-flash-primary/5 border-flash-primary/30 shadow-[0_0_15px_-3px_rgba(242,92,5,0.2)]' : 'hover:bg-white/5 border-white/10'}`}>
-                    {recipientDetails?.picture ? (
-                      <div className="w-12 h-12 rounded-full flex-shrink-0 bg-cover bg-center border border-white/10" style={{ backgroundImage: `url(${recipientDetails.picture})` }} />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-flash-primary/20 flex items-center justify-center flex-shrink-0 border border-flash-primary/30">
-                        <UserIcon className="w-6 h-6 text-flash-primary" />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-baseline mb-1">
-                        <h3 className={`font-bold truncate ${isUnread ? 'text-flash-primary' : 'text-white'}`}>{displayName}</h3>
-                        <span className="text-xs text-flash-text-muted">{new Date(conv.updated_at).toLocaleDateString()}</span>
-                      </div>
-                      <p className={`text-sm truncate ${isUnread ? 'text-white font-medium' : 'text-flash-text-muted'}`}>
-                        {conv.last_message_preview || tChat("start_chat")}
-                      </p>
-                    </div>
-                    {isUnread && (
-                      <div className="w-3 h-3 rounded-full bg-flash-primary flex-shrink-0 shadow-[0_0_8px_rgba(242,92,5,0.8)] animate-pulse" />
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="glass-card rounded-3xl p-12 flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                <MessageSquare className="w-8 h-8 text-white/20" />
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">{tChat("no_conversations")}</h3>
-              <p className="text-flash-text-muted max-w-md">{tChat("empty_state")}</p>
-            </div>
-          )
-        ) : null}
+        {activeTab === "my_betas" && (
+          <DocsTabContent 
+            {...myDocsState} 
+            emptyIcon={Calendar} 
+            emptyTitle={t("no_docs_title") || "Brak publikacji"} 
+            emptyDesc={t("no_docs_desc") || "Nie dodałeś jeszcze żadnych publikacji."} 
+            t={t}
+          />
+        )}
+        {activeTab === "liked_betas" && (
+          <DocsTabContent 
+            {...likedDocsState} 
+            emptyIcon={Heart} 
+            emptyTitle={t("no_liked_docs_title") || "Brak polubień"} 
+            emptyDesc={t("no_liked_docs_desc") || "Nie polubiłeś jeszcze żadnych publikacji."} 
+            t={t}
+          />
+        )}
+        {activeTab === "messages" && (
+          <MessagesTabContent 
+            {...messagesState} 
+            currentUserId={currentUserId}
+            currentUrl={currentUrl}
+            tChat={tChat}
+          />
+        )}
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Edit2, Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils/utils";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 

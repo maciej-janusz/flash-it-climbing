@@ -113,7 +113,12 @@ class ToposCoreService(ToposBaseService):
             topo.items.insert(payload.order, payload.data)
 
         ToposCoreService.sync_thumbnail(topo)
-        await topo.save()
+        result = await TopoDocument.get_motor_collection().update_one(
+            {"_id": topo.id, "version": topo.version},
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
         return payload.data
 
     @staticmethod
@@ -162,7 +167,12 @@ class ToposCoreService(ToposBaseService):
         deleted_item = topo.items.pop(payload.order)
 
         ToposCoreService.sync_thumbnail(topo)
-        await topo.save()
+        result = await TopoDocument.get_motor_collection().update_one(
+            {"_id": topo.id, "version": topo.version},
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
 
         if isinstance(deleted_item, TopoScheme):
             if deleted_item.image_url:
@@ -199,7 +209,12 @@ class ToposCoreService(ToposBaseService):
         topo.items.insert(payload.new_order, item)
 
         ToposCoreService.sync_thumbnail(topo)
-        await topo.save()
+        result = await TopoDocument.get_motor_collection().update_one(
+            {"_id": topo.id, "version": topo.version},
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
         return None
 
     @staticmethod

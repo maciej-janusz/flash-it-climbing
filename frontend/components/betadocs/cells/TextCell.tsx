@@ -6,12 +6,13 @@ import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo } from 'lucide-react';
 import { useTranslations, useLocale } from "next-intl";
-import { useDebouncedCallback } from '@/lib/hooks';
+import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import Mention from '@tiptap/extension-mention';
 import getSuggestion from './text/mentionSuggestion';
 import getHashtagSuggestion from './text/hashtagSuggestion';
 import { HoldTagExtension } from './text/HoldTagExtension';
 import { TagOut } from '@/types/api';
+import { BetaSectionsContext } from '../BetaEditor';
 
 const Hashtag = Mention.extend({
   name: 'hashtag',
@@ -40,6 +41,8 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
   const listenersRef = useRef<Set<Function>>(new Set());
   const tagsRef = useRef<TagOut[]>([]);
   
+  const sectionsFromContext = React.useContext(BetaSectionsContext);
+  
   useEffect(() => {
     // Fetch tags from backend
     fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/v1/metadata/tags`, {
@@ -55,9 +58,9 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
   }, []);
 
   useEffect(() => {
-    allSectionsRef.current = allSections;
-    listenersRef.current.forEach(cb => cb(allSections));
-  }, [allSections]);
+    allSectionsRef.current = sectionsFromContext;
+    listenersRef.current.forEach(cb => cb(sectionsFromContext));
+  }, [sectionsFromContext]);
 
   const lastStatusRef = useRef<{ title: string; hint: string } | null>(null);
 
@@ -132,7 +135,7 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
   if (!editor) return null;
 
   return (
-    <div className="w-full flex flex-col relative group/editor">
+    <div className={`w-full flex flex-col relative group/editor transition-all duration-300 ${isFocused ? 'pb-8 md:pb-4' : 'pb-0'}`}>
       {/* Formatting Toolbar - Only visible when cell is focused */}
       {isFocused && (
         <div className="flex flex-wrap items-center gap-1 p-1.5 bg-flash-bg border border-flash-border rounded-lg shadow-flash-card animate-fade-in mb-4 w-fit transition-all">

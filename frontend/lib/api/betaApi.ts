@@ -1,4 +1,5 @@
 import { api, BASE, normalizeId } from "./api";
+import { BetaItem, Hold } from "@/types/betadocs";
 
 export const betaApi = {
   createBeta: async (routeId: string): Promise<{ success: boolean; id?: string; error?: string }> => {
@@ -8,7 +9,8 @@ export const betaApi = {
         body: JSON.stringify({ route_id: routeId }),
       });
       const data = await res.json();
-      return { success: true, id: data.id ?? data._id };
+      const normalized = normalizeId(data);
+      return { success: true, id: normalized.id };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       console.error("Error creating beta:", message);
@@ -19,7 +21,8 @@ export const betaApi = {
   getBeta: async (id: string) => {
     try {
       const res = await api(`/v1/betadocs/beta/${id}`);
-      return await res.json();
+      const data = await res.json();
+      return normalizeId(data);
     } catch (err) {
       console.error(`Error fetching beta ${id}:`, err);
       return null;
@@ -33,7 +36,7 @@ export const betaApi = {
     });
   },
 
-  addBetaSection: async (id: string, order: number, data: any) => {
+  addBetaSection: async (id: string, order: number, data: BetaItem) => {
     const res = await api(`/v1/betadocs/section/${id}`, {
       method: "POST",
       body: JSON.stringify({ order, data })
@@ -63,7 +66,7 @@ export const betaApi = {
     return res;
   },
 
-  updateBetaHolds: async (id: string, section_index: number, holds: any[]) => {
+  updateBetaHolds: async (id: string, section_index: number, holds: Hold[]) => {
     const res = await api(`/v1/betadocs/${id}/section/${section_index}/holds`, {
       method: "PUT",
       body: JSON.stringify({ holds })
@@ -141,10 +144,16 @@ export const betaApi = {
   },
 
   getRouteBetas: async (route_id: string) => {
-    const res = await api(`/v1/betadocs/route/${route_id}`, {
-      method: "GET"
-    });
-    return res.json();
+    try {
+      const res = await api(`/v1/betadocs/route/${route_id}`, {
+        method: "GET"
+      });
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(item => normalizeId(item)) : [];
+    } catch (err) {
+      console.error(`Error fetching route betas for ${route_id}:`, err);
+      return [];
+    }
   },
 
   deleteBeta: async (beta_id: string) => {

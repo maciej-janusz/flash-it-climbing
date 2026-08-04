@@ -23,36 +23,62 @@ class StorageService:
 
     @staticmethod
     async def initialize_bucket():
-        """Creates the bucket if it does not exist and configures it for public anonymous read access."""
+        """Creates the bucket if it does not exist, configures public anonymous read access, and applies lifecycle policy."""
         settings = get_settings()
         client = StorageService._get_client()
         
         def _init():
             try:
-                client.head_bucket(Bucket=settings.s3_bucket_name)
-            except ClientError as e:
-                if e.response["Error"]["Code"] == "404":
-                    client.create_bucket(Bucket=settings.s3_bucket_name)
-                    bucket_policy = {
-                        "Version": "2012-10-17",
-                        "Statement": [
-                            {
-                                "Sid": "PublicRead",
-                                "Effect": "Allow",
-                                "Principal": "*",
-                                "Action": ["s3:GetObject"],
-                                "Resource": [f"arn:aws:s3:::{settings.s3_bucket_name}/*"]
-                            }
-                        ]
-                    }
-                    import json
-                    client.put_bucket_policy(
-                        Bucket=settings.s3_bucket_name,
-                        Policy=json.dumps(bucket_policy)
-                    )
-                    logger.info(f"Bucket '{settings.s3_bucket_name}' created and configured successfully.")
-                else:
-                    logger.error(f"Error accessing bucket '{settings.s3_bucket_name}': {e}", exc_info=True)
+                try:
+                    client.head_bucket(Bucket=settings.s3_bucket_name)
+                except ClientError as e:
+                    if e.response["Error"]["Code"] == "404":
+                        client.create_bucket(Bucket=settings.s3_bucket_name)
+                        bucket_policy = {
+                            "Version": "2012-10-17",
+                            "Statement": [
+                                {
+                                    "Sid": "PublicRead",
+                                    "Effect": "Allow",
+                                    "Principal": "*",
+                                    "Action": ["s3:GetObject"],
+                                    "Resource": [f"arn:aws:s3:::{settings.s3_bucket_name}/*"]
+                                }
+                            ]
+                        }
+                        import json
+                        client.put_bucket_policy(
+                            Bucket=settings.s3_bucket_name,
+                            Policy=json.dumps(bucket_policy)
+                        )
+                        logger.info(f"Bucket '{settings.s3_bucket_name}' created and configured successfully.")
+                    else:
+                        raise e
+
+                # Apply S3 lifecycle policy automatically
+                lifecycle_configuration = {
+                    'Rules': [
+                        {
+                            'ID': 'AbortIncompleteMultipartUploads',
+                            'Status': 'Enabled',
+                            'Filter': {'Prefix': ''},
+                            'AbortIncompleteMultipartUpload': {'DaysAfterInitiation': 1}
+                        },
+                        {
+                            'ID': 'ExpireTemporaryFiles',
+                            'Status': 'Enabled',
+                            'Filter': {'Prefix': 'temp/'},
+                            'Expiration': {'Days': 1}
+                        }
+                    ]
+                }
+                client.put_bucket_lifecycle_configuration(
+                    Bucket=settings.s3_bucket_name,
+                    LifecycleConfiguration=lifecycle_configuration
+                )
+                logger.info(f"Lifecycle policy applied to bucket '{settings.s3_bucket_name}'.")
+            except Exception as e:
+                logger.error(f"Error initializing bucket '{settings.s3_bucket_name}': {e}", exc_info=True)
         
         await anyio.to_thread.run_sync(_init)
 
@@ -90,15 +116,18 @@ class StorageService:
         """Uploads an image, processes it, and returns the URL, width, and height."""
         if not file.content_type.startswith("image/"):
             raise HTTPException(status_code=400, detail="File must be an image")
-        if file.size and file.size > 5 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="File is to large (max 5 MB)")
-        
         settings = get_settings()
+        max_bytes = settings.s3_max_file_size_mb * 1024 * 1024
+        if file.size and file.size > max_bytes:
+            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
+        
         client = StorageService._get_client()
         file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
         unique_name = f"{folder}/{uuid.uuid4()}.{file_ext}" if file_ext else f"{folder}/{uuid.uuid4()}"
         
         file_content = await file.read()
+        if len(file_content) > max_bytes:
+            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
         
         file_content, width, height = ImageProcessor.process_and_resize(file_content)
         
@@ -142,10 +171,11 @@ class StorageService:
         """Uploads an image, processes it, generates a thumbnail, and returns URLs and dimensions."""
         if not file.content_type.startswith("image/"):
             raise HTTPException(status_code=400, detail="File must be an image")
-        if file.size and file.size > 5 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="File is to large (max 5 MB)")
-        
         settings = get_settings()
+        max_bytes = settings.s3_max_file_size_mb * 1024 * 1024
+        if file.size and file.size > max_bytes:
+            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
+        
         client = StorageService._get_client()
         file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
         
@@ -154,6 +184,8 @@ class StorageService:
         thumb_name = f"{folder}/{base_uuid}_thumb.{file_ext}" if file_ext else f"{folder}/{base_uuid}_thumb"
         
         file_content = await file.read()
+        if len(file_content) > max_bytes:
+            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
         
         from app.services.image import ImageProcessor
         main_content, width, height = ImageProcessor.process_and_resize(file_content)

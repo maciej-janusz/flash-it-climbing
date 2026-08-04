@@ -1,4 +1,4 @@
-import { betaApi } from "@/lib/betaApi";
+import { betaApi } from "@/lib/api/betaApi";
 import { notFound } from "next/navigation";
 import { BetaViewer } from "@/components/betadocs/BetaViewer";
 
@@ -16,7 +16,7 @@ export default async function BetaViewPage({ params }: { params: Promise<{ id: s
         name={beta.name} 
         items={beta.items} 
         routeId={beta.route_id} 
-        betaId={beta._id}
+        betaId={beta.id}
         authorId={beta.author_id}
         authorName={beta.author_name}
         authorPicture={beta.author_picture}

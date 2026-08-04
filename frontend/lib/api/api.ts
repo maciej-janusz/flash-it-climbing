@@ -1,7 +1,13 @@
-export const BASE =
+let _base =
   typeof window !== "undefined"
     ? (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000")
     : (process.env.INTERNAL_API_URL ?? "http://backend:8000");
+
+if (typeof window === "undefined" && _base.includes("localhost")) {
+  _base = "http://backend:8000";
+}
+
+export const BASE = _base;
 
 export class ApiError extends Error {
   status: number;
@@ -10,6 +16,20 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
   }
+}
+
+type UnauthorizedListener = () => void;
+const unauthorizedListeners: Set<UnauthorizedListener> = new Set();
+
+export function onUnauthorized(listener: UnauthorizedListener) {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
+export function notifyUnauthorized() {
+  unauthorizedListeners.forEach((listener) => listener());
 }
 
 export async function api(path: string, options?: RequestInit) {
@@ -25,6 +45,9 @@ export async function api(path: string, options?: RequestInit) {
   });
 
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined" && !path.includes("/auth/users/me")) {
+      notifyUnauthorized();
+    }
     let errorMessage = "Unknown error";
     try {
       const errorData = await res.json();
@@ -35,9 +58,11 @@ export async function api(path: string, options?: RequestInit) {
         errorMessage = errorData.detail
           .map((err: Record<string, unknown>) => {
             if (typeof err === "string") return err;
-            const locStr = Array.isArray(err.loc) ? err.loc.join(".") : "error";
             const msgStr = typeof err.msg === "string" ? err.msg : JSON.stringify(err);
-            return `${locStr}: ${msgStr}`;
+            if (Array.isArray(err.loc) && err.loc.length > 0) {
+              return `${err.loc.join(".")}: ${msgStr}`;
+            }
+            return msgStr;
           })
           .join(", ");
       } else if (errorData.detail && typeof errorData.detail === "object") {
@@ -53,7 +78,7 @@ export async function api(path: string, options?: RequestInit) {
   return res;
 }
 
-export function normalizeId<T>(item: Record<string, unknown>): T & { id: string } {
-  if (!item) return item as unknown as T & { id: string };
-  return { ...item, id: (item.id ?? item._id ?? "").toString() } as T & { id: string };
+export function normalizeId<T extends Record<string, any>>(item: T): T & { id: string } {
+  if (!item) return item as T & { id: string };
+  return { ...item, id: (item.id ?? item._id ?? "").toString() };
 }

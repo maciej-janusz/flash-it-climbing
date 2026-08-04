@@ -1,5 +1,5 @@
 "use client";
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 
 import { Link, usePathname } from "@/i18n/routing";
 import { Map, Trash2, Loader2, Heart } from "lucide-react";
@@ -11,8 +11,7 @@ import { useSearchParams } from "next/navigation";
 
 interface TopoCardProps {
   topo: {
-    _id?: string;
-    id?: string;
+    id: string;
     name: string;
     author_id: string;
     author_name: string;
@@ -26,7 +25,7 @@ interface TopoCardProps {
 
 export function TopoCard({ topo }: TopoCardProps) {
   const { user } = useAuth();
-  const topoId = topo._id || topo.id || "";
+  const topoId = topo.id;
   const isOwner = user && (topo.author_id === user.id || user.is_superuser);
   const [isDeleting, setIsDeleting] = useState(false);
   const toast = useToast();

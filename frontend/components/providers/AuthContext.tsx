@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { User, LoginRequest, RegisterRequest } from "@/types/api";
+import { onUnauthorized } from "@/lib/api/api";
 import { authService } from "@/lib/auth";
 import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
@@ -50,7 +51,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshUser();
-  }, []);
+    const unsubscribe = onUnauthorized(() => {
+      refreshUser();
+      openAuthModal("login");
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, [openAuthModal]);
 
   const login = async (credentials: LoginRequest) => {
     setLoading(true);

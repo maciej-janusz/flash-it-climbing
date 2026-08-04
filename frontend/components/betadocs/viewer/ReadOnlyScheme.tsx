@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { RouteScheme } from '@/types/betadocs';
-import { renderHoldsOnCanvas } from '@/lib/canvas';
+import { renderHoldsOnCanvas } from "@/lib/utils/canvas";
 import { useTranslations } from 'next-intl';
 
 export function ReadOnlyScheme({ item }: { item: RouteScheme }) {

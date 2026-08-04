@@ -1,4 +1,4 @@
-import { routebaseApi } from "@/lib/routebaseApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PopularRegions } from "@/components/explore/PopularRegions";
 import { CragList } from "@/components/explore/CragList";

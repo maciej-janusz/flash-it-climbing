@@ -1,4 +1,4 @@
-import { authApi } from "@/lib/authApi";
+import { authApi } from "@/lib/api/authApi";
 import { Suspense } from "react";
 import { PublicUser } from "@/types/api";
 import { getTranslations } from "next-intl/server";

@@ -1,5 +1,5 @@
-import { betaApi } from "@/lib/betaApi";
-import { routebaseApi } from "@/lib/routebaseApi";
+import { betaApi } from "@/lib/api/betaApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 import { Link } from "@/i18n/routing";
 import { ArrowLeft, Image, Mountain, TrendingUp } from "lucide-react";
 import { CreateBetaButton } from "@/components/route/CreateBetaButton";
@@ -9,6 +9,7 @@ import { RouteHero } from "@/components/route/RouteHero";
 import { RouteInfoGrid } from "@/components/route/RouteInfoGrid";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import type { BetaDocument } from "@/types/betadocs";
 
 type Props = {
   params: Promise<{ id: string }>
@@ -82,8 +83,8 @@ export default async function RouteDetailPage(props: Props) {
           
           {betas.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {betas.map((beta: any) => (
-                <BetaCard key={beta._id} beta={beta} />
+              {betas.map((beta: BetaDocument) => (
+                <BetaCard key={beta.id} beta={beta} />
               ))}
             </div>
           ) : (

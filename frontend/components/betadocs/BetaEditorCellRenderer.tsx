@@ -1,10 +1,10 @@
-import { betaApi } from "@/lib/betaApi";
+import { betaApi } from "@/lib/api/betaApi";
 import React from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
 import { TextCell } from './cells/TextCell';
 import { SchemeCell } from './cells/SchemeCell';
 import { MediaCell } from './cells/MediaCell';
-import { processImage } from '@/lib/image';
+import { processImage } from "@/lib/utils/image";
 import { useTranslations } from 'next-intl';
 
 interface BetaEditorCellRendererProps {
@@ -57,7 +57,7 @@ export function BetaEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onMediaUpload={async (file) => {
               try {
-                const { IMAGE_LIMITS } = await import("@/lib/image");
+                const { IMAGE_LIMITS } = await import("@/lib/utils/image");
                 const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.MEDIA;
                 const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
                 const response = await betaApi.uploadBetaMediaImage(betaId, index, processedFile, t("image_upload_name"));
@@ -89,7 +89,7 @@ export function BetaEditorCellRenderer({
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
             onCanvasSaveRequest={(blob) => debouncedCanvasSave(section.id, blob)}
             onImageUpload={async (file) => {
-              const { IMAGE_LIMITS } = await import("@/lib/image");
+              const { IMAGE_LIMITS } = await import("@/lib/utils/image");
               const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
               const processed = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
               const sectionIndex = sectionsRef.current.findIndex(s => s.id === section.id);

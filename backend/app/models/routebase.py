@@ -1,13 +1,12 @@
 from typing import Optional, List
-
 import pymongo
 from pymongo import IndexModel
 from beanie import PydanticObjectId
 from pydantic import Field, model_validator
 from app.models.utils import BaseDocument
-from app.schemas.routebase import RouteType, GeoPoint, LocationHistoryItem
-from pydantic import BaseModel
-
+from app.schemas.routebase import RouteType, GeoPoint
+from beanie import Document
+from datetime import datetime
 from typing import Dict
 
 class RouteDocument(BaseDocument):
@@ -57,7 +56,6 @@ class CragDocument(BaseDocument):
     search_tokens: List[str] = []
     routes_cnt: int = Field(0, description="Total number of routes in this crag")
     beta_cnt: int = Field(0, description="Total number of betas across all routes in this crag")
-    location_history: List[LocationHistoryItem] = Field(default_factory=list, description="History of location updates")
 
     class Settings:
         name = "crags"
@@ -82,3 +80,16 @@ class CountryDocument(BaseDocument):
     class Settings:
         name = "countries"
         indexes = [IndexModel([("name", 1)], unique=True)]
+
+class CragLocationHistory(Document):
+    crag_id: PydanticObjectId
+    user_id: PydanticObjectId
+    old_location: Optional[GeoPoint] = None
+    new_location: Optional[GeoPoint] = None
+    changed_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "crag_location_history"
+        indexes = [
+            IndexModel([("crag_id", 1), ("changed_at", -1)])
+        ]

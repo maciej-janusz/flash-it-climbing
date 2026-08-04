@@ -1,6 +1,6 @@
 import React from 'react';
 import { GripVertical, Trash2, Type, Image as ImageIcon, Map } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils/utils";
 import { SectionType } from '@/types/betadocs';
 import { useTranslations } from 'next-intl';
 
@@ -23,7 +23,7 @@ interface SortableBetaSectionProps {
   children: React.ReactNode;
 }
 
-export function SortableBetaSection({
+export const SortableBetaSection = React.memo(function SortableBetaSection({
   namespace = 'BetaDocs',
   sectionId,
   sectionType,
@@ -102,4 +102,13 @@ export function SortableBetaSection({
       </div>
     </div>
   );
-}
+}, (prevProps, nextProps) => {
+  return (
+    prevProps.isFocused === nextProps.isFocused &&
+    prevProps.isDragging === nextProps.isDragging &&
+    prevProps.isOver === nextProps.isOver &&
+    prevProps.index === nextProps.index &&
+    prevProps.cellStatus?.title === nextProps.cellStatus?.title &&
+    prevProps.cellStatus?.hint === nextProps.cellStatus?.hint
+  );
+});

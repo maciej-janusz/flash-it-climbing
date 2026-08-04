@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
 import { ChatWindow } from "@/components/chat/chat-window";
-import { chatApi } from "@/lib/chatApi";
+import { chatApi } from "@/lib/api/chatApi";
 import { Message, Conversation } from "@/types/chat";
 import { Loader2 } from "lucide-react";
 

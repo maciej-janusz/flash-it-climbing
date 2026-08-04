@@ -6,9 +6,9 @@ import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { Menu, X, LogIn, User as UserIcon, LogOut, ArrowRight } from "lucide-react";
 import { SearchBar } from "./SearchBar";
-import { useAuth } from "./providers/AuthContext";
-import { AuthModal } from "./auth/AuthModal";
-import { Button } from "./ui/Button";
+import { useAuth } from "@/components/providers/AuthContext";
+import { AuthModal } from "@/components/auth/AuthModal";
+import { Button } from "@/components/ui/Button";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 
 export function Header() {

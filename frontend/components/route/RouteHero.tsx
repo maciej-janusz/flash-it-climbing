@@ -1,5 +1,5 @@
 "use client";
-import { routebaseApi } from "@/lib/routebaseApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 
 import { Link } from "@/i18n/routing";
 import { Mountain, TrendingUp } from "lucide-react";

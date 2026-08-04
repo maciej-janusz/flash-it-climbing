@@ -109,6 +109,7 @@
   },
   "Profile": {
     "save_profile_success": "Zapisano profil",
+    "name_change_limit_error": "Możesz zmienić imię i nazwisko maksymalnie 3 razy w miesiącu.",
     "save_profile_error": "Nie udało się zaktualizować profilu",
     "uploading_avatar": "Przesyłanie zdjęcia...",
     "avatar_updated": "Zdjęcie zaktualizowane",
@@ -139,7 +140,9 @@
     "delete_account_confirm_secondary": "OSTRZEŻENIE! Ta operacja jest NIEODWRACALNA. Czy jesteś absolutnie pewien?",
     "account_deleted": "Konto zostało pomyślnie usunięte",
     "delete_account_error": "Wystąpił błąd podczas usuwania konta",
-    "boulder_level": "Poziom boulderowy"
+    "boulder_level": "Poziom boulderowy",
+    "load_more": "Wczytaj więcej",
+    "loading_more": "Wczytywanie..."
   },
   "ProfileSetup": {
     "title": "Uzupełnij swój profil",
@@ -175,11 +178,11 @@
     "create_success": "Nowy rejon został utworzony pomyślnie!",
     "create_error": "Błąd podczas tworzenia rejonu.",
     "unexpected_error": "Wystąpił nieoczekiwany błąd.",
-    "back_to_explore": "Powrót do eksploracji",
+    "back_to_explore": "Powrót do eksploruj",
     "title": "Dodaj nowy rejon",
     "subtitle": "Uzupełnij bazę o nowe miejsce wspinaczkowe.",
-    "crag_details": "Szczegóły rejonu",
-    "create_crag_btn": "Utwórz rejon"
+    "crag_details": "Szczegóły",
+    "create_crag_btn": "Utwórz"
   },
   "Crag": {
     "loading": "Ładowanie rejonu...",
@@ -226,8 +229,8 @@
     "route_create_error": "Błąd podczas tworzenia drogi.",
     "unexpected_error": "Wystąpił nieoczekiwany błąd.",
     "title": "Dodaj nową drogę",
-    "subtitle": "Podziel się nowym przejściem ze społecznością.",
-    "route_details": "Szczegóły drogi",
+    "subtitle": "Uzupełnij bazę o nową drogę.",
+    "route_details": "Szczegóły",
     "route_name": "Nazwa drogi",
     "route_name_placeholder": "np. Mandatory Delight",
     "min_2_chars": "Min. 2 znaki",
@@ -239,7 +242,7 @@
     "or": "lub",
     "cancel_adding_crag": "Anuluj dodawanie rejonu",
     "add_new_crag": "Dodaj nowy rejon",
-    "publish_route": "Opublikuj drogę"
+    "publish_route": "Utwórz"
   },
   "Route": {
     "not_found_title": "Nie znaleziono drogi",
@@ -282,9 +285,9 @@
     "not_found": "Nie znaleziono rejonu..."
   },
   "CragForm": {
-    "crag_name_label": "Nazwa sektora",
+    "crag_name_label": "Nazwa rejonu",
     "crag_name_placeholder": "np. Podzamcze",
-    "crag_area_label": "Rejon / Region",
+    "crag_area_label": "Region",
     "crag_area_placeholder": "np. Jura Północna",
     "crag_country_label": "Kraj",
     "crag_country_placeholder": "Wybierz kraj...",
@@ -527,6 +530,9 @@
     "delete_success": "Topo zostało usunięte",
     "delete_error": "Nie udało się usunąć Topo",
     "delete_topo_title": "Usuń Topo",
+    "not_found": "Nie znaleziono Topo",
+    "not_found_desc": "Przewodnik nie istnieje.",
+    "edit_title": "Edycja {name}",
     "sections_count": "sekcji",
     "edit": "Edytuj",
     "view": "Zobacz",
@@ -646,5 +652,10 @@
     "login_to_personalize": "Zaloguj się, aby zdefiniować swój poziom i ulubione style wspinaczkowe. System automatycznie dobierze dla Ciebie idealne drogi!",
     "available_after_login": "Dostępne po zalogowaniu",
     "no_matches": "Nie znaleźliśmy żadnych dróg pasujących do Twoich aktualnych statystyk (wyceny i tagi). Spróbuj dodać więcej ulubionych tagów!"
+  },
+  "Error": {
+    "title": "Coś poszło nie tak",
+    "description": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie"
   }
 }

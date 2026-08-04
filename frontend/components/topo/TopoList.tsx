@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/routing";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/providers/AuthContext";
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { useState } from "react";
 import { showToast } from "@/components/ui/Toast";
 

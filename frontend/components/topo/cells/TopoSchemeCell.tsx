@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { TopoPoint, TopoScheme } from "@/types/topo";
 import { TopoRouteTable } from "./scheme/TopoRouteTable";
 import { TopoVectorCanvas } from "./scheme/TopoVectorCanvas";
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { showToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
 import { UploadCloud, Image as ImageIcon, Loader2, Layers, Plus } from "lucide-react";
@@ -56,7 +56,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
     setIsUploading(true);
     try {
-      const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+      const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
       const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
       const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
@@ -83,7 +83,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
     setIsUploading(true);
     try {
-      const { processImage, IMAGE_LIMITS } = await import("@/lib/image");
+      const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
       const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
       const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
@@ -108,11 +108,13 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
     const newLines = [...scheme.lines];
     newLines[lineIndex] = { ...newLines[lineIndex], points: newPoints };
     
+    const previousScheme = scheme; // Save for rollback
     updateSchemeState(prev => ({ ...prev, lines: newLines }));
 
     try {
       await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
     } catch {
+      updateSchemeState(previousScheme); // Rollback on error
       showToast(t("scheme_err_save_line"), "error");
     }
   };
@@ -154,9 +156,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
                     onClick={() => setActiveRouteId(null)}
                     className="btn-primary px-5 py-2 rounded-lg shadow-[0_0_15px_rgba(242,92,5,0.3)] uppercase tracking-wider text-xs"
                   >
-                    {t("scheme_finish_drawing")?.length > 0 && t("scheme_finish_drawing") !== "scheme_finish_drawing"
-                      ? t("scheme_finish_drawing")
-                      : "Zakończ"}
+                    {t("scheme_finish_drawing")}
                   </button>
                 </div>
               ) : (

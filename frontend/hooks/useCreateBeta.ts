@@ -1,4 +1,4 @@
-import { betaApi } from "@/lib/betaApi";
+import { betaApi } from "@/lib/api/betaApi";
 import { useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useAuth } from "@/components/providers/AuthContext";

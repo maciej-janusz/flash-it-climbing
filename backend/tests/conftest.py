@@ -6,8 +6,8 @@ from beanie import init_beanie
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models.users import UserDocument
-from app.models.routebase import RouteDocument, CragDocument, CountryDocument
+from app.models.users import UserDocument, UserNameHistory
+from app.models.routebase import RouteDocument, CragDocument, CountryDocument, CragLocationHistory
 from app.models.betadocs import BetaDocument
 from app.models.topos import TopoDocument
 from app.models.likes import BetaLike, TopoLike
@@ -28,7 +28,7 @@ async def db():
     client = AsyncMongoMockClient()
     await init_beanie(
         database=client.test_db,
-        document_models=[RouteDocument, CragDocument, CountryDocument, UserDocument, BetaDocument, TopoDocument, BetaLike, TopoLike, Conversation, Message]
+        document_models=[RouteDocument, CragDocument, CountryDocument, CragLocationHistory, UserDocument, UserNameHistory, BetaDocument, TopoDocument, BetaLike, TopoLike, Conversation, Message]
     )
     yield client.test_db
 
@@ -69,17 +69,14 @@ async def test_route(db):
         grade="6a",
         crag_id=PydanticObjectId(),
         crag_name="Test Crag",
-        type=RouteType.BOULDER
+        type=RouteType.LEAD
     )
     await route.insert()
     return route
 
 @pytest_asyncio.fixture(scope="function")
-async def client(test_user):
-    from app.api.v1.endpoints.betadocs import current_active_user as betadocs_user
-    from app.api.v1.endpoints.routebase import current_active_user as routebase_user
-    from app.auth.auth_router import current_active_user as auth_router_user
-
+async def client():
+    from httpx import AsyncClient, ASGITransport
     from contextlib import asynccontextmanager
     
     @asynccontextmanager
@@ -89,12 +86,47 @@ async def client(test_user):
     original_lifespan = app.router.lifespan_context
     app.router.lifespan_context = dummy_lifespan
     
-    app.dependency_overrides[betadocs_user] = lambda: test_user
-    app.dependency_overrides[routebase_user] = lambda: test_user
-    app.dependency_overrides[auth_router_user] = lambda: test_user
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        yield ac
+        
+    app.router.lifespan_context = original_lifespan
 
-    with TestClient(app) as c:
-        yield c
+@pytest_asyncio.fixture(scope="function")
+async def auth_client(test_user):
+    from httpx import AsyncClient, ASGITransport
+    from app.api.v1.endpoints.betadocs.deps import current_active_user as betadocs_user
+    from app.api.v1.endpoints.topos.deps import current_active_user as topos_user
+    from app.api.v1.endpoints.routebase import current_active_user as routebase_user
+    from app.api.v1.endpoints.routebase import current_active_verified_user as routebase_verified
+    from app.api.v1.endpoints.routebase import current_superuser as routebase_super
+    from app.auth.auth_router import current_active_user as auth_router_user
+    
+    from contextlib import asynccontextmanager
+    
+    @asynccontextmanager
+    async def dummy_lifespan(app):
+        yield
+        
+    original_lifespan = app.router.lifespan_context
+    app.router.lifespan_context = dummy_lifespan
+    
+    from app.auth.auth_config import get_jwt_strategy, fastapi_users
+    jwt_strategy = get_jwt_strategy()
+    token = await jwt_strategy.write_token(test_user)
+    
+    fu_active_user = fastapi_users.current_user(active=True)
+    
+    app.dependency_overrides[betadocs_user] = lambda: test_user
+    app.dependency_overrides[topos_user] = lambda: test_user
+    app.dependency_overrides[routebase_user] = lambda: test_user
+    app.dependency_overrides[routebase_verified] = lambda: test_user
+    app.dependency_overrides[routebase_super] = lambda: test_user
+    app.dependency_overrides[auth_router_user] = lambda: test_user
+    app.dependency_overrides[fu_active_user] = lambda: test_user
+    
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", cookies={"flashit_token": token}) as ac:
+        yield ac
+        
     app.dependency_overrides.clear()
     app.router.lifespan_context = original_lifespan
 

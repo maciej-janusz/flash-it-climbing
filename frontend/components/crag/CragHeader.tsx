@@ -1,5 +1,5 @@
 "use client";
-import { routebaseApi } from "@/lib/routebaseApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 
 import { Link } from "@/i18n/routing";
 import type { Crag } from "@/types/api";
@@ -73,7 +73,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
         </div>
         
         <Link 
-          href="/add-route" 
+          href={`/add-route?crag_id=${crag.id}`}
           className="btn-primary rounded-2xl px-8 py-4 shadow-lg shadow-flash-primary/20 whitespace-nowrap text-center"
         >
           {t('add_route_here')}

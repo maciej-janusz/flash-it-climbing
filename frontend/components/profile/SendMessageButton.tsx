@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { chatApi } from "@/lib/chatApi";
+import { chatApi } from "@/lib/api/chatApi";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/components/providers/AuthContext";

@@ -1,11 +1,11 @@
 "use client";
-import { routebaseApi } from "@/lib/routebaseApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 
 import { useState, useRef, useEffect } from "react";
 import { Link } from "@/i18n/routing";
 import { Search, ArrowRight } from "lucide-react";
 import type { Route, Crag } from "@/types/api";
-import { Input } from "./ui/Input";
+import { Input } from "@/components/ui/Input";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useTranslations } from "next-intl";
 

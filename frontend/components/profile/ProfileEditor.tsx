@@ -1,11 +1,10 @@
 "use client";
-import { authApi } from "@/lib/authApi";
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { updateProfileAction, deleteAccountAction } from "@/app/[locale]/profile-setup/actions";
 import { Loader2, Save, X } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { useToast } from "@/hooks/useToast";
-import { CLIMBING_GRADES } from "@/lib/grades";
+import { CLIMBING_GRADES } from "@/lib/utils/grades";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useRouter } from "@/i18n/routing";
 import { TagOut } from "@/types/api";
@@ -73,7 +72,9 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
     return acc;
   }, {} as Record<string, TagOut[]>);
 
-  const handleSaveProfile = async () => {
+  const [isPending, startTransition] = useTransition();
+
+  const handleSaveProfile = () => {
     const newErrors: Record<string, boolean> = {};
     if (firstName.length < 2) newErrors.firstName = true;
     if (lastName.length < 2) newErrors.lastName = true;
@@ -87,9 +88,9 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
     }
     setErrors({});
 
-    try {
+    startTransition(async () => {
       setIsSaving(true);
-      await authApi.updateProfile({
+      const state = await updateProfileAction(null, {
         first_name: firstName,
         last_name: lastName,
         height: height ? parseInt(height) : null,
@@ -106,30 +107,33 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
         },
         route_preferences: routePreferences,
       });
-      toast.success(t("save_profile_success"));
-      setIsEditing(false);
-      await refreshUser();
-    } catch (err) {
-      toast.error(t("save_profile_error"));
-    } finally {
+
+      if (state.success) {
+        toast.success(t("save_profile_success"));
+        setIsEditing(false);
+        await refreshUser();
+      } else {
+        toast.error(state.error || t("save_profile_error"));
+      }
       setIsSaving(false);
-    }
+    });
   };
 
-  const handleDeleteAccount = async () => {
+  const handleDeleteAccount = () => {
     if (!window.confirm(t("delete_account_confirm"))) return;
     if (!window.confirm(t("delete_account_confirm_secondary"))) return;
-    try {
+    startTransition(async () => {
       setIsSaving(true);
-      await authApi.deleteAccount();
-      logout();
-      toast.success(t("account_deleted"));
-      router.push("/");
-    } catch (err) {
-      toast.error(t("delete_account_error"));
-    } finally {
+      const res = await deleteAccountAction();
+      if (res.success) {
+        logout();
+        toast.success(t("account_deleted"));
+        router.push("/");
+      } else {
+        toast.error(res.error || t("delete_account_error"));
+      }
       setIsSaving(false);
-    }
+    });
   };
 
   return (

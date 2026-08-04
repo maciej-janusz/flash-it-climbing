@@ -1,10 +1,10 @@
-import { routebaseApi } from "@/lib/routebaseApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 import { Link } from "@/i18n/routing";
 import { CragHeader } from "@/components/crag/CragHeader";
 import { ArrowLeft } from "lucide-react";
 import { CragTabs } from "@/components/crag/CragTabs";
 import { getTranslations } from "next-intl/server";
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { Metadata } from "next";
 
 type Props = {

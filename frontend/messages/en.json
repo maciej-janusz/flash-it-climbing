@@ -109,6 +109,7 @@
   },
   "Profile": {
     "save_profile_success": "Profile saved",
+    "name_change_limit_error": "You can only change your first and last name 3 times per month.",
     "save_profile_error": "Failed to update profile",
     "uploading_avatar": "Uploading photo...",
     "avatar_updated": "Photo updated",
@@ -139,7 +140,9 @@
     "delete_account_confirm_secondary": "WARNING! This action is IRREVERSIBLE. Are you absolutely sure?",
     "account_deleted": "Account deleted successfully",
     "delete_account_error": "Failed to delete account",
-    "boulder_level": "Boulder Level"
+    "boulder_level": "Boulder Level",
+    "load_more": "Load more",
+    "loading_more": "Loading..."
   },
   "ProfileSetup": {
     "title": "Complete your profile",
@@ -226,7 +229,7 @@
     "route_create_error": "Error creating route.",
     "unexpected_error": "An unexpected error occurred.",
     "title": "Add new route",
-    "subtitle": "Share a new ascent with the community.",
+    "subtitle": "Add a new climbing route to the database.",
     "route_details": "Route details",
     "route_name": "Route name",
     "route_name_placeholder": "e.g. Mandatory Delight",
@@ -239,7 +242,7 @@
     "or": "or",
     "cancel_adding_crag": "Cancel adding crag",
     "add_new_crag": "Add new crag",
-    "publish_route": "Publish route"
+    "publish_route": "Create"
   },
   "Route": {
     "not_found_title": "404",
@@ -284,7 +287,7 @@
   "CragForm": {
     "crag_name_label": "Crag name",
     "crag_name_placeholder": "e.g. Magic Wood",
-    "crag_area_label": "Area / Region",
+    "crag_area_label": "Area",
     "crag_area_placeholder": "e.g. Averstal",
     "crag_country_label": "Country",
     "crag_country_placeholder": "Select country...",
@@ -527,6 +530,9 @@
     "delete_success": "Topo deleted successfully",
     "delete_error": "Failed to delete Topo",
     "delete_topo_title": "Delete Topo",
+    "not_found": "Topo not found",
+    "not_found_desc": "Topo does not exist.",
+    "edit_title": "Edit {name}",
     "sections_count": "sections",
     "edit": "Edit",
     "view": "View",
@@ -646,5 +652,10 @@
     "login_to_personalize": "Log in to set your level and favorite climbing styles. The system will automatically pick the perfect routes for you!",
     "available_after_login": "Available after login",
     "no_matches": "We couldn't find any routes matching your current stats (grades and tags). Try adding more favorite tags!"
+  },
+  "Error": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. Please try again.",
+    "retry": "Try again"
   }
 }

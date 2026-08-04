@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Upload } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils/utils";
 import { useToast } from '@/hooks/useToast';
 import { useFileDrop } from '@/hooks/useFileDrop';
 import { RouteScheme, Hold as BackendHold, HoldType } from '@/types/betadocs';
@@ -83,9 +83,9 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
       return;
     }
     
-    if (onImageUpload) {
-      setIsUploading(true);
-      try {
+    setIsUploading(true);
+    try {
+      if (onImageUpload) {
         const result = await onImageUpload(file);
         if (result) {
           setBgImage(result.url);
@@ -99,21 +99,29 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
             });
           }
         }
-      } catch (err: any) {
-        toast.error(err.message || t('scheme_err_upload'));
-      } finally {
-        setIsUploading(false);
+      } else {
+        const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
+        const processedFile = await processImage(
+          file, 
+          IMAGE_LIMITS.SCHEME.maxWidth, 
+          IMAGE_LIMITS.SCHEME.maxAspectRatio, 
+          IMAGE_LIMITS.SCHEME.quality
+        );
+        const url = URL.createObjectURL(processedFile);
+        setBgImage(url);
+        if (onChange) {
+          onChange({
+            image_url: url,
+            holds: holds,
+            canvas_url: null
+          });
+        }
       }
-    } else {
-      const url = URL.createObjectURL(file);
-      setBgImage(url);
-      if (onChange) {
-        onChange({
-          image_url: url,
-          holds: holds,
-          canvas_url: null
-        });
-      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t('scheme_err_upload');
+      toast.error(message);
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -161,9 +169,22 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   }, [mode, isFocused, bgImage, onStatusChange, t, modeInfo.title, modeInfo.hint]);
 
   const onCanvasSaveRequestRef = useRef(onCanvasSaveRequest);
+  const hasPendingSaveRef = useRef(false);
+
   useEffect(() => {
     onCanvasSaveRequestRef.current = onCanvasSaveRequest;
   }, [onCanvasSaveRequest]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasPendingSaveRef.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
 
   const requestCanvasSave = React.useMemo(() => {
     let timeout: NodeJS.Timeout | null = null;
@@ -172,10 +193,14 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
       if (exportCanvasRef.current && onCanvasSaveRequestRef.current) {
         exportCanvasRef.current().then(blob => {
           if (blob) onCanvasSaveRequestRef.current!(blob);
+          hasPendingSaveRef.current = false;
         });
+      } else {
+        hasPendingSaveRef.current = false;
       }
     };
     const debounced = () => {
+      hasPendingSaveRef.current = true;
       if (timeout) clearTimeout(timeout);
       timeout = setTimeout(save, 3000);
     };

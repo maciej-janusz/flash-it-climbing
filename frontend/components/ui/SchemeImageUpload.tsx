@@ -1,6 +1,6 @@
 import React from 'react';
 import { Layers, Plus, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils/utils";
 
 interface SchemeImageUploadProps {
   isUploading: boolean;

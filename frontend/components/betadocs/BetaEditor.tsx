@@ -1,5 +1,5 @@
 "use client";
-import { betaApi } from "@/lib/betaApi";
+import { betaApi } from "@/lib/api/betaApi";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { GripVertical, Trash2, Type, Image as ImageIcon, Map, Check, Edit2, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -8,12 +8,14 @@ import { twMerge } from 'tailwind-merge';
 import { BetaEditorCellRenderer } from './BetaEditorCellRenderer';
 import { EditorHeader } from './editor/EditorHeader';
 import { SortableBetaSection } from './editor/SortableBetaSection';
-import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
-import { useDebouncedCallback } from '@/lib/hooks';
+import { BetaItem, RouteDesc, RouteMedia, RouteScheme, BetaDocument } from '@/types/betadocs';
+import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useSaveState } from '@/hooks/useSaveState';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
 
-import { processImage } from '@/lib/image';
+export const BetaSectionsContext = React.createContext<BetaSection[]>([]);
+
+import { processImage } from "@/lib/utils/image";
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useRouter } from "@/i18n/routing";
@@ -23,6 +25,8 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// SectionType maps UI types to BetaItem types.
+// Note: UI 'text' corresponds to API 'desc' type.
 type SectionType = 'text' | 'media' | 'scheme';
 
 interface BetaSection {
@@ -33,17 +37,9 @@ interface BetaSection {
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
-export function BetaEditor({ 
-  betaId, 
-  initialName, 
-  initialItems,
-  authorId
-}: { 
-  betaId: string; 
-  initialName: string; 
-  initialItems: BetaItem[];
-  authorId?: string;
-}) {
+export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
+  const betaId = initialData.id;
+  const authorId = initialData.author_id;
   const toast = useToast();
   const { user, loading: userLoading } = useAuth();
   const router = useRouter();
@@ -65,11 +61,11 @@ export function BetaEditor({
     }
   }, [user, userLoading, authorId, betaId, router, toast]);
 
-  const [documentName, setDocumentName] = useState(initialName);
+  const [documentName, setDocumentName] = useState(initialData.name);
   const [isAuthorized, setIsAuthorized] = useState(false);
 
   const [sections, setSections] = useState<BetaSection[]>(
-    initialItems.map(item => ({
+    initialData.items.map(item => ({
       id: generateId(),
       type: item.item_type === 'desc' ? 'text' : item.item_type === 'media' ? 'media' : 'scheme',
       data: item
@@ -78,7 +74,7 @@ export function BetaEditor({
 
   const { saveState, setSaveState, withSaveState, retryFailedTasks } = useSaveState();
 
-  const lastSavedName = useRef(initialName);
+  const lastSavedName = useRef(initialData.name);
 
   const debouncedNameSave = useDebouncedCallback(async (name: string) => {
     try {
@@ -277,8 +273,9 @@ export function BetaEditor({
         onDelete={handleDeleteBeta}
       />
 
-      <div className="space-y-4 md:space-y-6">
-        {sections.map((section, index) => {
+      <BetaSectionsContext.Provider value={sections}>
+        <div className="space-y-4 md:space-y-6">
+          {sections.map((section, index) => {
           const isDragging = draggedIndex === index;
           const isOver = dragOverIndex === index;
           const isFocused = focusedId === section.id;
@@ -343,6 +340,7 @@ export function BetaEditor({
           <div className="h-px bg-gradient-to-r from-flash-border via-flash-border to-transparent flex-grow"></div>
         </div>
       </div>
+      </BetaSectionsContext.Provider>
     </div>
   );
 }

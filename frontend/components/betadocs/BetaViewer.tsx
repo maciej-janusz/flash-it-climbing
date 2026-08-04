@@ -1,5 +1,5 @@
 "use client";
-import { betaApi } from "@/lib/betaApi";
+import { betaApi } from "@/lib/api/betaApi";
 
 import React, { useState, useEffect } from 'react';
 import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
@@ -10,7 +10,7 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { useTranslations } from 'next-intl';
 
 import { useToast } from '@/hooks/useToast';
-import { chatApi } from '@/lib/chatApi';
+import { chatApi } from "@/lib/api/chatApi";
 
 import { BetaViewerCellRenderer } from './BetaViewerCellRenderer';
 
@@ -38,7 +38,7 @@ export function BetaViewer({
   updatedAt?: string;
 }) {
   const { user } = useAuth();
-  const isAuthor = user && (user.id === authorId || (user as any)._id === authorId);
+  const isAuthor = user && (user.id === authorId || user.is_superuser);
   const t = useTranslations('BetaDocs');
   const tChat = useTranslations('Chat');
   const toast = useToast();

@@ -1,66 +1,84 @@
-export type TopoItemType = "desc" | "media" | "scheme";
-export type TopoMediaType = "image" | "video";
+import { z } from "zod";
 
-export interface TopoRouteMetadata {
-  length: number | null;
-  safety: string | null;
-  formations: string[];
-  styles: string[];
-  bolts_count: number | null;
-}
+export const TopoItemTypeSchema = z.enum(["desc", "media", "scheme"]);
+export type TopoItemType = z.infer<typeof TopoItemTypeSchema>;
 
-export interface TopoPoint {
-  x: number;
-  y: number;
-}
+export const TopoMediaTypeSchema = z.enum(["image", "video"]);
+export type TopoMediaType = z.infer<typeof TopoMediaTypeSchema>;
 
-export interface TopoLine {
-  id: string;
-  route_id: string | null;
-  number: number | null;
-  points: TopoPoint[];
-  metadata: TopoRouteMetadata;
-}
+export const TopoRouteMetadataSchema = z.object({
+  length: z.number().nullable(),
+  safety: z.string().nullable(),
+  formations: z.array(z.string()),
+  styles: z.array(z.string()),
+  bolts_count: z.number().nullable(),
+});
+export type TopoRouteMetadata = z.infer<typeof TopoRouteMetadataSchema>;
 
-export interface TopoScheme {
-  item_type: "scheme";
-  ref_id: string;
-  image_url: string;
-  thumbnail_url: string | null;
-  height: number;
-  width: number;
-  lines: TopoLine[];
-}
+export const TopoPointSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+});
+export type TopoPoint = z.infer<typeof TopoPointSchema>;
 
-export interface TopoImageMedia {
-  media_type: "image";
-  url: string;
-  thumbnail_url: string | null;
-  width: number;
-  height: number;
-  alt_text: string;
-}
+export const TopoLineSchema = z.object({
+  id: z.string(),
+  route_id: z.string().nullable(),
+  number: z.number().nullable(),
+  points: z.array(TopoPointSchema),
+  metadata: TopoRouteMetadataSchema,
+});
+export type TopoLine = z.infer<typeof TopoLineSchema>;
 
-export interface TopoVideoMedia {
-  media_type: "video";
-  video_url: string;
-  thumbnail_url: string;
-  duration_seconds: number;
-}
+export const TopoSchemeSchema = z.object({
+  item_type: z.literal("scheme"),
+  ref_id: z.string(),
+  image_url: z.string(),
+  thumbnail_url: z.string().nullable(),
+  height: z.number(),
+  width: z.number(),
+  lines: z.array(TopoLineSchema),
+});
+export type TopoScheme = z.infer<typeof TopoSchemeSchema>;
 
-export interface TopoMedia {
-  item_type: "media";
-  ref_id: string;
-  content: TopoImageMedia | TopoVideoMedia;
-}
+export const TopoImageMediaSchema = z.object({
+  media_type: z.literal("image"),
+  url: z.string(),
+  thumbnail_url: z.string().nullable(),
+  width: z.number(),
+  height: z.number(),
+  alt_text: z.string(),
+});
+export type TopoImageMedia = z.infer<typeof TopoImageMediaSchema>;
 
-export interface TopoDesc {
-  item_type: "desc";
-  ref_id: string;
-  description: string;
-}
+export const TopoVideoMediaSchema = z.object({
+  media_type: z.literal("video"),
+  video_url: z.string(),
+  thumbnail_url: z.string(),
+  duration_seconds: z.number(),
+});
+export type TopoVideoMedia = z.infer<typeof TopoVideoMediaSchema>;
 
-export type TopoItem = TopoScheme | TopoMedia | TopoDesc;
+export const TopoMediaSchema = z.object({
+  item_type: z.literal("media"),
+  ref_id: z.string(),
+  content: z.discriminatedUnion("media_type", [TopoImageMediaSchema, TopoVideoMediaSchema]),
+});
+export type TopoMedia = z.infer<typeof TopoMediaSchema>;
+
+export const TopoDescSchema = z.object({
+  item_type: z.literal("desc"),
+  ref_id: z.string(),
+  description: z.string().min(0).max(20000),
+});
+export type TopoDesc = z.infer<typeof TopoDescSchema>;
+
+export const TopoItemSchema = z.discriminatedUnion("item_type", [
+  TopoSchemeSchema,
+  TopoMediaSchema,
+  TopoDescSchema,
+]);
+export type TopoItem = z.infer<typeof TopoItemSchema>;
 
 export interface TopoDocument {
   id: string;

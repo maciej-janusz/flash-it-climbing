@@ -12,49 +12,51 @@ def create_test_image(width: int, height: int, format: str = "PNG") -> bytes:
     img.save(out, format=format)
     return out.getvalue()
 
-async def test_api_create_get_delete_beta(client, test_route):
+async def test_api_create_get_delete_beta(auth_client, test_route):
     # 1. Create Beta
     payload = {
         "route_id": str(test_route.id)
     }
-    response = client.post("/v1/betadocs/beta", json=payload)
+    response = await auth_client.post("/v1/betadocs/beta", json=payload)
     assert response.status_code == 200
     res_data = response.json()
     assert res_data["name"].startswith(test_route.name)
     beta_id = res_data["_id"]
     
     # 2. Get Beta
-    response = client.get(f"/v1/betadocs/beta/{beta_id}")
+    response = await auth_client.get(f"/v1/betadocs/beta/{beta_id}")
     assert response.status_code == 200
     res_data = response.json()
     assert res_data["name"].startswith(test_route.name)
     assert res_data["items"] == []
     
     # 3. Delete Beta
-    response = client.delete(f"/v1/betadocs/beta/{beta_id}")
+    response = await auth_client.delete(f"/v1/betadocs/beta/{beta_id}")
     assert response.status_code == 204
     
     # Verify deleted
-    response = client.get(f"/v1/betadocs/beta/{beta_id}")
+    response = await auth_client.get(f"/v1/betadocs/beta/{beta_id}")
     assert response.status_code == 404
 
-async def test_api_update_name(client, test_route):
+async def test_api_update_name(auth_client, test_route):
     # Setup
     payload = {"route_id": str(test_route.id)}
-    beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
+    response = await auth_client.post("/v1/betadocs/beta", json=payload)
+    beta_id = response.json()["_id"]
     
     # Rename
-    response = client.put(f"/v1/betadocs/name/{beta_id}", json={"name": "New API Name"})
+    response = await auth_client.put(f"/v1/betadocs/name/{beta_id}", json={"name": "New API Name"})
     assert response.status_code == 204
     
     # Verify
     db_beta = await BetaDocument.get(beta_id)
     assert db_beta.name == "New API Name"
 
-async def test_api_insert_and_delete_section(client, test_route):
+async def test_api_insert_and_delete_section(auth_client, test_route):
     # Setup
     payload = {"route_id": str(test_route.id)}
-    beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
+    response = await auth_client.post("/v1/betadocs/beta", json=payload)
+    beta_id = response.json()["_id"]
     
     # Insert Section
     section_payload = {
@@ -64,7 +66,7 @@ async def test_api_insert_and_delete_section(client, test_route):
             "description": "Start here"
         }
     }
-    response = client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
+    response = await auth_client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
     assert response.status_code == 200
     assert response.json()["item_type"] == "desc"
     
@@ -77,17 +79,18 @@ async def test_api_insert_and_delete_section(client, test_route):
     delete_payload = {
         "order": 0
     }
-    response = client.request("DELETE", f"/v1/betadocs/section/{beta_id}", json=delete_payload)
+    response = await auth_client.request("DELETE", f"/v1/betadocs/section/{beta_id}", json=delete_payload)
     assert response.status_code == 204
     
     # Verify delete
     db_beta = await BetaDocument.get(beta_id)
     assert len(db_beta.items) == 0
 
-async def test_api_scheme_image_and_canvas(client, test_route):
+async def test_api_scheme_image_and_canvas(auth_client, test_route):
     # Setup
     payload = {"route_id": str(test_route.id)}
-    beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
+    response = await auth_client.post("/v1/betadocs/beta", json=payload)
+    beta_id = response.json()["_id"]
     
     # Insert scheme section
     section_payload = {
@@ -100,12 +103,12 @@ async def test_api_scheme_image_and_canvas(client, test_route):
             "holds": []
         }
     }
-    client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
+    await auth_client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
     
     # 1. Update image via multipart upload
     image_bytes = create_test_image(400, 300, "PNG")
     files = {"file": ("new_scheme.png", image_bytes, "image/png")}
-    response = client.put(f"/v1/betadocs/{beta_id}/section/0/image", files=files)
+    response = await auth_client.put(f"/v1/betadocs/{beta_id}/section/0/image", files=files)
     assert response.status_code == 200
     data = response.json()
     assert "image_url" in data
@@ -114,7 +117,7 @@ async def test_api_scheme_image_and_canvas(client, test_route):
     # 2. Update canvas via multipart upload
     canvas_bytes = create_test_image(100, 100, "PNG")
     files = {"file": ("canvas.png", canvas_bytes, "image/png")}
-    response = client.put(f"/v1/betadocs/{beta_id}/section/0/canvas", files=files)
+    response = await auth_client.put(f"/v1/betadocs/{beta_id}/section/0/canvas", files=files)
     assert response.status_code == 200
     assert "canvas_url" in response.json()
 
@@ -126,17 +129,18 @@ async def test_api_scheme_image_and_canvas(client, test_route):
     assert db_beta.items[0].canvas_url.endswith(".png")
     
     # 3. Clear canvas by omitting file
-    response = client.put(f"/v1/betadocs/{beta_id}/section/0/canvas")
+    response = await auth_client.put(f"/v1/betadocs/{beta_id}/section/0/canvas")
     assert response.status_code == 200
     assert response.json()["canvas_url"] is None
 
     db_beta = await BetaDocument.get(beta_id)
     assert db_beta.items[0].canvas_url is None
 
-async def test_api_hold_operations(client, test_route):
+async def test_api_hold_operations(auth_client, test_route):
     # Setup
     payload = {"route_id": str(test_route.id)}
-    beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
+    response = await auth_client.post("/v1/betadocs/beta", json=payload)
+    beta_id = response.json()["_id"]
     
     # Insert scheme section
     section_payload = {
@@ -149,7 +153,7 @@ async def test_api_hold_operations(client, test_route):
             "holds": []
         }
     }
-    client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
+    await auth_client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
     
     hold = {
         "type": "left",
@@ -163,7 +167,7 @@ async def test_api_hold_operations(client, test_route):
         "order": -1,
         "hold": hold
     }
-    response = client.post(f"/v1/betadocs/{beta_id}/section/0/hold", json=add_payload)
+    response = await auth_client.post(f"/v1/betadocs/{beta_id}/section/0/hold", json=add_payload)
     assert response.status_code == 204
     
     # Verify hold added
@@ -180,7 +184,7 @@ async def test_api_hold_operations(client, test_route):
     update_payload = {
         "hold": new_hold
     }
-    response = client.put(f"/v1/betadocs/{beta_id}/section/0/hold/0", json=update_payload)
+    response = await auth_client.put(f"/v1/betadocs/{beta_id}/section/0/hold/0", json=update_payload)
     assert response.status_code == 204
     
     # Verify hold updated
@@ -188,17 +192,18 @@ async def test_api_hold_operations(client, test_route):
     assert db_beta.items[0].holds[0].type == HoldType.RIGHT.value
     
     # 3. Remove hold
-    response = client.delete(f"/v1/betadocs/{beta_id}/section/0/hold/0")
+    response = await auth_client.delete(f"/v1/betadocs/{beta_id}/section/0/hold/0")
     assert response.status_code == 204
     
     # Verify hold removed
     db_beta = await BetaDocument.get(beta_id)
     assert len(db_beta.items[0].holds) == 0
 
-async def test_api_update_text(client, test_route):
+async def test_api_update_text(auth_client, test_route):
     # Setup
     payload = {"route_id": str(test_route.id)}
-    beta_id = client.post("/v1/betadocs/beta", json=payload).json()["_id"]
+    response = await auth_client.post("/v1/betadocs/beta", json=payload)
+    beta_id = response.json()["_id"]
     
     # Insert description section
     section_payload = {
@@ -208,13 +213,13 @@ async def test_api_update_text(client, test_route):
             "description": "Start"
         }
     }
-    client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
+    await auth_client.post(f"/v1/betadocs/section/{beta_id}", json=section_payload)
     
     # Update text
     text_payload = {
         "description": "Finished"
     }
-    response = client.put(f"/v1/betadocs/{beta_id}/section/0/text", json=text_payload)
+    response = await auth_client.put(f"/v1/betadocs/{beta_id}/section/0/text", json=text_payload)
     assert response.status_code == 204
     
     # Verify

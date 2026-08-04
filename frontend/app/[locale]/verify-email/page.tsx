@@ -1,5 +1,5 @@
 "use client";
-import { authApi } from "@/lib/authApi";
+import { authApi } from "@/lib/api/authApi";
 
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -42,7 +42,7 @@ export default function VerifyEmailPage() {
             router.push("/profile-setup");
           }
         }, 2000);
-      } catch (err: any) {
+      } catch (err: unknown) {
         // If the error is 400 Bad Request, it might mean the token was already used or expired.
         // If the user's account is already verified (e.g. from the first StrictMode request),
         // we can check if they are already verified and set success.

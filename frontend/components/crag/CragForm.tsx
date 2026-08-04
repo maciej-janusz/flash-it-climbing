@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { Country, GeoPoint } from "@/types/api";
+import { CreateCragRequestSchema, type Country, type GeoPoint } from "@/types/api";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { useTranslations } from "next-intl";
-import { parseCoordinates } from "@/lib/geo";
+import { parseCoordinates } from "@/lib/utils/geo";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 
 export interface CragFormData {
@@ -15,12 +15,8 @@ export interface CragFormData {
   location?: GeoPoint | null;
 }
 
-export const isCragNameValid = (name: string) => name.trim().length >= 2;
-export const isCragAreaValid = (area: string) => area.trim().length >= 2;
-export const isCragCountryValid = (id: string) => id !== "";
-
 export const isCragValid = (data: CragFormData) => {
-  return isCragNameValid(data.name) && isCragAreaValid(data.area) && isCragCountryValid(data.country_id);
+  return CreateCragRequestSchema.safeParse(data).success;
 };
 
 interface CragFormProps {
@@ -58,7 +54,7 @@ export function CragForm({ countries, value, onChange }: CragFormProps) {
             placeholder={t('crag_name_placeholder')}
             value={value.name}
             onChange={(e) => handleChange("name", e.target.value)}
-            error={value.name && !isCragNameValid(value.name) ? t('min_2_chars') : undefined}
+            error={value.name && value.name.trim().length < 2 ? t('min_2_chars') : undefined}
           />
         </div>
 
@@ -69,7 +65,7 @@ export function CragForm({ countries, value, onChange }: CragFormProps) {
             placeholder={t('crag_area_placeholder')}
             value={value.area}
             onChange={(e) => handleChange("area", e.target.value)}
-            error={value.area && !isCragAreaValid(value.area) ? t('min_2_chars') : undefined}
+            error={value.area && value.area.trim().length < 2 ? t('min_2_chars') : undefined}
           />
         </div>
 
@@ -83,7 +79,7 @@ export function CragForm({ countries, value, onChange }: CragFormProps) {
               { value: "", label: t('crag_country_placeholder') },
               ...countries.map(c => ({ value: c.id, label: c.name }))
             ]}
-            error={!isCragCountryValid(value.country_id) ? t('crag_country_error') : undefined}
+            error={value.country_id === "" ? t('crag_country_error') : undefined}
           />
         </div>
 

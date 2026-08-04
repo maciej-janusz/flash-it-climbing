@@ -1,5 +1,5 @@
 "use client";
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 
 import React, { useState, useEffect } from 'react';
 import { TopoItem, TopoDesc, TopoMedia, TopoScheme } from '@/types/topo';
@@ -10,7 +10,7 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { useTranslations } from 'next-intl';
 
 import { useToast } from '@/hooks/useToast';
-import { chatApi } from '@/lib/chatApi';
+import { chatApi } from "@/lib/api/chatApi";
 
 import { TopoViewerCellRenderer } from './TopoViewerCellRenderer';
 

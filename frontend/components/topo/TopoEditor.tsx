@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { TopoDocument, TopoItem } from "@/types/topo";
 import { useAuth } from "@/components/providers/AuthContext";
-import { topoApi } from "@/lib/topoApi";
+import { topoApi } from "@/lib/api/topoApi";
 import { useTranslations } from "next-intl";
 import { Type, Image as ImageIcon, Map as MapIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/useToast";
@@ -12,8 +12,8 @@ import { SortableBetaSection } from "@/components/betadocs/editor/SortableBetaSe
 import { TopoEditorCellRenderer } from "./TopoEditorCellRenderer";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { useSaveState } from "@/hooks/useSaveState";
-import { useDebouncedCallback } from "@/lib/hooks";
-import { cn } from "@/lib/utils";
+import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
+import { cn } from "@/lib/utils/utils";
 import { useRouter } from "@/i18n/routing";
 
 type TopoEditorProps = {

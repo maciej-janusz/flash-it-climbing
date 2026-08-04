@@ -1,10 +1,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { ApiError } from '@/lib/api';
+import { ApiError } from "@/lib/api/api";
+
+const MAX_RETRIES = 3;
 
 export function useSaveState() {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const [failedTasks, setFailedTasks] = useState<Array<() => Promise<any>>>([]);
+  const [failedTasks, setFailedTasks] = useState<Array<() => Promise<unknown>>>([]);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const retryCountRef = useRef(0);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -17,11 +20,12 @@ export function useSaveState() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [saveState, failedTasks.length]);
 
-  const withSaveState = async <T,>(action: () => Promise<T>) => {
+  const withSaveState = useCallback(async <T,>(action: () => Promise<T>) => {
     setSaveState('saving');
     try {
       const result = await action();
       setSaveState('saved');
+      retryCountRef.current = 0;
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = setTimeout(() => setSaveState('idle'), 2500);
       return result;
@@ -36,10 +40,18 @@ export function useSaveState() {
       
       throw err;
     }
-  };
+  }, []);
 
   const retryFailedTasks = useCallback(async () => {
     if (failedTasks.length === 0) return;
+    
+    if (retryCountRef.current >= MAX_RETRIES) {
+      setFailedTasks([]);
+      return;
+    }
+    
+    retryCountRef.current += 1;
+    
     setSaveState('saving');
     const tasksToRetry = [...failedTasks];
     setFailedTasks([]);

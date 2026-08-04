@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Upload, X, PlayCircle, Link as LinkIcon, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils/utils";
 import { useToast } from '@/hooks/useToast';
 import { useFileDrop } from '@/hooks/useFileDrop';
 import { useTranslations } from "next-intl";
@@ -32,7 +32,7 @@ function getEmbedUrl(url: string) {
   if (vimeoMatch && vimeoMatch[1]) {
     return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
   }
-  return url; // fallback
+  return null; // fallback
 }
 
 export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, initialData, onChange, onMediaUpload, onVideoUpdate }: MediaCellProps) {
@@ -95,8 +95,8 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
       return;
     }
 
-    if (onMediaUpload) {
-      try {
+    try {
+      if (onMediaUpload) {
         const result = await onMediaUpload(file);
         if (result && result.url) {
           setMediaUrl(result.url);
@@ -105,20 +105,16 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
         } else {
           toast.error(t('media_err_image_upload'));
         }
-      } catch (e) {
-        toast.error(t('media_err_image_upload'));
+      } else {
+        const { processImage } = await import("@/lib/utils/image");
+        const processedFile = await processImage(file);
+        setMediaType('image');
+        const url = URL.createObjectURL(processedFile);
+        setMediaUrl(url);
+        emitChange(url, 'image');
       }
-    } else {
-      setMediaType('image');
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const result = event.target.result as string;
-          setMediaUrl(result);
-          emitChange(result, 'image');
-        }
-      };
-      reader.readAsDataURL(file);
+    } catch (e) {
+      toast.error(t('media_err_image_upload'));
     }
   };
 
@@ -276,9 +272,9 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
                 alt="Media content" 
                 className="w-full h-auto max-h-[70vh] object-contain rounded-none md:rounded-xl block"
               />
-            ) : (
+            ) : getEmbedUrl(mediaUrl) && (
               <iframe 
-                src={getEmbedUrl(mediaUrl)} 
+                src={getEmbedUrl(mediaUrl)!} 
                 className={cn("w-full aspect-video rounded-none md:rounded-xl border-0", !isFocused && "pointer-events-none")}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
                 allowFullScreen

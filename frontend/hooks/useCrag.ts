@@ -1,4 +1,4 @@
-import { routebaseApi } from "@/lib/routebaseApi";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 import { useState, useEffect, useMemo } from "react";
 import type { Crag, Route } from "@/types/api";
 
