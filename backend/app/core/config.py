@@ -25,8 +25,8 @@ class Settings(BaseSettings):
 
     auth_secret: str = Field(default="secretkey", description="Auth secret")
     
-    google_client_id: str = Field(..., description="Auth secret")
-    google_client_secret: str = Field(..., description="Auth secret")
+    google_client_id: str = Field(default="mock_google_client_id", description="Google OAuth Client ID")
+    google_client_secret: str = Field(default="mock_google_client_secret", description="Google OAuth Client Secret")
     
     resend_api_key: str = Field(default="re_dummy_key", description="Resend API Key")
 
