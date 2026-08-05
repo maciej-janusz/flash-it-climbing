@@ -1,4 +1,5 @@
 import pytest
+from httpx import AsyncClient
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument
 
 pytestmark = pytest.mark.asyncio
