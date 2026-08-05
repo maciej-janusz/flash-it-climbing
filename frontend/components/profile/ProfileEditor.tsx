@@ -126,9 +126,8 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
       setIsSaving(true);
       const res = await deleteAccountAction();
       if (res.success) {
-        logout();
         toast.success(t("account_deleted"));
-        router.push("/");
+        window.location.href = "/";
       } else {
         toast.error(res.error || t("delete_account_error"));
       }

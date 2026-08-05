@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { Mail, ArrowRight } from "lucide-react";
+import { Mail, ArrowRight, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
+import { useToast } from "@/hooks/useToast";
 import { ProfileSetupBasicData } from "@/components/profile-setup/ProfileSetupBasicData";
 import { ProfileSetupPreferences } from "@/components/profile-setup/ProfileSetupPreferences";
 import { TagOut } from "@/types/api";
@@ -15,6 +16,7 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
   const router = useRouter();
   const t = useTranslations("ProfileSetup");
   const tProfile = useTranslations("Profile");
+  const toast = useToast();
 
   const [height, setHeight] = useState<string>("");
   const [birthYear, setBirthYear] = useState<string>("");
@@ -26,8 +28,7 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
   const [boulderLevelFlash, setBoulderLevelFlash] = useState<string>("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
-
-  const [state, formAction, isPending] = useActionState(updateProfileAction, null);
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!loading && user === null) {
@@ -36,14 +37,28 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (state?.success) {
-      refreshUser().then(() => {
-        router.push("/");
-      });
-    } else if (state && !state.success) {
-      console.error(state.error);
+    if (user) {
+      if (user.height) setHeight(user.height.toString());
+      if (user.birth_year) setBirthYear(user.birth_year.toString());
+      if (user.gender) setGender(user.gender);
+      if (user.sport_level) {
+        if (user.sport_level.os) setSportLevelOs(user.sport_level.os);
+        if (user.sport_level.rp) setSportLevelRp(user.sport_level.rp);
+        if (user.sport_level.flash) setSportLevelFlash(user.sport_level.flash);
+      }
+      if (user.boulder_level) {
+        if (user.boulder_level.rp) setBoulderLevelRp(user.boulder_level.rp);
+        if (user.boulder_level.flash) setBoulderLevelFlash(user.boulder_level.flash);
+      }
+      if (user.route_preferences) {
+        setSelectedTags(
+          user.route_preferences.map((t) =>
+            typeof t === "string" ? t : (t as any).id || (t as any)._id
+          )
+        );
+      }
     }
-  }, [state, router, refreshUser]);
+  }, [user]);
 
   const toggleTag = (tag: string) => {
     if (selectedTags.includes(tag)) {
@@ -53,15 +68,63 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
     }
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const newErrors: Record<string, boolean> = {};
+    if (height && (isNaN(parseInt(height)) || parseInt(height) < 50 || parseInt(height) > 250))
+      newErrors.height = true;
+    if (
+      birthYear &&
+      (isNaN(parseInt(birthYear)) ||
+        parseInt(birthYear) < 1900 ||
+        parseInt(birthYear) > new Date().getFullYear())
+    )
+      newErrors.birthYear = true;
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+    setErrors({});
+
+    startTransition(async () => {
+      const res = await updateProfileAction(null, {
+        height: height ? parseInt(height) : null,
+        birth_year: birthYear ? parseInt(birthYear) : null,
+        gender: gender || null,
+        sport_level: {
+          os: sportLevelOs || null,
+          rp: sportLevelRp || null,
+          flash: sportLevelFlash || null,
+        },
+        boulder_level: {
+          rp: boulderLevelRp || null,
+          flash: boulderLevelFlash || null,
+        },
+        route_preferences: selectedTags,
+        is_profile_completed: true,
+      });
+
+      if (res.success) {
+        toast.success(tProfile("save_profile_success"));
+        await refreshUser();
+        router.push("/");
+      } else {
+        toast.error(res.error || tProfile("save_profile_error"));
+      }
+    });
+  };
+
   const handleDeleteAccount = async () => {
     if (!window.confirm(tProfile("delete_account_confirm"))) return;
     if (!window.confirm(tProfile("delete_account_confirm_secondary"))) return;
     const res = await deleteAccountAction();
     if (res.success) {
-      router.push("/");
-      window.location.reload();
+      toast.success(tProfile("account_deleted"));
+      window.location.href = "/";
     } else {
-      console.error("Failed to delete account", res.error);
+      toast.error(res.error || tProfile("delete_account_error"));
     }
   };
 
@@ -91,41 +154,7 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
           </div>
         )}
 
-        <form action={() => {
-          const newErrors: Record<string, boolean> = {};
-          if (height && (isNaN(parseInt(height)) || parseInt(height) < 50 || parseInt(height) > 250))
-            newErrors.height = true;
-          if (
-            birthYear &&
-            (isNaN(parseInt(birthYear)) ||
-              parseInt(birthYear) < 1900 ||
-              parseInt(birthYear) > new Date().getFullYear())
-          )
-            newErrors.birthYear = true;
-
-          if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors);
-            return;
-          }
-          setErrors({});
-
-          formAction({
-            height: height ? parseInt(height) : null,
-            birth_year: birthYear ? parseInt(birthYear) : null,
-            gender: gender || null,
-            sport_level: {
-              os: sportLevelOs || null,
-              rp: sportLevelRp || null,
-              flash: sportLevelFlash || null,
-            },
-            boulder_level: {
-              rp: boulderLevelRp || null,
-              flash: boulderLevelFlash || null,
-            },
-            route_preferences: selectedTags,
-            is_profile_completed: true,
-          });
-        }} className="space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-8">
           <ProfileSetupBasicData
             gender={gender}
             setGender={setGender}
@@ -159,7 +188,8 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
               disabled={isPending}
               className="w-full bg-gradient-to-r from-flash-primary to-flash-accent hover:from-flash-primary-hover hover:to-flash-primary text-black py-5 rounded-2xl font-black text-xl transition-all duration-300 shadow-[0_0_40px_-10px_rgba(242,92,5,0.5)] hover:shadow-[0_0_60px_-10px_rgba(242,92,5,0.7)] hover:scale-[1.01] flex items-center justify-center gap-3 disabled:opacity-50"
             >
-              {isPending ? "..." : t("save_continue")} {!isPending && <ArrowRight className="w-6 h-6" />}
+              {isPending ? <Loader2 className="w-6 h-6 animate-spin" /> : t("save_continue")}{" "}
+              {!isPending && <ArrowRight className="w-6 h-6" />}
             </button>
 
             <button

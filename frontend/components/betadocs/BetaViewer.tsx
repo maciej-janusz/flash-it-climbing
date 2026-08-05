@@ -112,8 +112,8 @@ export function BetaViewer({
   };
 
   return (
-    <div className="max-w-4xl mx-auto pt-24 pb-12 px-4 md:px-0">
-      <div className="flex items-center justify-between mb-8">
+    <div className="max-w-4xl mx-auto pt-24 pb-12">
+      <div className="flex items-center justify-between mb-8 px-4 md:px-0">
         <Link href={`/route/${routeId}`} onClick={handleBack} className="inline-flex items-center gap-2 text-flash-primary font-bold hover:underline">
           <ArrowLeft className="w-5 h-5" />
           {t('back_to_route')}
@@ -130,7 +130,7 @@ export function BetaViewer({
         )}
       </div>
       
-      <div className="mb-12">
+      <div className="mb-12 px-4 md:px-0">
         <h1 className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tight">{name}</h1>
         <div className="flex flex-wrap items-center gap-4">
           {authorName && (
@@ -169,7 +169,7 @@ export function BetaViewer({
       </div>
 
       {items.length === 0 ? (
-        <div className="glass-card p-12 text-center rounded-3xl">
+        <div className="glass-card p-12 text-center rounded-3xl mx-4 md:mx-0">
           <p className="text-flash-text-muted text-lg">{t('no_sections')}</p>
         </div>
       ) : (

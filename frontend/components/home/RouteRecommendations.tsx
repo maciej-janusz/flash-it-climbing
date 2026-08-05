@@ -75,7 +75,7 @@ export function RouteRecommendations() {
           <div className="text-sm text-white/80">
             {t("complete_profile_hint")}
           </div>
-          <Link href="/profile" className="text-xs font-bold uppercase bg-flash-primary text-white px-4 py-2 rounded-lg hover:bg-flash-primary/80 transition-colors">
+          <Link href="/profile-setup" className="text-xs font-bold uppercase bg-flash-primary text-white px-4 py-2 rounded-lg hover:bg-flash-primary/80 transition-colors">
             {t("btn_complete_profile")}
           </Link>
         </div>

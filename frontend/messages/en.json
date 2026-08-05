@@ -298,7 +298,7 @@
     "coords_unrecognized": "Unrecognized coordinates format. Use decimal format."
   },
   "BetaDocs": {
-    "back_to_route": "Back to route",
+    "back_to_route": "Back",
     "edit_beta": "Edit Beta",
     "author": "Author",
     "no_sections": "This BetaDocs document doesn't contain any sections yet.",
@@ -537,7 +537,7 @@
     "sections_count": "sections",
     "edit": "Edit",
     "view": "View",
-    "back_to_crag": "Back to crag",
+    "back_to_crag": "Back",
     "edit_topo": "Edit Topo",
     "author": "Author",
     "no_sections": "This Topo has no sections yet.",

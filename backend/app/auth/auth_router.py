@@ -93,7 +93,13 @@ async def delete_current_user(
     user_manager = Depends(get_user_manager)
 ):
     await user_manager.delete(user, request=request)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    response.delete_cookie(
+        key="flashit_token",
+        secure=settings.api_base_url.startswith("https://"),
+        samesite="lax",
+    )
+    return response
 
 @router.get("/users/public/{user_id}", tags=["users"], response_model=UserPublicRead)
 async def get_public_user(
@@ -101,7 +107,7 @@ async def get_public_user(
     user_manager = Depends(get_user_manager)
 ):
     user = await user_manager.get(user_id)
-    if not user:
+    if not user or not user.is_active:
         raise HTTPException(status_code=404, detail="User not found")
     return user
 
@@ -122,7 +128,7 @@ router.include_router(
         associate_by_email=True,
         is_verified_by_default=True,
         redirect_url= f"{settings.frontend_url}/auth/oauth-callback",
-        csrf_token_cookie_secure=False, # todo: wyjebac
+        csrf_token_cookie_secure=settings.api_base_url.startswith("https://"),
         csrf_token_cookie_samesite="lax",
     ),
     prefix="/google",

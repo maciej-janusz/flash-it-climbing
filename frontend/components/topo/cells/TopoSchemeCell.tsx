@@ -148,27 +148,25 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
           <div className="flex flex-col w-full">
             
             {/* Top Toolbar (Above Image) */}
-            <div className="flex justify-between items-center gap-2 mb-1 min-h-[32px] w-full flex-wrap">
-              {activeRouteId ? (
-                <div className="w-full bg-flash-primary/10 border border-flash-primary/30 rounded-xl p-3 flex flex-col sm:flex-row justify-between items-center gap-4 animate-in fade-in zoom-in-95">
-                  <div className="flex items-center gap-3 font-bold text-flash-text lg:text-white">
-                    <span className="w-3 h-3 rounded-full bg-flash-primary animate-pulse shadow-[0_0_8px_rgba(242,92,5,0.8)] shrink-0" />
-                    <span className="text-sm md:text-base leading-tight">
-                      {t.rich("scheme_draw_hint", {
-                        br: () => <br className="sm:hidden" />,
-                        primary: (chunks) => <span className="text-flash-primary ml-1">{chunks}</span>
-                      })}
-                    </span>
-                  </div>
-                  <button 
-                    onClick={() => setActiveRouteId(null)}
-                    className="btn-primary px-5 py-2 rounded-lg shadow-[0_0_15px_rgba(242,92,5,0.3)] uppercase tracking-wider text-xs"
-                  >
-                    {t("scheme_finish_drawing")}
-                  </button>
+            {activeRouteId && (
+              <div className="w-full bg-flash-primary/10 border border-flash-primary/30 rounded-xl p-3 flex flex-col sm:flex-row justify-between items-center gap-4 mb-2 animate-in fade-in zoom-in-95">
+                <div className="flex items-center gap-3 font-bold text-flash-text lg:text-white">
+                  <span className="w-3 h-3 rounded-full bg-flash-primary animate-pulse shadow-[0_0_8px_rgba(242,92,5,0.8)] shrink-0" />
+                  <span className="text-sm md:text-base leading-tight">
+                    {t.rich("scheme_draw_hint", {
+                      br: () => <br className="sm:hidden" />,
+                      primary: (chunks) => <span className="text-flash-primary ml-1">{chunks}</span>
+                    })}
+                  </span>
                 </div>
-              ) : null}
-            </div>
+                <button 
+                  onClick={() => setActiveRouteId(null)}
+                  className="btn-primary px-5 py-2 rounded-lg shadow-[0_0_15px_rgba(242,92,5,0.3)] uppercase tracking-wider text-xs"
+                >
+                  {t("scheme_finish_drawing")}
+                </button>
+              </div>
+            )}
 
             <div className="relative w-full flex justify-center">
               <div 

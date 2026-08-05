@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import List, Optional
 from beanie import PydanticObjectId
 from beanie import Document
@@ -31,12 +32,12 @@ class UserDocument(BeanieBaseUser, Document):
     boulder_level: Optional[BoulderLevel] = Field(default_factory=BoulderLevel)
     route_preferences: List[PydanticObjectId] = []
     is_profile_completed: bool = False
+    deleted_at: Optional[datetime] = None
 
     class Settings:
         name = "users"
         email_collation = Collation("en", strength=2)
 
-from datetime import datetime
 
 class UserNameHistory(Document):
     user_id: PydanticObjectId

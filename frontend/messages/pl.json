@@ -298,7 +298,7 @@
     "coords_unrecognized": "Nie rozpoznano formatu współrzędnych. Użyj formatu z kropką dziesiętną."
   },
   "BetaDocs": {
-    "back_to_route": "Wróć do drogi",
+    "back_to_route": "Wróć",
     "edit_beta": "Edytuj Patent",
     "author": "Autor",
     "no_sections": "Ten dokument BetaDocs nie zawiera jeszcze żadnych sekcji.",
@@ -537,7 +537,7 @@
     "sections_count": "sekcji",
     "edit": "Edytuj",
     "view": "Zobacz",
-    "back_to_crag": "Wróć do rejonu",
+    "back_to_crag": "Wróć",
     "edit_topo": "Edytuj Topo",
     "author": "Autor",
     "no_sections": "To Topo nie zawiera jeszcze żadnych sekcji.",

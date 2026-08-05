@@ -12,6 +12,7 @@ import secrets
 from app.services.email import EmailService
 from app.models.betadocs import BetaDocument
 from app.models.topos import TopoDocument
+import time
 
 class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
     settings = get_settings()
@@ -174,6 +175,47 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
 
         await user.update({"$set": update_fields})
         return user
+
+    async def delete(self, user: UserDocument, request: Optional[Request] = None) -> None:
+        timestamp = int(time.time())
+        anonymized_email = f"deleted_{user.id}_{timestamp}@example.com"
+        
+        if user.picture and "googleusercontent.com" not in user.picture:
+            try:
+                from app.services.storage import StorageService
+                await StorageService.delete_file(user.picture)
+            except Exception:
+                pass
+
+        await user.update({
+            "$set": {
+                "email": anonymized_email,
+                "hashed_password": "",
+                "first_name": "deleted",
+                "last_name": str(user.id),
+                "picture": None,
+                "oauth_accounts": [],
+                "is_active": False,
+                "deleted_at": datetime.utcnow(),
+            }
+        })
+        
+        await self.on_after_delete(user, request)
+
+    async def on_after_delete(self, user: UserDocument, request: Optional[Request] = None):
+        await TopoDocument.find(TopoDocument.author_id == user.id).update({
+            "$set": {
+                "author_picture": None, 
+                "author_name": "deleted user"
+            }
+        })
+        
+        await BetaDocument.find(BetaDocument.author_id == user.id).update({
+            "$set": {
+                "author_picture": None, 
+                "author_name": "deleted user"
+            }
+        })
 
 async def get_user_db():
     yield BeanieUserDatabase(UserDocument, OAuthAccount)
