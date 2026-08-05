@@ -34,8 +34,12 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
       await authApi.uploadAvatar(processedFile);
       toast.success(t("avatar_updated"));
       await refreshUser();
-    } catch (err) {
-      toast.error(t("upload_avatar_error"));
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "ERR_ASPECT_RATIO") {
+        toast.error(t("err_aspect_ratio"));
+      } else {
+        toast.error(t("upload_avatar_error"));
+      }
     } finally {
       setIsSaving(false);
     }

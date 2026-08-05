@@ -296,7 +296,8 @@ export function SchemeCanvas({
         y: holdY,
         size: holdSize,
         angle: 0,
-        type: currentHoldType
+        type: currentHoldType,
+        timestamp: Date.now()
       };
       
       const newHolds = [...holds, newHold];
@@ -395,7 +396,7 @@ export function SchemeCanvas({
       if (shouldDrag) {
         setHolds(prev => prev.map(h => {
           if (h.id === draggedHoldId) {
-            return { ...h, x: (dragOffset.x + dx) / canvas.width, y: (dragOffset.y + dy) / canvas.height };
+            return { ...h, x: (dragOffset.x + dx) / canvas.width, y: (dragOffset.y + dy) / canvas.height, timestamp: Date.now() };
           }
           return h;
         }));

@@ -355,6 +355,7 @@
     "format_undo": "Undo",
     "format_redo": "Redo",
     "scheme_err_upload": "An error occurred while uploading the image.",
+    "err_aspect_ratio": "The image proportions are incorrect. Please use an image with an aspect ratio of at most 3:1.",
     "scheme_mode_add": "Adding Holds",
     "scheme_hint_add": "Click on the image to add",
     "scheme_mode_line": "Drawing Lines",

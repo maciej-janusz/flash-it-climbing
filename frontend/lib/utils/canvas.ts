@@ -1,9 +1,9 @@
 import { Hold as BackendHold, HoldType } from '@/types/betadocs';
 
 export const HOLD_COLORS: Record<HoldType, string> = {
-  left: '#F25C05', // Ciemny pomarańcz
-  right: '#FB923C', // Jasny pomarańcz
-  foot: '#EAB308', // Żółty stopień
+  left: '#F25C05',
+  right: '#FB923C',
+  foot: '#EAB308',
 };
 
 export function renderHoldsOnCanvas(
@@ -19,7 +19,21 @@ export function renderHoldsOnCanvas(
   let footCounter = 0;
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-  holds.forEach(h => {
+  const holdsWithLabels = holds.map(h => {
+    let label = '';
+    if (h.type === 'foot') {
+      label = alphabet[footCounter % 26];
+      footCounter++;
+    } else {
+      label = (handCounter + 1).toString();
+      handCounter++;
+    }
+    return { ...h, _generatedLabel: label };
+  });
+
+  const sortedHolds = holdsWithLabels.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+  sortedHolds.forEach(h => {
     const isSelected = h.id === selectedHoldId;
     const pxX = h.x * canvasWidth;
     const pxY = h.y * canvasHeight;
@@ -52,14 +66,7 @@ export function renderHoldsOnCanvas(
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
 
-    let label = '';
-    if (h.type === 'foot') {
-      label = alphabet[footCounter % 26];
-      footCounter++;
-    } else {
-      label = (handCounter + 1).toString();
-      handCounter++;
-    }
+    const label = h._generatedLabel;
 
     ctx.font = `bold ${Math.max(10, pxRadius * 0.9)}px sans-serif`;
     ctx.textAlign = 'center';

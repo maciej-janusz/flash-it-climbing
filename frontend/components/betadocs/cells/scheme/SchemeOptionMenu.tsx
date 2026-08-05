@@ -88,12 +88,12 @@ export function SchemeOptionMenu({
             onClick={() => setCurrentHoldType('right')} 
             title={t('scheme_opt_right')}
             className={cn("w-8 h-8 shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-xs transition-all", currentHoldType === 'right' ? "border-[#FB923C] text-[#FB923C] shadow-[0_0_10px_rgba(251,146,60,0.3)] scale-110" : "border-flash-border text-flash-text-muted hover:border-[#FB923C]/50")}
-          >P</button>
+          >R</button>
           <button 
             onClick={() => setCurrentHoldType('foot')} 
             title={t('scheme_opt_foot')}
             className={cn("w-8 h-8 shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-xs transition-all", currentHoldType === 'foot' ? "border-yellow-500 text-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.3)] scale-110" : "border-flash-border text-flash-text-muted hover:border-yellow-500/50")}
-          >S</button>
+          >F</button>
 
           <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
           <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>
@@ -141,11 +141,11 @@ export function SchemeOptionMenu({
                 <button 
                   onClick={() => updateSelectedHold({ type: 'right' })} 
                   className={cn("w-8 h-8 shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-xs transition-all", sHold.type === 'right' ? "border-[#FB923C] text-[#FB923C] shadow-[0_0_10px_rgba(251,146,60,0.3)] scale-110" : "border-flash-border text-flash-text-muted hover:border-[#FB923C]/50")}
-                >P</button>
+                >R</button>
                 <button 
                   onClick={() => updateSelectedHold({ type: 'foot' })} 
                   className={cn("w-8 h-8 shrink-0 rounded-full border-2 flex items-center justify-center font-bold text-xs transition-all", sHold.type === 'foot' ? "border-yellow-500 text-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.3)] scale-110" : "border-flash-border text-flash-text-muted hover:border-yellow-500/50")}
-                >S</button>
+                >F</button>
                 
                 <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
                 <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>

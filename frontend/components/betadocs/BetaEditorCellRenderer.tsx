@@ -62,9 +62,9 @@ export function BetaEditorCellRenderer({
                 const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
                 const response = await betaApi.uploadBetaMediaImage(betaId, index, processedFile, t("image_upload_name"));
                 return { url: response.url, width: response.width, height: response.height };
-              } catch (err) {
+              } catch (err: unknown) {
                 console.error("Failed to upload media image:", err);
-                return null;
+                throw err;
               }
             }}
             onVideoUpdate={async (url) => {

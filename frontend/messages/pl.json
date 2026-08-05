@@ -355,6 +355,7 @@
     "format_undo": "Cofnij",
     "format_redo": "Ponów",
     "scheme_err_upload": "Wystąpił błąd podczas wgrywania obrazu.",
+    "err_aspect_ratio": "Nieprawidłowe proporcje zdjęcia. Użyj zdjęcia o proporcjach maksymalnie 3:1.",
     "scheme_mode_add": "Dodawanie Chwytów",
     "scheme_hint_add": "Kliknij na zdjęcie, aby dodać",
     "scheme_mode_line": "Rysowanie Linii",

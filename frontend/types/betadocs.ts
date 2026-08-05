@@ -23,6 +23,7 @@ export const HoldSchema = z.object({
   size: z.number().min(0).max(1),
   angle: z.number().min(0).max(360),
   label: z.string().optional(),
+  timestamp: z.number().optional(),
 });
 export type Hold = z.infer<typeof HoldSchema>;
 

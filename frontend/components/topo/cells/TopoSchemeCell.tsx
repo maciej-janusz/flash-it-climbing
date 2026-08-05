@@ -68,8 +68,12 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
         width: response.width,
         height: response.height
       }));
-    } catch (err) {
-      showToast(t("scheme_err_upload"), "error");
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "ERR_ASPECT_RATIO") {
+        showToast(t("err_aspect_ratio"), "error");
+      } else {
+        showToast(t("scheme_err_upload"), "error");
+      }
     } finally {
       setIsUploading(false);
     }
@@ -94,8 +98,12 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
         width: response.width,
         height: response.height
       }));
-    } catch (err) {
-      showToast(t("scheme_err_upload"), "error");
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === "ERR_ASPECT_RATIO") {
+        showToast(t("err_aspect_ratio"), "error");
+      } else {
+        showToast(t("scheme_err_upload"), "error");
+      }
     } finally {
       setIsUploading(false);
     }
@@ -137,7 +145,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
             processingText={t("scheme_processing")}
           />
         ) : (
-          <div className="flex flex-col gap-3 w-full md:p-2">
+          <div className="flex flex-col w-full">
             
             {/* Top Toolbar (Above Image) */}
             <div className="flex justify-between items-center gap-2 mb-1 min-h-[32px] w-full flex-wrap">
@@ -159,14 +167,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
                     {t("scheme_finish_drawing")}
                   </button>
                 </div>
-              ) : (
-                <div className="w-full flex justify-end">
-                  <label className="px-3 py-1.5 text-xs font-bold text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:text-white hover:border-flash-primary rounded-lg transition-colors cursor-pointer">
-                    {t("scheme_change_image")}
-                    <input type="file" accept="image/*" className="hidden" onChange={handleUploadImage} />
-                  </label>
-                </div>
-              )}
+              ) : null}
             </div>
 
             <div className="relative w-full flex justify-center">

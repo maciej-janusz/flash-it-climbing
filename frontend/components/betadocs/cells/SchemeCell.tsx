@@ -118,8 +118,12 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
         }
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : t('scheme_err_upload');
-      toast.error(message);
+      if (err instanceof Error && err.message === "ERR_ASPECT_RATIO") {
+        toast.error(t('err_aspect_ratio'));
+      } else {
+        const message = err instanceof Error ? err.message : t('scheme_err_upload');
+        toast.error(message);
+      }
     } finally {
       setIsUploading(false);
     }

@@ -1,21 +1,21 @@
 export const IMAGE_LIMITS = {
   AVATAR: {
     maxWidth: 500,
-    maxAspectRatio: 5.0, // Before cropping
+    maxAspectRatio: 3.0, // Before cropping
     quality: 0.8,
     format: "image/webp" as const,
     cropToSquare: true,
   },
   MEDIA: {
     maxWidth: 1920,
-    maxAspectRatio: 5.0,
+    maxAspectRatio: 3.0,
     quality: 0.85,
     format: "image/webp" as const,
     cropToSquare: false,
   },
   SCHEME: {
     maxWidth: 1920,
-    maxAspectRatio: 5.0,
+    maxAspectRatio: 3.0,
     quality: 0.85,
     format: "image/webp" as const,
     cropToSquare: false,
@@ -47,15 +47,10 @@ export async function processImage(
 
       let sX = 0, sY = 0, sW = width, sH = height;
 
-      // Center-crop aspect ratio if it exceeds maxAspectRatio instead of throwing an error
-      if (width / height > maxAspectRatio) {
-        sW = Math.round(height * maxAspectRatio);
-        sX = Math.round((img.width - sW) / 2);
-        width = sW;
-      } else if (height / width > maxAspectRatio) {
-        sH = Math.round(width * maxAspectRatio);
-        sY = Math.round((img.height - sH) / 2);
-        height = sH;
+      // Reject if aspect ratio exceeds maxAspectRatio instead of cropping
+      if (width / height > maxAspectRatio || height / width > maxAspectRatio) {
+        reject(new Error("ERR_ASPECT_RATIO"));
+        return;
       }
 
       if (cropToSquare) {

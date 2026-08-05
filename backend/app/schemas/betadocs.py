@@ -1,3 +1,4 @@
+import time
 from datetime import datetime
 import uuid
 from enum import Enum
@@ -39,6 +40,7 @@ class Hold(BasicModel):
     y: float = Field(..., ge=0, le=1, description="Y coordinate of the hold (0-1)")
     size: float = Field(..., ge=0, le=1, description="Size of the hold (0-1)")
     label: str = Field("", description="Label of the hold, e.g. L1, R1, F1")
+    timestamp: Optional[int] = Field(default_factory=lambda: int(time.time() * 1000), description="Timestamp of last modification for render ordering")
 
 class ImageMedia(BasicModel):
     media_type: Literal[MediaType.IMAGE] = MediaType.IMAGE

@@ -57,9 +57,9 @@ export function TopoEditorCellRenderer({
                 const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
                 const response = await withSaveState(() => topoApi.uploadMediaImage(topoId, index, processedFile));
                 return { url: response.url, width: response.width, height: response.height };
-              } catch (err) {
+              } catch (err: unknown) {
                 console.error("Failed to upload media image:", err);
-                return null;
+                throw err;
               }
             }}
             onVideoUpdate={async (url) => {

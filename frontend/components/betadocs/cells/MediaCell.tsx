@@ -113,8 +113,12 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
         setMediaUrl(url);
         emitChange(url, 'image');
       }
-    } catch (e) {
-      toast.error(t('media_err_image_upload'));
+    } catch (e: unknown) {
+      if (e instanceof Error && e.message === "ERR_ASPECT_RATIO") {
+        toast.error(t('err_aspect_ratio'));
+      } else {
+        toast.error(t('media_err_image_upload'));
+      }
     }
   };
 
