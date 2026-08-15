@@ -76,8 +76,8 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
 
   const handleSaveProfile = () => {
     const newErrors: Record<string, boolean> = {};
-    if (firstName.length < 2) newErrors.firstName = true;
-    if (lastName.length < 2) newErrors.lastName = true;
+    if (firstName.length < 1) newErrors.firstName = true;
+    if (lastName.length < 1) newErrors.lastName = true;
     if (height && (isNaN(parseInt(height)) || parseInt(height) < 50 || parseInt(height) > 250)) newErrors.height = true;
     if (birthYear && (isNaN(parseInt(birthYear)) || parseInt(birthYear) < 1900 || parseInt(birthYear) > new Date().getFullYear())) newErrors.birthYear = true;
 

@@ -14,11 +14,13 @@ interface AuthModalProps {
 
 export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalProps) {
   const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [isRegisteredSuccess, setIsRegisteredSuccess] = useState(false);
   const t = useTranslations('Auth');
 
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
+      setIsRegisteredSuccess(false);
     }
   }, [isOpen, initialMode]);
 
@@ -40,37 +42,49 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
         </button>
 
         <div className="p-8 sm:p-10">
-          <header className="mb-8 text-center">
-            <h2 className="text-3xl font-black text-white tracking-tighter">
-              {mode === "login" ? t('login_title') : t('register_title')}
-            </h2>
-          </header>
+          {!isRegisteredSuccess && (
+            <header className="mb-8 text-center">
+              <h2 className="text-3xl font-black text-white tracking-tighter">
+                {mode === "login" ? t('login_title') : t('register_title')}
+              </h2>
+            </header>
+          )}
 
-          <AuthModalForm mode={mode} onClose={onClose} isOpen={isOpen} />
+          <AuthModalForm 
+            mode={mode} 
+            onClose={onClose} 
+            isOpen={isOpen} 
+            onSwitchMode={setMode}
+            onRegisteredSuccessChange={setIsRegisteredSuccess}
+          />
 
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/5"></div>
-            </div>
-            <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.3em]">
-              <span className="bg-flash-bg px-4 text-flash-text-disabled">{t('or_continue_with')}</span>
-            </div>
-          </div>
+          {!isRegisteredSuccess && (
+            <>
+              <div className="relative my-8">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-white/5"></div>
+                </div>
+                <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.3em]">
+                  <span className="bg-flash-bg px-4 text-flash-text-disabled">{t('or_continue_with')}</span>
+                </div>
+              </div>
 
-          <GoogleLoginButton onClose={onClose} />
+              <GoogleLoginButton onClose={onClose} />
 
-          <div className="mt-8 pt-8 border-t border-white/5 text-center">
-            <p className="text-flash-text-muted text-sm">
-              {mode === "login" ? t('no_account') : t('has_account')}
-              <button
-                type="button"
-                onClick={() => setMode(mode === "login" ? "register" : "login")}
-                className="ml-2 text-flash-primary font-black uppercase tracking-widest text-[10px] hover:underline"
-              >
-                {mode === "login" ? t('register_btn') : t('login_btn')}
-              </button>
-            </p>
-          </div>
+              <div className="mt-8 pt-8 border-t border-white/5 text-center">
+                <p className="text-flash-text-muted text-sm">
+                  {mode === "login" ? t('no_account') : t('has_account')}
+                  <button
+                    type="button"
+                    onClick={() => setMode(mode === "login" ? "register" : "login")}
+                    className="ml-2 text-flash-primary font-black uppercase tracking-widest text-[10px] hover:underline"
+                  >
+                    {mode === "login" ? t('register_btn') : t('login_btn')}
+                  </button>
+                </p>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

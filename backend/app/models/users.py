@@ -19,8 +19,8 @@ class OAuthAccount(BaseOAuthAccount):
     pass
 
 class UserDocument(BeanieBaseUser, Document):
-    first_name: Optional[str] = Field(default=None, min_length=2)
-    last_name: Optional[str] = Field(default=None, min_length=2)
+    first_name: Optional[str] = Field(default=None, min_length=1)
+    last_name: Optional[str] = Field(default=None, min_length=1)
     
     picture: Optional[str] = None
     oauth_accounts: List[OAuthAccount] = []

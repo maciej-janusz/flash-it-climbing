@@ -89,7 +89,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       await authService.register(data);
-      toast.success(t("register_success"));
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t("register_error"));
       throw err;

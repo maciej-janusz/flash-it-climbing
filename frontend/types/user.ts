@@ -48,8 +48,8 @@ export type PublicUser = {
 };
 
 export const UpdateProfileRequestSchema = z.object({
-  first_name: z.string().min(2, "First name must be at least 2 characters").optional(),
-  last_name: z.string().min(2, "Last name must be at least 2 characters").optional(),
+  first_name: z.string().min(1, "First name must be at least 1 character").optional(),
+  last_name: z.string().min(1, "Last name must be at least 1 character").optional(),
   picture: z.string().optional(),
   height: z.number().min(50).max(250).nullable().optional(),
   gender: z.enum(["male", "female"]).nullable().optional(),
