@@ -2,7 +2,14 @@ import { serverApi } from "@/lib/api/serverApi";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AddRouteClientForm } from "./AddRouteClientForm";
 import type { Country, Crag } from "@/types/api";
+import { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'AddRoute' });
+  return { title: t('title') };
+}
 export default async function AddRoutePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const sp = await searchParams;
   const cragId = sp.crag_id as string | undefined;

@@ -16,7 +16,7 @@ type Props = {
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Explore');
   return {
-    title: `${t('title')} - FlashIt`,
+    title: `${t('title')}`,
     description: t('subtitle'),
   };
 }

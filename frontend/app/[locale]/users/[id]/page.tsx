@@ -8,9 +8,46 @@ import { notFound } from "next/navigation";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileStats } from "@/components/profile/ProfileStats";
 import { PublicPublications } from "@/components/profile/PublicPublications";
+import type { Metadata } from "next";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
 
 interface PublicProfilePageProps {
   params: Promise<{ id: string; locale: string }>;
+}
+
+export async function generateMetadata({ params }: PublicProfilePageProps): Promise<Metadata> {
+  const { id, locale } = await params;
+  const [user, t] = await Promise.all([
+    authApi.getPublicUser(id),
+    getTranslations({ locale, namespace: "PublicProfile" }),
+  ]);
+
+  if (!user) {
+    return { title: "User not found" };
+  }
+
+  const name = `${user.first_name} ${user.last_name}`;
+  const description = t("meta_description", { name });
+
+  return {
+    title: name,
+    description,
+    openGraph: {
+      type: "profile",
+      title: `${name} — FlashIt`,
+      description,
+      firstName: user.first_name,
+      lastName: user.last_name,
+    },
+    alternates: {
+      canonical: `${SITE_URL}/${locale}/users/${user.id}`,
+      languages: {
+        pl: `${SITE_URL}/pl/users/${user.id}`,
+        en: `${SITE_URL}/en/users/${user.id}`,
+      },
+    },
+  };
 }
 
 export default async function PublicProfilePage({ params }: PublicProfilePageProps) {

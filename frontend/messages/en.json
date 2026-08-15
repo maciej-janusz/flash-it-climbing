@@ -1,4 +1,10 @@
 {
+  "Global": {
+    "meta_title_default": "FlashIt — Climbing, Topos, Betas",
+    "meta_title_template": "%s — FlashIt",
+    "meta_description": "Discover climbing crags, browse betas and topos. Join the climbing community and share your ascents.",
+    "meta_keywords": "climbing, bouldering, topo, beta, climbing routes, crags, betadocs"
+  },
   "Climbing": {
     "points": "{count, plural, =0 {No points} one {# point} other {# points}}",
     "tops": "{count, plural, =0 {0 tops} one {1 top} other {# tops}}",
@@ -88,7 +94,9 @@
     "hero_desc": "Discover hidden sectors, analyze moves with BetaDocs, and track your projects in an entirely new, breathtaking standard.",
     "start_project": "Start Project",
     "add_route": "Add new route",
-    "explore_areas": "Explore Crags"
+    "explore_areas": "Explore Crags",
+    "meta_title": "Climb smarter",
+    "meta_description": "Discover climbing crags, browse betas and topos. Join the climbing community and share your ascents."
   },
   "Explore": {
     "title": "Explore the ",
@@ -188,6 +196,7 @@
     "create_crag_btn": "Create crag"
   },
   "Crag": {
+    "meta_description": "Discover climbing routes at {name} ({area}). Browse betas and topos.",
     "loading": "Loading crag...",
     "not_found": "Crag not found.",
     "back": "Back",
@@ -252,6 +261,7 @@
     "not_found_desc": "Route not found.",
     "back_to_home": "Back to home",
     "back": "Back",
+    "explore_areas": "Explore areas",
     "betadocs_subtitle": "Betas, ascents and tips from climbers for climbers.",
     "no_videos_title": "No betas",
     "no_videos_desc": "Be the first to record and draw a beta for this route. You will help other climbers overcome difficulties!",
@@ -301,6 +311,7 @@
     "coords_unrecognized": "Unrecognized coordinates format. Use decimal format."
   },
   "BetaDocs": {
+    "meta_description": "Beta guide for {route} by {author}. See a detailed description of the ascent on FlashIt.",
     "back_to_route": "Back",
     "edit_beta": "Edit Beta",
     "author": "Author",
@@ -494,6 +505,7 @@
     "chat_start_error": "Failed to start chat."
   },
   "PublicProfile": {
+    "meta_description": "Climber {name} on FlashIt. Browse their published betas and topos.",
     "height": "Height",
     "birth_year": "Birth year",
     "gender": "Gender",
@@ -530,6 +542,7 @@
     }
   },
   "Topo": {
+    "meta_description": "Topo for {crag} on FlashIt. Browse routes, lines and rock schemes.",
     "delete_confirm": "Are you sure you want to delete this Topo? This cannot be undone.",
     "delete_success": "Topo deleted successfully",
     "delete_error": "Failed to delete Topo",

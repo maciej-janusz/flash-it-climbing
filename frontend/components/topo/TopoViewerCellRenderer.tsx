@@ -1,5 +1,6 @@
 import React from 'react';
 import { TopoItem, TopoDesc, TopoMedia, TopoScheme } from '@/types/topo';
+import { RouteDesc, RouteMedia } from '@/types/betadocs';
 import { ReadOnlyTopoScheme } from './viewer/ReadOnlyTopoScheme';
 import { ReadOnlyText } from '@/components/betadocs/viewer/ReadOnlyText';
 import { ReadOnlyMedia } from '@/components/betadocs/viewer/ReadOnlyMedia';
@@ -17,11 +18,11 @@ export function TopoViewerCellRenderer({ item, cragId }: TopoViewerCellRendererP
       case 'desc':
         return (
           <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px]">
-            <ReadOnlyText item={item as unknown as any} />
+            <ReadOnlyText item={item as unknown as RouteDesc} />
           </div>
         );
       case 'media':
-        return <ReadOnlyMedia item={item as unknown as any} />;
+        return <ReadOnlyMedia item={item as unknown as RouteMedia} />;
       case 'scheme':
         return <ReadOnlyTopoScheme item={item as TopoScheme} cragId={cragId} />;
       default:

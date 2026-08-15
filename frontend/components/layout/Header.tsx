@@ -46,9 +46,9 @@ export function Header() {
           {user ? (
             <div className="flex items-center gap-4">
               <Link href="/profile" className="flex items-center gap-3 group cursor-pointer relative hover:bg-white/5 px-3 py-1.5 rounded-2xl transition-colors">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300 overflow-hidden">
-                  {user.picture ? (
-                    <img src={user.picture} alt="Avatar" className="w-full h-full object-cover" />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300 overflow-hidden relative">
+                  {user.picture && user.picture !== "string" ? (
+                    <Image src={user.picture} alt="Avatar" fill className="object-cover" />
                   ) : (
                     <UserIcon className="w-4 h-4" />
                   )}
@@ -116,9 +116,9 @@ export function Header() {
               {user ? (
                 <div className="flex flex-col gap-4 mt-auto pb-8">
                   <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 mb-2 shadow-inner hover:bg-white/10 transition-colors">
-                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg overflow-hidden border border-flash-primary/20">
-                      {user.picture ? (
-                        <img src={user.picture} alt="Avatar" className="w-full h-full object-cover" />
+                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg overflow-hidden border border-flash-primary/20 relative">
+                      {user.picture && user.picture !== "string" ? (
+                        <Image src={user.picture} alt="Avatar" fill className="object-cover" />
                       ) : (
                         <UserIcon className="w-7 h-7" />
                       )}

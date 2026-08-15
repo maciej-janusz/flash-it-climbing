@@ -3,6 +3,7 @@ import { authApi } from "@/lib/api/authApi";
 
 import { useState, useRef } from "react";
 import { User, Camera, Trash2, Edit3 } from "lucide-react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/hooks/useToast";
 import { ProfileEditor } from "./ProfileEditor";
@@ -77,11 +78,12 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
         {/* Avatar Section */}
         <div className="relative group shrink-0">
           <div className="w-24 h-24 bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 rounded-full flex items-center justify-center text-flash-primary overflow-hidden border border-flash-primary/20 group-hover:border-flash-primary transition-all relative">
-            {user?.picture ? (
-              <img
+            {user?.picture && user.picture !== "string" ? (
+              <Image
                 src={user.picture}
                 alt="Avatar"
-                className="w-full h-full object-cover"
+                fill
+                className="object-cover"
               />
             ) : (
               <User className="w-12 h-12" />

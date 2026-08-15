@@ -8,30 +8,49 @@ import { topoApi } from "@/lib/api/topoApi";
 import { Metadata } from "next";
 
 type Props = {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; locale: string }>
 }
 
 export const dynamic = 'force-dynamic';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
-  const crag = await routebaseApi.getCrag(params.id);
+  const { id, locale } = params;
+  const [crag, t] = await Promise.all([
+    routebaseApi.getCrag(id),
+    getTranslations({ locale, namespace: "Crag" }),
+  ]);
   
   if (!crag) {
-    return {
-      title: "Crag not found - FlashIt",
-    };
+    return { title: "Crag not found" };
   }
 
+  const description = crag.description 
+    || t("meta_description", { name: crag.name, area: crag.area });
+
   return {
-    title: `${crag.name} (${crag.country_name}) - FlashIt`,
-    description: crag.description || `Explore climbing routes in ${crag.name}, ${crag.area}.`,
+    title: `${crag.name} (${crag.country_name})`,
+    description,
+    openGraph: {
+      type: "article",
+      title: `${crag.name} — FlashIt`,
+      description,
+    },
+    alternates: {
+      canonical: `${SITE_URL}/${locale}/crag/${crag.id}`,
+      languages: {
+        pl: `${SITE_URL}/pl/crag/${crag.id}`,
+        en: `${SITE_URL}/en/crag/${crag.id}`,
+      },
+    },
   };
 }
 
 export default async function CragDetailPage(props: Props) {
   const params = await props.params;
-  const { id } = params;
+  const { id, locale } = params;
   const t = await getTranslations('Crag');
   
   const [crag, routes, topos] = await Promise.all([
@@ -49,8 +68,32 @@ export default async function CragDetailPage(props: Props) {
     );
   }
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "SportsActivityLocation",
+    name: crag.name,
+    description: crag.description || t("meta_description", { name: crag.name, area: crag.area }),
+    address: {
+      "@type": "PostalAddress",
+      addressCountry: crag.country_name,
+      addressRegion: crag.area,
+    },
+    ...(crag.location && crag.location.coordinates ? {
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: crag.location.coordinates[1],
+        longitude: crag.location.coordinates[0],
+      }
+    } : {}),
+    url: `${SITE_URL}/${locale}/crag/${crag.id}`
+  };
+
   return (
     <div className="max-w-5xl mx-auto py-12 px-4">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Link href="/explore" className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> {t('back')} 
       </Link>

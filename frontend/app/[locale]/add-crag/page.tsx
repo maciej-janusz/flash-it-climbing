@@ -2,7 +2,14 @@ import { serverApi } from "@/lib/api/serverApi";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AddCragClientForm } from "./AddCragClientForm";
 import type { Country } from "@/types/api";
+import { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'AddCrag' });
+  return { title: t('title') };
+}
 export default async function AddCragPage() {
   let countries: Country[] = [];
   try {

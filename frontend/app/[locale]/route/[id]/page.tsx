@@ -12,32 +12,48 @@ import { getTranslations } from "next-intl/server";
 import type { BetaDocument } from "@/types/betadocs";
 
 type Props = {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; locale: string }>
 }
 
 export const dynamic = 'force-dynamic';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
-  const route = await routebaseApi.getRoute(params.id);
+  const { id, locale } = params;
+  const [route, t] = await Promise.all([
+    routebaseApi.getRoute(id),
+    getTranslations({ locale, namespace: "Route" }),
+  ]);
   
   if (!route) {
-    return {
-      title: "Route not found - FlashIt",
-    };
+    return { title: "Route not found" };
   }
 
-  const t = await getTranslations('Route');
+  const description = t("meta_description", { name: route.name, grade: route.grade, crag: route.crag_name });
 
   return {
-    title: `${route.name} (${route.grade}) - FlashIt`,
-    description: t('meta_description', { name: route.name, grade: route.grade, crag: route.crag_name }),
+    title: `${route.name} (${route.grade})`,
+    description,
+    openGraph: {
+      type: "article",
+      title: `${route.name} (${route.grade}) — FlashIt`,
+      description,
+    },
+    alternates: {
+      canonical: `${SITE_URL}/${locale}/route/${route.id}`,
+      languages: {
+        pl: `${SITE_URL}/pl/route/${route.id}`,
+        en: `${SITE_URL}/en/route/${route.id}`,
+      },
+    },
   };
 }
 
 export default async function RouteDetailPage(props: Props) {
   const params = await props.params;
-  const { id } = params;
+  const { id, locale } = params;
   const t = await getTranslations('Route');
   
   const [route, betas] = await Promise.all([
@@ -57,9 +73,36 @@ export default async function RouteDetailPage(props: Props) {
     );
   }
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: t('explore_areas'),
+        item: `${SITE_URL}/${locale}/explore`
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: route.crag_name,
+        item: `${SITE_URL}/${locale}/crag/${route.crag_id}`
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: `${route.name} (${route.grade})`
+      }
+    ]
+  };
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-4">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Link href={`/crag/${route.crag_id}`} className="inline-flex items-center gap-2 text-flash-text-muted hover:text-flash-primary transition-colors mb-8 font-bold group">
         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" /> {t('back')}
       </Link>

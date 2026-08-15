@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 
 import type { BetaDocument } from "@/types/betadocs";
 
@@ -53,12 +54,12 @@ export function BetaCard({ beta }: BetaCardProps) {
           {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </button>
       )}
-      {beta.thumbnail_url ? (
+      {beta.thumbnail_url && beta.thumbnail_url !== "string" ? (
         <div className="w-full h-32 rounded-xl mb-4 bg-black/20 overflow-hidden relative border border-white/5">
           <div className="absolute top-0 left-0 z-10 px-3 py-1 bg-flash-primary text-black text-xs font-black tracking-widest rounded-tl-xl rounded-br-xl shadow-[2px_2px_10px_rgba(0,0,0,0.3)] uppercase">
             BETA
           </div>
-          <img src={beta.thumbnail_url} alt={beta.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+          <Image src={beta.thumbnail_url} alt={beta.name} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
         </div>
       ) : (
         <div className="w-full h-32 rounded-xl mb-4 bg-black/20 relative border border-white/5 overflow-hidden">
@@ -81,8 +82,10 @@ export function BetaCard({ beta }: BetaCardProps) {
       </div>
       <div className="flex flex-col gap-1 mb-6 flex-1">
         <div className="flex items-center gap-2">
-          {beta.author_picture && (
-            <img src={beta.author_picture} alt={beta.author_name} className="w-5 h-5 rounded-full object-cover border border-white/10" />
+          {beta.author_picture && beta.author_picture !== "string" && (
+            <div className="w-5 h-5 relative rounded-full overflow-hidden border border-white/10">
+              <Image src={beta.author_picture} alt={beta.author_name} fill className="object-cover" />
+            </div>
           )}
           <p className="text-xs font-medium text-flash-primary/80 uppercase tracking-widest truncate">
             {beta.author_name}

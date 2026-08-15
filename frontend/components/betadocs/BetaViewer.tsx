@@ -8,6 +8,7 @@ import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useTranslations } from 'next-intl';
+import Image from "next/image";
 
 import { useToast } from '@/hooks/useToast';
 import { chatApi } from "@/lib/api/chatApi";
@@ -136,8 +137,10 @@ export function BetaViewer({
           {authorName && (
             <div className="flex items-center gap-2">
               <Link href={`/users/${authorId}`} className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors">
-                {authorPicture && (
-                  <img src={authorPicture} alt={authorName} className="w-5 h-5 rounded-full object-cover border border-white/10" />
+                {authorPicture && authorPicture !== "string" && (
+                  <div className="w-5 h-5 relative rounded-full overflow-hidden border border-white/10">
+                    <Image src={authorPicture} alt={authorName} fill className="object-cover" />
+                  </div>
                 )}
                 <span>{t('author')}: <span className="text-white">{authorName}</span></span>
               </Link>

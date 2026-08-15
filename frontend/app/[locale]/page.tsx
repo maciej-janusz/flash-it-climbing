@@ -4,6 +4,27 @@ import { FeatureCard } from "@/components/home/FeatureCard";
 import { getTranslations } from "next-intl/server";
 import { IndexCard } from "@/components/home/IndexCard";
 import { RouteRecommendations } from "@/components/home/RouteRecommendations";
+import type { Metadata } from "next";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+
+export async function generateMetadata(
+  { params }: { params: Promise<{ locale: string }> }
+): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Home" });
+  return {
+    title: t("meta_title"),
+    description: t("meta_description"),
+    alternates: {
+      canonical: `${SITE_URL}/${locale}`,
+      languages: {
+        pl: `${SITE_URL}/pl`,
+        en: `${SITE_URL}/en`,
+      },
+    },
+  };
+}
 
 export default async function HomePage() {
   const t = await getTranslations('Home');

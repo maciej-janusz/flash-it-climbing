@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
 import { ToastContainer } from "@/components/ui/Toast";
 import "../globals.css";
 import { Header } from "@/components/layout/Header";
 import { Outfit } from "next/font/google";
+import { AuthProvider } from "@/components/providers/AuthContext";
+import { AuthModalWrapper } from "@/components/auth/AuthModalWrapper";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 
 const outfit = Outfit({ 
   subsets: ["latin", "latin-ext"],
@@ -10,15 +15,36 @@ const outfit = Outfit({
   display: "swap",
 });
 
-export const metadata = {
-  title: "Flash It",
-  description: "Flash It — nowoczesna aplikacja wspinaczkowa",
-};
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
 
-import { AuthProvider } from "@/components/providers/AuthContext";
-import { AuthModalWrapper } from "@/components/auth/AuthModalWrapper";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Global" });
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: t("meta_title_default"),
+      template: t("meta_title_template"),
+    },
+    description: t("meta_description"),
+    keywords: t("meta_keywords").split(",").map(k => k.trim()),
+    openGraph: {
+      type: "website",
+      siteName: "FlashIt",
+      locale: locale === "pl" ? "pl_PL" : "en_US",
+      alternateLocale: locale === "pl" ? ["en_US"] : ["pl_PL"],
+      title: t("meta_title_default"),
+      description: t("meta_description"),
+      url: SITE_URL,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
+
 
 export default async function RootLayout({ children, params }: { children: ReactNode, params: Promise<{locale: string}> }) {
   const { locale } = await params;

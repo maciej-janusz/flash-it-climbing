@@ -1,4 +1,10 @@
 {
+  "Global": {
+    "meta_title_default": "FlashIt — Wspinanie, Toposy, Bety",
+    "meta_title_template": "%s — FlashIt",
+    "meta_description": "Odkryj rejony wspinaczkowe, przeglądaj bety i toposy. Dołącz do społeczności wspinaczy i dziel się swoimi przejściami.",
+    "meta_keywords": "wspinaczka, bouldering, topo, beta, drogi wspinaczkowe, climbing, rejony wspinaczkowe, betadocs"
+  },
   "Climbing": {
     "points": "{count, plural, =0 {Brak punktów} one {# punkt} few {# punkty} many {# punktów} other {# punktów}}",
     "tops": "{count, plural, =0 {0 topów} one {1 top} few {# topy} many {# topów} other {# topów}}",
@@ -87,7 +93,9 @@
     "hero_desc": "Odkrywaj ukryte sektory, analizuj ruchy z BetaDocs i śledź swoje projekty w całkowicie nowym, zapierającym dech standardzie.",
     "start_project": "Rozpocznij projekt",
     "add_route": "Dodaj drogę",
-    "explore_areas": "Eksploruj rejony"
+    "explore_areas": "Eksploruj rejony",
+    "meta_title": "Wspinaj się mądrze",
+    "meta_description": "Odkryj rejony wspinaczkowe, przeglądaj bety i toposy. Dołącz do społeczności wspinaczy i dziel się swoimi przejściami."
   },
   "Explore": {
     "title": "Eksploruj ",
@@ -187,6 +195,7 @@
     "create_crag_btn": "Utwórz"
   },
   "Crag": {
+    "meta_description": "Odkryj drogi wspinaczkowe w rejonie {name} ({area}). Przeglądaj patenty i toposy.",
     "loading": "Ładowanie rejonu...",
     "not_found": "Nie znaleziono rejonu.",
     "back": "Powrót",
@@ -251,6 +260,7 @@
     "not_found_desc": "Przykro nam, ale żądana droga nie istnieje lub została usunięta.",
     "back_to_home": "Wróć do strony głównej",
     "back": "Wróć do rejonu",
+    "explore_areas": "Przeglądaj rejony",
     "betadocs_subtitle": "Dodaj własne rozwiązania lub sprawdź, jak inni pokonali tę drogę.",
     "no_videos_title": "Brak BetaDocs",
     "no_videos_desc": "Bądź pierwszą osobą, która podzieli się swoim przejściem i pomoże innym zdobyć tę drogę!",
@@ -300,6 +310,7 @@
     "coords_unrecognized": "Nie rozpoznano formatu współrzędnych. Użyj formatu z kropką dziesiętną."
   },
   "BetaDocs": {
+    "meta_description": "Poradnik (beta) do drogi {route}. Autor: {author}. Zobacz szczegółowy opis przejścia na FlashIt.",
     "back_to_route": "Wróć",
     "edit_beta": "Edytuj Patent",
     "author": "Autor",
@@ -493,6 +504,7 @@
     "chat_start_error": "Nie udało się rozpocząć czatu."
   },
   "PublicProfile": {
+    "meta_description": "Profil wspinaczy {name} na FlashIt. Przeglądaj opublikowane patenty i toposy.",
     "height": "Wzrost",
     "birth_year": "Rok urodzenia",
     "gender": "Płeć",
@@ -529,6 +541,7 @@
     }
   },
   "Topo": {
+    "meta_description": "Topo rejonu {crag} na FlashIt. Przeglądaj drogi, linie i schematy skalne.",
     "delete_confirm": "Czy na pewno chcesz usunąć to Topo? Tej operacji nie można cofnąć.",
     "delete_success": "Topo zostało usunięte",
     "delete_error": "Nie udało się usunąć Topo",

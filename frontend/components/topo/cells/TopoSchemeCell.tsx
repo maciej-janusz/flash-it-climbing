@@ -173,8 +173,6 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
                 className="relative w-full rounded-none md:rounded-xl overflow-hidden bg-flash-bg-secondary/20 md:border border-flash-border/50 select-none shadow-md"
                 style={{ 
                   aspectRatio: scheme.width && scheme.height ? `${scheme.width} / ${scheme.height}` : 'auto',
-                  maxHeight: '80vh',
-                  maxWidth: scheme.width && scheme.height ? `calc(80vh * (${scheme.width} / ${scheme.height}))` : '100%'
                 }}
               >
                 <img 

@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { TagOut } from '@/types/api';
 import { Layers } from 'lucide-react';
 import { Link } from '@/i18n/routing';
+import Image from "next/image";
 
 export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId: string }) {
   const t = useTranslations("Topo");
@@ -28,7 +29,7 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
       .catch(console.error);
   }, [cragId, locale]);
 
-  if (!item.image_url) {
+  if (!item.image_url || item.image_url === "string") {
     return <div className="p-8 text-center text-flash-text-muted">{t("no_scheme_image")}</div>;
   }
 
@@ -40,14 +41,13 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
           className="relative w-full overflow-hidden bg-flash-bg-secondary/20 select-none"
           style={{ 
             aspectRatio: item.width && item.height ? `${item.width} / ${item.height}` : 'auto',
-            maxHeight: '80vh',
-            maxWidth: item.width && item.height ? `calc(80vh * (${item.width} / ${item.height}))` : '100%'
           }}
         >
-          <img 
+          <Image 
             src={item.image_url} 
             alt={t("scheme_alt")} 
-            className="w-full h-full object-cover pointer-events-none block"
+            fill
+            className="object-cover pointer-events-none block"
           />
           
           <svg className="absolute inset-0 w-full h-full z-10 pointer-events-none">
