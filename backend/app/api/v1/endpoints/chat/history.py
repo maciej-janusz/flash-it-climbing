@@ -8,6 +8,11 @@ from app.services.chat_service import ChatService
 
 router = APIRouter()
 
+@router.get("/unread-count")
+async def get_unread_count(user: UserDocument = Depends(current_active_user)):
+    count = await ChatService.get_unread_count(user.id)
+    return {"count": count}
+
 @router.get("/conversations", response_model=List[ConversationOut])
 async def get_user_conversations(
     user: UserDocument = Depends(current_active_user)

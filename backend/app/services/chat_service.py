@@ -15,24 +15,37 @@ class ChatService:
         conversations = await Conversation.find(
             {"participants": user_id}
         ).sort("-updated_at").to_list()
-        
+
+        all_participant_ids = list({p for conv in conversations for p in conv.participants})
+        all_users = await UserDocument.find({"_id": {"$in": all_participant_ids}}).to_list()
+        user_map = {u.id: u for u in all_users}
+
         for conv in conversations:
-            users = await UserDocument.find({"_id": {"$in": conv.participants}}).to_list()
             conv.participant_details = [
                 {
-                    "id": str(u.id),
-                    "first_name": u.first_name,
-                    "last_name": u.last_name,
-                    "picture": u.picture
+                    "id": str(user_map[p].id),
+                    "first_name": user_map[p].first_name,
+                    "last_name": user_map[p].last_name,
+                    "picture": user_map[p].picture
                 }
-                for u in users
+                for p in conv.participants
+                if p in user_map
             ]
-            
             unread_count = conv.unread_counts.get(str(user_id), 0)
             conv.unread_count = unread_count
             conv.has_unread = unread_count > 0
-        
+
         return conversations
+
+    @staticmethod
+    async def get_unread_count(user_id: PydanticObjectId) -> int:
+        pipeline = [
+            {"$match": {"participants": user_id}},
+            {"$project": {"count": {"$ifNull": [f"$unread_counts.{user_id}", 0]}}},
+            {"$group": {"_id": None, "total": {"$sum": "$count"}}},
+        ]
+        result = await Conversation.aggregate(pipeline).to_list()
+        return result[0]["total"] if result else 0
 
     @staticmethod
     async def get_conversation(conversation_id: PydanticObjectId, user_id: PydanticObjectId) -> Conversation:

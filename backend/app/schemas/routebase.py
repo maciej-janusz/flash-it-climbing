@@ -40,6 +40,16 @@ class CragCreate(BasicModel):
 class CragUpdateLocation(BasicModel):
     location: GeoPoint = Field(..., description="GeoJSON Point representing coordinates")
 
+class RouteUpdate(BasicModel):
+    name: Optional[str] = Field(None, min_length=2, max_length=64)
+    grade: Optional[str] = Field(None, min_length=2, max_length=3, pattern=r"^[4-9][a-cA-C]\+?$")
+    type: Optional[RouteType] = None
+
+class CragUpdate(BasicModel):
+    name: Optional[str] = Field(None, min_length=2, max_length=64)
+    area: Optional[str] = Field(None, min_length=2, max_length=64)
+    description: Optional[str] = Field(None, max_length=512)
+
 class CragOut(CragCreate, IndexedModel):
     country_name: str = Field(..., min_length=2, max_length=64, description="Country where the crag is located")
     routes_cnt: int = 0

@@ -7,11 +7,13 @@ import { ChatWindow } from "@/components/chat/chat-window";
 import { chatApi } from "@/lib/api/chatApi";
 import { Message, Conversation } from "@/types/chat";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export default function ChatRoomPage() {
   const params = useParams();
   const id = params.id as string;
   const { user } = useAuth();
+  const t = useTranslations("Chat");
   
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversation, setConversation] = useState<Conversation | null>(null);
@@ -51,7 +53,7 @@ export default function ChatRoomPage() {
   if (!conversation || !user) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground">
-        Nie znaleziono konwersacji.
+        {t("conversation_not_found")}
       </div>
     );
   }

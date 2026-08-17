@@ -247,13 +247,17 @@ class BetaDocsCoreService(BetaDocsBaseService):
         return None
 
     @staticmethod
-    async def get_route_betas(route_id: str, user: Optional[UserDocument] = None) -> list[dict]:
+    async def get_route_betas(route_id: str, user: Optional[UserDocument] = None, page: int = 1, limit: int = 0) -> list[dict]:
         try:
             route_oid = PydanticObjectId(route_id)
         except Exception as e:
             logger.error(f"Invalid route_id '{route_id}': {e}")
             raise HTTPException(status_code=400, detail="Invalid route ID")
-        betas = await BetaDocument.find(BetaDocument.route_id == route_oid).to_list()
+        query = BetaDocument.find(BetaDocument.route_id == route_oid)
+        if limit > 0:
+            skip = (page - 1) * limit
+            query = query.skip(skip).limit(limit)
+        betas = await query.to_list()
         
         # Prefetch liked betas for this user
         liked_beta_ids = set()

@@ -150,6 +150,22 @@ export const routebaseApi = {
     }
   },
 
+  updateRoute: async (routeId: string, payload: { name?: string; grade?: string; type?: string }): Promise<Route> => {
+    const res = await api(`/v1/routebase/route/${routeId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    return normalizeId(await res.json());
+  },
+
+  updateCrag: async (cragId: string, payload: { name?: string; area?: string; description?: string }): Promise<Crag> => {
+    const res = await api(`/v1/routebase/crag/${cragId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    return normalizeId(await res.json());
+  },
+
   deleteCrag: async (crag_id: string) => {
     const res = await api(`/v1/routebase/crag/${crag_id}`, { method: "DELETE" });
     if (res.status !== 204) {

@@ -13,7 +13,7 @@ interface AuthContextType {
   login: (credentials: LoginRequest) => Promise<void>;
   googleLogin: (redirect_page: string) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   isAuthModalOpen: boolean;
   authModalMode: "login" | "register";
@@ -97,8 +97,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    await authService.logout();
     setUser(null);
     toast.info(t("logout_success"));
   };

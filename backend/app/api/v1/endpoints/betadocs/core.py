@@ -60,9 +60,9 @@ async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get("/route/{route_id}", response_model=List[BetaOut])
-async def get_route_betas(route_id: str, user: UserDocument = Depends(current_active_user_optional)):
-    """Fetch betas by route id"""
-    return await BetaDocsCoreService.get_route_betas(route_id, user)
+async def get_route_betas(route_id: str, page: int = 1, limit: int = 0, user: UserDocument = Depends(current_active_user_optional)):
+    """Fetch betas by route id with optional pagination."""
+    return await BetaDocsCoreService.get_route_betas(route_id, user, page=page, limit=limit)
 
 @router.get("/my/list", response_model=List[BetaOut])
 async def get_my_betas(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):

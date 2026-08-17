@@ -33,6 +33,7 @@ Thumbs.db
 *.pid
 
 AGENTS.md
+CLAUDE.md
 .pytest_cache/
 .coverage
 htmlcov/

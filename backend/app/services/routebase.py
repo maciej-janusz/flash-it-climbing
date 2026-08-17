@@ -4,7 +4,7 @@ from app.models.routebase import RouteDocument, CragDocument, CountryDocument, C
 from app.models.users import UserDocument
 from app.schemas.routebase import RouteType
 from pymongo.errors import DuplicateKeyError
-from app.schemas.routebase import RouteCreate, CragCreate
+from app.schemas.routebase import RouteCreate, CragCreate, RouteUpdate, CragUpdate
 from app.services.utils import clean_string, validate_id
 from app.models.betadocs import BetaDocument
 from app.services.betadocs.core import BetaDocsCoreService
@@ -21,9 +21,10 @@ class RoutebaseService:
         return crags
     
     @staticmethod
-    async def fetch_all_crags() -> List[CragDocument]:
-        """Fetch all crags."""
-        crags = await CragDocument.find_all().sort(+CragDocument.name).to_list()
+    async def fetch_all_crags(page: int = 1, limit: int = 100) -> List[CragDocument]:
+        """Fetch all crags with pagination."""
+        skip = (page - 1) * limit
+        crags = await CragDocument.find_all().sort(+CragDocument.name).skip(skip).limit(limit).to_list()
         return crags
 
     @staticmethod
@@ -65,6 +66,75 @@ class RoutebaseService:
             raise HTTPException(status_code=404, detail="Route not found")
         return route
     
+    @staticmethod
+    async def update_route(route_id: str, payload: RouteUpdate) -> RouteDocument:
+        """Update fields of an existing route (superuser only at endpoint level)."""
+        route_id = validate_id(route_id)
+        route = await RouteDocument.get(route_id)
+        if not route:
+            raise HTTPException(status_code=404, detail="Route not found")
+
+        update_data = payload.model_dump(exclude_none=True)
+        if not update_data:
+            return route
+
+        new_type = update_data.get("type", route.type)
+        new_grade = update_data.get("grade", route.grade)
+        new_name = update_data.get("name", route.name)
+
+        # Normalize grade casing for the resolved type
+        new_grade = new_grade.upper() if new_type == RouteType.BOULDER else new_grade.lower()
+        update_data["grade"] = new_grade
+
+        if "name" in update_data or "grade" in update_data:
+            update_data["search_tokens"] = RoutebaseService._generate_weighted_tokens(
+                [new_name, route.crag_name, new_grade]
+            )
+
+        for key, value in update_data.items():
+            setattr(route, key, value)
+
+        try:
+            await route.save()
+        except DuplicateKeyError:
+            raise HTTPException(status_code=400, detail="A route with these details already exists")
+
+        return route
+
+    @staticmethod
+    async def update_crag(crag_id: str, payload: CragUpdate) -> CragDocument:
+        """Update fields of an existing crag (superuser only at endpoint level)."""
+        crag_id = validate_id(crag_id)
+        crag = await CragDocument.get(crag_id)
+        if not crag:
+            raise HTTPException(status_code=404, detail="Crag not found")
+
+        update_data = payload.model_dump(exclude_none=True)
+        if not update_data:
+            return crag
+
+        if "name" in update_data or "area" in update_data:
+            new_name = update_data.get("name", crag.name)
+            new_area = update_data.get("area", crag.area)
+            update_data["search_tokens"] = RoutebaseService._generate_weighted_tokens(
+                [new_name, new_area, crag.country_name]
+            )
+
+        for key, value in update_data.items():
+            setattr(crag, key, value)
+
+        try:
+            await crag.save()
+        except DuplicateKeyError:
+            raise HTTPException(status_code=400, detail="A crag with these details already exists")
+
+        if "name" in update_data:
+            await RouteDocument.find(RouteDocument.crag_id == crag.id).update(
+                {"$set": {"crag_name": update_data["name"]}}
+            )
+
+        return crag
+
     @staticmethod
     async def add_route(crag_id: str, name: str, grade: str, route_type: RouteType, user: UserDocument) -> RouteDocument:
         """Add a new route to the database."""

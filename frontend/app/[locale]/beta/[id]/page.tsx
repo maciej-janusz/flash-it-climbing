@@ -73,10 +73,10 @@ export default async function BetaViewPage({ params }: { params: Promise<{ id: s
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <BetaViewer 
-        name={beta.name} 
-        items={beta.items} 
-        routeId={beta.route_id} 
+      <BetaViewer
+        name={beta.name}
+        items={beta.items}
+        routeId={beta.route_id}
         betaId={beta.id}
         authorId={beta.author_id}
         authorName={beta.author_name}

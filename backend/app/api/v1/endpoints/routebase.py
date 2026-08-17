@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Response, status
 from typing import List, Optional
 
 from app.services.routebase import RoutebaseService
-from app.schemas.routebase import RouteCreate, RouteOut, CragCreate, CragOut, CountryOut, CragUpdateLocation
+from app.schemas.routebase import RouteCreate, RouteOut, CragCreate, CragOut, CountryOut, CragUpdateLocation, RouteUpdate, CragUpdate
 from app.auth.auth_config import fastapi_users
 
 router = APIRouter(prefix="/v1/routebase", tags=["Route"])
@@ -29,9 +29,9 @@ async def get_crags_by_country(country_id: str):
     return await RoutebaseService.fetch_crags_by_country(country_id)
 
 @router.get("/crags", response_model=List[CragOut])
-async def get_all_crags():
-    """Fetch all crags."""
-    return await RoutebaseService.fetch_all_crags()
+async def get_all_crags(page: int = 1, limit: int = 100):
+    """Fetch all crags with pagination."""
+    return await RoutebaseService.fetch_all_crags(page=page, limit=limit)
 
 @router.get("/crag/{crag_id}", response_model=CragOut)
 async def get_crag_by_id(crag_id: str):
@@ -61,6 +61,16 @@ current_superuser = fastapi_users.current_user(active=True, verified=True, super
 async def add_route(payload: RouteCreate, user=Depends(current_active_verified_user)):
     """Add a new route to a crag. Requires authentication."""
     return await RoutebaseService.add_route(payload.crag_id, payload.name, payload.grade, payload.type, user)
+
+@router.patch("/route/{route_id}", response_model=RouteOut)
+async def update_route(route_id: str, payload: RouteUpdate, user=Depends(current_superuser)):
+    """Update a route. Requires superuser."""
+    return await RoutebaseService.update_route(route_id, payload)
+
+@router.patch("/crag/{crag_id}", response_model=CragOut)
+async def update_crag(crag_id: str, payload: CragUpdate, user=Depends(current_superuser)):
+    """Update a crag. Requires superuser."""
+    return await RoutebaseService.update_crag(crag_id, payload)
 
 @router.patch("/crag/{crag_id}/location", response_model=CragOut)
 async def update_crag_location(crag_id: str, payload: CragUpdateLocation, user=Depends(current_active_verified_user)):

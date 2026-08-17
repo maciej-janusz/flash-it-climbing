@@ -15,23 +15,23 @@ import { chatApi } from "@/lib/api/chatApi";
 
 import { BetaViewerCellRenderer } from './BetaViewerCellRenderer';
 
-export function BetaViewer({ 
-  name, 
-  items, 
-  routeId, 
-  betaId, 
-  authorId, 
+export function BetaViewer({
+  name,
+  items,
+  routeId,
+  betaId,
+  authorId,
   authorName,
   authorPicture,
   initialLikesCount = 0,
   initialIsLikedByMe = false,
   updatedAt
-}: { 
-  name: string; 
-  items: BetaItem[]; 
-  routeId: string; 
-  betaId: string; 
-  authorId: string; 
+}: {
+  name: string;
+  items: BetaItem[];
+  routeId: string;
+  betaId: string;
+  authorId: string;
   authorName: string;
   authorPicture?: string;
   initialLikesCount?: number;

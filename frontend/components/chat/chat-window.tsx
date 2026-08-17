@@ -86,6 +86,11 @@ export function ChatWindow({
 
   return (
     <div className="flex flex-col h-full bg-flash-bg/50 backdrop-blur-md overflow-hidden relative">
+      {!isConnected && (
+        <div className="px-4 py-2 bg-red-500/10 border-b border-red-500/20 text-red-400 text-sm text-center animate-pulse">
+          {t("reconnecting")}
+        </div>
+      )}
       <ChatHeader
         recipientId={recipientId}
         recipientDetails={recipientDetails as any}

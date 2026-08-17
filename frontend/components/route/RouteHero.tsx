@@ -2,78 +2,174 @@
 import { routebaseApi } from "@/lib/api/routebaseApi";
 
 import { Link } from "@/i18n/routing";
-import { Mountain, TrendingUp } from "lucide-react";
+import { Trash2, Loader2, Pencil, Check, X } from "lucide-react";
 import type { Route } from "@/types/api";
 
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/AuthContext";
-import { Trash2, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
+
+function buildGrades(type: string) {
+  const digits = ["4","5","6","7","8","9"];
+  const letters = ["a","b","c"];
+  const grades: string[] = [];
+  for (const d of digits) {
+    for (const l of letters) {
+      const base = type === "boulder" ? `${d}${l.toUpperCase()}` : `${d}${l}`;
+      grades.push(base);
+      if (parseInt(d) >= 6) grades.push(`${base}+`);
+    }
+  }
+  return grades;
+}
 
 export function RouteHero({ route }: { route: Route }) {
   const t = useTranslations('Route');
   const { user } = useAuth();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState(route.name);
+  const [editGrade, setEditGrade] = useState(route.grade);
+  const [editType, setEditType] = useState(route.type);
+  const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
   const toast = useToast();
+  const grades = useMemo(() => buildGrades(editType), [editType]);
 
   const handleDelete = async () => {
     if (!window.confirm(t("delete_confirm"))) return;
-    
     setIsDeleting(true);
     try {
       await routebaseApi.deleteRoute(route.id);
       toast.success(t("delete_success"));
       router.push(`/crag/${route.crag_id}`);
-    } catch (err) {
+    } catch {
       toast.error(t("delete_error"));
       setIsDeleting(false);
     }
   };
 
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const payload: { name?: string; grade?: string; type?: string } = {};
+      if (editName.trim() !== route.name) payload.name = editName.trim();
+      if (editGrade.trim() !== route.grade) payload.grade = editGrade.trim();
+      if (editType !== route.type) payload.type = editType;
+      if (Object.keys(payload).length > 0) {
+        await routebaseApi.updateRoute(route.id, payload);
+        toast.success(t("edit_success"));
+        router.refresh();
+      }
+      setIsEditing(false);
+    } catch {
+      toast.error(t("edit_error"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setEditName(route.name);
+    setEditGrade(route.grade);
+    setEditType(route.type);
+    setIsEditing(false);
+  };
+
   return (
     <div className="relative glass-card p-10 md:p-16 rounded-[3rem] overflow-hidden group">
-      {user?.is_superuser && (
-        <button
-          onClick={handleDelete}
-          disabled={isDeleting}
-          className="absolute top-8 right-8 z-20 p-2 bg-black/50 hover:bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50 shadow-lg backdrop-blur-sm"
-          title="Delete Route (Admin)"
-        >
-          {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
-        </button>
-      )}
-      {/* <div className="absolute top-0 right-0 p-8">
-        <div 
-          className={`p-4 rounded-full shadow-xl flex items-center justify-center transition-transform hover:scale-110 ${
-            route.type === "boulder" 
-              ? "bg-accent text-white shadow-accent/20" 
-              : "bg-flash-primary text-black shadow-flash-primary/20"
-          }`}
-          title={route.type === "boulder" ? t('type_boulder_desc') : t('type_lead_desc')}
-        >
-          {route.type === "boulder" ? <Mountain className="w-6 h-6" /> : <TrendingUp className="w-6 h-6" />}
+      {user?.is_superuser && !isEditing && (
+        <div className="absolute top-8 right-8 z-20 flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
+          <button
+            onClick={() => setIsEditing(true)}
+            className="p-2 bg-black/50 hover:bg-flash-primary text-white rounded-full shadow-lg backdrop-blur-sm"
+            title="Edit Route (Admin)"
+          >
+            <Pencil className="w-5 h-5" />
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="p-2 bg-black/50 hover:bg-red-500 text-white rounded-full disabled:opacity-50 shadow-lg backdrop-blur-sm"
+            title="Delete Route (Admin)"
+          >
+            {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+          </button>
         </div>
-      </div> */}
+      )}
+
+      {user?.is_superuser && isEditing && (
+        <div className="absolute top-8 right-8 z-20 flex gap-2">
+          <button
+            onClick={handleSave}
+            disabled={isSaving}
+            className="p-2 bg-flash-primary hover:bg-flash-primary/80 text-white rounded-full shadow-lg disabled:opacity-50"
+          >
+            {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+          </button>
+          <button
+            onClick={handleCancel}
+            className="p-2 bg-black/50 hover:bg-white/10 text-white rounded-full shadow-lg"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      )}
 
       <div className="space-y-4">
-        <h1 className="text-5xl md:text-7xl font-black text-white leading-tight tracking-tighter pr-20 md:pr-24 relative z-10">
-          {route.name}
-        </h1>
+        {isEditing ? (
+          <input
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+            className="w-full text-5xl md:text-7xl font-black text-white leading-tight tracking-tighter bg-transparent border-b-2 border-flash-primary/60 focus:border-flash-primary outline-none pr-20 md:pr-24"
+          />
+        ) : (
+          <h1 className="text-5xl md:text-7xl font-black text-white leading-tight tracking-tighter pr-20 md:pr-24 relative z-10">
+            {route.name}
+          </h1>
+        )}
+
         <div className="flex items-center gap-4 flex-wrap">
-          <span className="text-4xl md:text-5xl font-black text-flash-primary drop-shadow-glow">
-            {route.grade}
-          </span>
-          <div className="h-8 w-[2px] bg-white/10 hidden md:block" />
-          <Link href={`/crag/${route.crag_id}`} className="text-2xl md:text-3xl font-bold text-white/60 hover:text-white transition-colors">
-            {route.crag_name}
-          </Link>
+          {isEditing ? (
+            <>
+              <select
+                value={editGrade}
+                onChange={(e) => setEditGrade(e.target.value)}
+                className="bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white font-bold text-sm outline-none focus:ring-2 focus:ring-flash-primary/40"
+              >
+                {grades.map((g) => (
+                  <option key={g} value={g} className="bg-flash-bg text-white">{g}</option>
+                ))}
+              </select>
+              <select
+                value={editType}
+                onChange={(e) => {
+                  const newType = e.target.value;
+                  setEditType(newType);
+                  setEditGrade(newType === "boulder" ? editGrade.toUpperCase() : editGrade.toLowerCase());
+                }}
+                className="bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-white font-bold text-sm outline-none focus:ring-2 focus:ring-flash-primary/40"
+              >
+                <option value="lead">Lead</option>
+                <option value="boulder">Boulder</option>
+              </select>
+            </>
+          ) : (
+            <>
+              <span className="text-4xl md:text-5xl font-black text-flash-primary drop-shadow-glow">
+                {route.grade}
+              </span>
+              <div className="h-8 w-[2px] bg-white/10 hidden md:block" />
+              <Link href={`/crag/${route.crag_id}`} className="text-2xl md:text-3xl font-bold text-white/60 hover:text-white transition-colors">
+                {route.crag_name}
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Decorative Elements */}
       <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-flash-primary/10 rounded-full blur-3xl -z-10" />
       <div className="absolute -top-12 -right-12 w-64 h-64 bg-accent/10 rounded-full blur-3xl -z-10" />
     </div>

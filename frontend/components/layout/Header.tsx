@@ -10,11 +10,13 @@ import { useAuth } from "@/components/providers/AuthContext";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { Button } from "@/components/ui/Button";
 import { LocaleSwitcher } from "./LocaleSwitcher";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
 
 export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, logout, openAuthModal } = useAuth();
   const t = useTranslations('Header');
+  const unreadCount = useUnreadCount(user?.id);
 
   return (
     <>
@@ -46,11 +48,18 @@ export function Header() {
           {user ? (
             <div className="flex items-center gap-4">
               <Link href="/profile" className="flex items-center gap-3 group cursor-pointer relative hover:bg-white/5 px-3 py-1.5 rounded-2xl transition-colors">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300 overflow-hidden relative">
-                  {user.picture && user.picture !== "string" ? (
-                    <Image src={user.picture} alt="Avatar" fill className="object-cover" />
-                  ) : (
-                    <UserIcon className="w-4 h-4" />
+                <div className="relative">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300 overflow-hidden relative">
+                    {user.picture && user.picture.startsWith("http") ? (
+                      <Image src={user.picture} alt="Avatar" fill className="object-cover" />
+                    ) : (
+                      <UserIcon className="w-4 h-4" />
+                    )}
+                  </div>
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center leading-none">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
                   )}
                 </div>
                 <div className="hidden lg:block">
@@ -116,11 +125,18 @@ export function Header() {
               {user ? (
                 <div className="flex flex-col gap-4 mt-auto pb-8">
                   <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 mb-2 shadow-inner hover:bg-white/10 transition-colors">
-                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg overflow-hidden border border-flash-primary/20 relative">
-                      {user.picture && user.picture !== "string" ? (
-                        <Image src={user.picture} alt="Avatar" fill className="object-cover" />
-                      ) : (
-                        <UserIcon className="w-7 h-7" />
+                    <div className="relative">
+                      <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg overflow-hidden border border-flash-primary/20 relative">
+                        {user.picture && user.picture.startsWith("http") ? (
+                          <Image src={user.picture} alt="Avatar" fill className="object-cover" />
+                        ) : (
+                          <UserIcon className="w-7 h-7" />
+                        )}
+                      </div>
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 bg-red-500 text-white text-xs font-black rounded-full flex items-center justify-center leading-none">
+                          {unreadCount > 99 ? "99+" : unreadCount}
+                        </span>
                       )}
                     </div>
                     <div>

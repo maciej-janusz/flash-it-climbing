@@ -2,6 +2,12 @@ import { api } from "./api";
 import type { Conversation, Message } from "@/types/chat";
 
 export const chatApi = {
+  getUnreadCount: async (): Promise<number> => {
+    const res = await api("/v1/chat/unread-count", { cache: "no-store" });
+    const data = await res.json();
+    return data.count ?? 0;
+  },
+
   getConversations: async (): Promise<Conversation[]> => {
     const res = await api("/v1/chat/conversations", { cache: "no-store" });
     return res.json();

@@ -143,9 +143,11 @@ export const betaApi = {
     return res.json();
   },
 
-  getRouteBetas: async (route_id: string) => {
+  getRouteBetas: async (route_id: string, page: number = 1, limit: number = 0) => {
     try {
-      const res = await api(`/v1/betadocs/route/${route_id}`, {
+      const params = new URLSearchParams({ page: String(page) });
+      if (limit > 0) params.set("limit", String(limit));
+      const res = await api(`/v1/betadocs/route/${route_id}?${params}`, {
         method: "GET"
       });
       const data = await res.json();
