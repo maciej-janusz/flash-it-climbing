@@ -41,7 +41,7 @@ export function MessagesTabContent({
       {conversations.map((conv: any) => {
         const recipientId = conv.participants.find((id: string) => id !== currentUserId) || "unknown";
         const recipientDetails = conv.participant_details?.find((p: any) => p.id === recipientId);
-        const displayName = recipientDetails ? `${recipientDetails.first_name} ${recipientDetails.last_name}` : `User ${recipientId.slice(-4)}`;
+        const displayName = recipientDetails?.full_name ?? `User ${recipientId.slice(-4)}`;
         const isUnread = conv.has_unread;
 
         return (

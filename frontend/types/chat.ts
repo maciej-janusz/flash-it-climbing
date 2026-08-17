@@ -13,8 +13,7 @@ export const MessageSchema = z.object({
 
 export const ParticipantDetailsSchema = z.object({
   id: z.string(),
-  first_name: z.string(),
-  last_name: z.string(),
+  full_name: z.string().nullable().optional(),
   picture: z.string().nullable().optional()
 });
 

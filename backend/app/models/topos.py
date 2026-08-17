@@ -12,7 +12,7 @@ class TopoDocument(BaseDocument):
     thumbnail_url: Optional[str] = Field(None, description="Thumbnail URL of the document")
     crag_id: PydanticObjectId = Field(..., description="ID of the associated crag")
     author_id: PydanticObjectId = Field(..., description="ID of the author")
-    author_name: str = Field(..., description="Denormalized author name")
+    author_name: Optional[str] = Field(None, description="Denormalized author name")
     author_picture: Optional[str] = Field(None, description="Denormalized author picture")
     likes_count: int = Field(default=0, description="Number of likes")
     version: int = Field(default=0, description="Version for optimistic concurrency")

@@ -29,7 +29,7 @@ export function ProfileDetails({ user }: ProfileDetailsProps) {
   return (
     <>
       <h1 className="text-3xl font-black mb-2">
-        {user?.first_name} {user?.last_name}
+        {user?.full_name}
       </h1>
       <div className="flex flex-col md:flex-row items-center md:items-start gap-4 text-flash-text-muted">
         <div className="flex items-center gap-2">

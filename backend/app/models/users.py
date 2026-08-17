@@ -19,8 +19,7 @@ class OAuthAccount(BaseOAuthAccount):
     pass
 
 class UserDocument(BeanieBaseUser, Document):
-    first_name: Optional[str] = Field(default=None, min_length=1)
-    last_name: Optional[str] = Field(default=None, min_length=1)
+    full_name: Optional[str] = Field(default=None, min_length=2)
     
     picture: Optional[str] = None
     oauth_accounts: List[OAuthAccount] = []
@@ -41,10 +40,8 @@ class UserDocument(BeanieBaseUser, Document):
 
 class UserNameHistory(Document):
     user_id: PydanticObjectId
-    old_first_name: Optional[str] = None
-    new_first_name: Optional[str] = None
-    old_last_name: Optional[str] = None
-    new_last_name: Optional[str] = None
+    old_full_name: Optional[str] = None
+    new_full_name: Optional[str] = None
     changed_at: datetime = Field(default_factory=datetime.utcnow)
 
     class Settings:

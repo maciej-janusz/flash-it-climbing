@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PublicProfilePageProps): Prom
     return { title: "User not found" };
   }
 
-  const name = `${user.first_name} ${user.last_name}`;
+  const name = user.full_name;
   const description = t("meta_description", { name });
 
   return {
@@ -37,8 +37,6 @@ export async function generateMetadata({ params }: PublicProfilePageProps): Prom
       type: "profile",
       title: `${name} — FlashIt`,
       description,
-      firstName: user.first_name,
-      lastName: user.last_name,
     },
     alternates: {
       canonical: `${SITE_URL}/${locale}/users/${user.id}`,

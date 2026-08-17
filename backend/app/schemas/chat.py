@@ -30,8 +30,7 @@ class ConversationCreate(BaseModel):
 
 class ParticipantDetails(BaseModel):
     id: str
-    first_name: str
-    last_name: str
+    full_name: Optional[str] = None
     picture: Optional[str] = None
 
 class ConversationOut(BaseModel):

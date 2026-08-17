@@ -43,13 +43,10 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
     ) -> UserDocument:
         update_dict = user_update.create_update_dict() if safe else user_update.create_update_dict_superuser()
 
-        new_first_name = update_dict.get("first_name")
-        new_last_name = update_dict.get("last_name")
+        new_full_name = update_dict.get("full_name")
+        full_name_changed = new_full_name is not None and new_full_name != user.full_name
 
-        first_name_changed = new_first_name is not None and new_first_name != user.first_name
-        last_name_changed = new_last_name is not None and new_last_name != user.last_name
-
-        if first_name_changed or last_name_changed:
+        if full_name_changed:
             cutoff = datetime.utcnow() - timedelta(days=30)
             recent_changes = await UserNameHistory.find(
                 UserNameHistory.user_id == user.id,
@@ -59,12 +56,11 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
             if recent_changes >= 3:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="You can only change your first and last name 3 times per month."
+                    detail="You can only change your name 3 times per month."
                 )
 
             if request is not None and hasattr(request, "state"):
-                request.state.old_first_name = user.first_name
-                request.state.old_last_name = user.last_name
+                request.state.old_full_name = user.full_name
 
         return await super().update(user_update, user, safe=safe, request=request)
 
@@ -74,29 +70,22 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
         update_dict: dict[str, any],
         request: Optional[Request] = None,
     ):
-        old_first_name = getattr(request.state, "old_first_name", None) if request and hasattr(request, "state") else None
-        old_last_name = getattr(request.state, "old_last_name", None) if request and hasattr(request, "state") else None
+        old_full_name = getattr(request.state, "old_full_name", None) if request and hasattr(request, "state") else None
 
-        first_name_changed = "first_name" in update_dict and update_dict["first_name"] != old_first_name
-        last_name_changed = "last_name" in update_dict and update_dict["last_name"] != old_last_name
-
-        if first_name_changed or last_name_changed:
+        if "full_name" in update_dict and update_dict["full_name"] != old_full_name:
             await UserNameHistory(
                 user_id=user.id,
-                old_first_name=old_first_name,
-                new_first_name=user.first_name,
-                old_last_name=old_last_name,
-                new_last_name=user.last_name,
+                old_full_name=old_full_name,
+                new_full_name=user.full_name,
                 changed_at=datetime.utcnow()
             ).insert()
 
-        if "first_name" in update_dict or "last_name" in update_dict or "picture" in update_dict:
-            new_name = f"{user.first_name} {user.last_name}"
+        if "full_name" in update_dict or "picture" in update_dict:
             await BetaDocument.find(BetaDocument.author_id == user.id).update(
-                {"$set": {"author_name": new_name, "author_picture": user.picture}}
+                {"$set": {"author_name": user.full_name, "author_picture": user.picture}}
             )
             await TopoDocument.find(TopoDocument.author_id == user.id).update(
-                {"$set": {"author_name": new_name, "author_picture": user.picture}}
+                {"$set": {"author_name": user.full_name, "author_picture": user.picture}}
             )
 
     async def oauth_callback(
@@ -145,10 +134,11 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
             random_password = secrets.token_urlsafe(32)
             hashed_password = self.password_helper.hash(random_password)
             
+            given = profile_data.get("given_name") or ""
+            family = profile_data.get("family_name") or ""
             user_dict = {
                 "email": account_email,
-                "first_name": profile_data.get("given_name"),
-                "last_name": profile_data.get("family_name"),
+                "full_name": f"{given} {family}".strip() or None,
                 "hashed_password": hashed_password,
                 "picture": profile_data.get("picture"),
                 "is_active": True,
@@ -169,8 +159,10 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
             user.oauth_accounts.append(OAuthAccount(**oauth_account_dict))
 
         update_fields = {"oauth_accounts": [oa.model_dump() for oa in user.oauth_accounts]}
-        if not user.first_name: update_fields["first_name"] = profile_data.get("given_name")
-        if not user.last_name: update_fields["last_name"] = profile_data.get("family_name")
+        if not user.full_name:
+            given = profile_data.get("given_name") or ""
+            family = profile_data.get("family_name") or ""
+            update_fields["full_name"] = f"{given} {family}".strip() or None
         if not user.picture: update_fields["picture"] = profile_data.get("picture")
 
         await user.update({"$set": update_fields})
@@ -191,8 +183,7 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
             "$set": {
                 "email": anonymized_email,
                 "hashed_password": "",
-                "first_name": "deleted",
-                "last_name": str(user.id),
+                "full_name": "deleted",
                 "picture": None,
                 "oauth_accounts": [],
                 "is_active": False,

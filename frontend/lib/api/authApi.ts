@@ -1,9 +1,8 @@
 import { api, BASE } from "./api";
 
 export const authApi = {
-  updateProfile: async (data: { 
-    first_name?: string; 
-    last_name?: string;
+  updateProfile: async (data: {
+    full_name?: string;
     height?: number | null;
     birth_year?: number | null
     gender?: string | null;

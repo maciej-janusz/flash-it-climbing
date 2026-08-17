@@ -14,12 +14,10 @@ class BoulderLevelDict(BasicModel):
     rp: Optional[str] = None
 
 class BaseUser(BasicModel):
-    first_name: str
-    last_name: str
+    full_name: str
 
 class UserCreate(schemas.BaseUserCreate, BaseUser):
-    first_name: str = Field(..., min_length=1)
-    last_name: str = Field(..., min_length=1)
+    full_name: str = Field(..., min_length=2)
     email: EmailStr
     password: str = Field(..., min_length=8)
     
@@ -59,8 +57,7 @@ class UserPublicRead(BaseUser):
     route_preferences: list[PyObjectId] = Field(default_factory=list)
 
 class UserUpdate(schemas.BaseUserUpdate):
-    first_name: Optional[str] = Field(None, min_length=1)
-    last_name: Optional[str] = Field(None, min_length=1)
+    full_name: Optional[str] = Field(None, min_length=2)
     picture: Optional[str] = Field(None)
     height: Optional[int] = Field(None, ge=50, le=250, description="Height in cm")
     gender: Optional[str] = Field(None, pattern="^(male|female)$")

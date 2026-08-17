@@ -45,16 +45,16 @@ class ToposCoreService(ToposBaseService):
         if crag is None:
             raise HTTPException(status_code=400, detail="Crag does not exist")
         
-        base_name = f"{crag.name} Topo by {user.first_name} {user.last_name}"
+        base_name = f"{crag.name} Topo by {user.full_name}"
         name = base_name
         counter = 1
-        
+
         while True:
             topo = TopoDocument(
                 name=name,
                 crag_id=crag.id,
                 author_id=user.id,
-                author_name=f"{user.first_name} {user.last_name}",
+                author_name=user.full_name,
                 author_picture=user.picture
             )
             try:

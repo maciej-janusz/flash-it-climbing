@@ -27,7 +27,7 @@ export function ProfileHeader({ user, t }: ProfileHeaderProps) {
         <div className="flex-1 text-center md:text-left space-y-4 w-full">
           <div>
             <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-              {user.first_name} {user.last_name}
+              {user.full_name}
             </h1>
           </div>
           

@@ -101,7 +101,7 @@ export function ChatList({ conversations, currentUserId }: ChatListProps) {
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-baseline mb-1">
                   <h3 className={`font-bold text-base truncate ${isUnread ? 'text-flash-primary' : 'text-white'}`}>
-                    {recipientDetails ? `${recipientDetails.first_name} ${recipientDetails.last_name}` : `User ${recipientId.slice(-4)}`}
+                    {recipientDetails?.full_name ?? `User ${recipientId.slice(-4)}`}
                   </h3>
                   <span className="text-[10px] text-flash-text-muted/70">
                     {new Date(conv.updated_at).toLocaleDateString()}

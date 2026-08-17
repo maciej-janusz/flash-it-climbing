@@ -14,7 +14,7 @@ interface ChatWindowProps {
   conversationId: string;
   initialMessages: Message[];
   recipientId: string;
-  recipientDetails?: { first_name: string; last_name: string; picture?: string | null };
+  recipientDetails?: { full_name?: string | null; picture?: string | null };
   currentUserId: string;
 }
 

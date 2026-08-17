@@ -55,28 +55,6 @@ class StorageService:
                     else:
                         raise e
 
-                # Apply S3 lifecycle policy automatically
-                lifecycle_configuration = {
-                    'Rules': [
-                        {
-                            'ID': 'AbortIncompleteMultipartUploads',
-                            'Status': 'Enabled',
-                            'Filter': {'Prefix': ''},
-                            'AbortIncompleteMultipartUpload': {'DaysAfterInitiation': 1}
-                        },
-                        {
-                            'ID': 'ExpireTemporaryFiles',
-                            'Status': 'Enabled',
-                            'Filter': {'Prefix': 'temp/'},
-                            'Expiration': {'Days': 1}
-                        }
-                    ]
-                }
-                client.put_bucket_lifecycle_configuration(
-                    Bucket=settings.s3_bucket_name,
-                    LifecycleConfiguration=lifecycle_configuration
-                )
-                logger.info(f"Lifecycle policy applied to bucket '{settings.s3_bucket_name}'.")
             except Exception as e:
                 logger.error(f"Error initializing bucket '{settings.s3_bucket_name}': {e}", exc_info=True)
         

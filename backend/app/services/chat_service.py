@@ -24,8 +24,7 @@ class ChatService:
             conv.participant_details = [
                 {
                     "id": str(user_map[p].id),
-                    "first_name": user_map[p].first_name,
-                    "last_name": user_map[p].last_name,
+                    "full_name": user_map[p].full_name,
                     "picture": user_map[p].picture
                 }
                 for p in conv.participants
@@ -60,8 +59,7 @@ class ChatService:
         conv.participant_details = [
             {
                 "id": str(u.id),
-                "first_name": u.first_name,
-                "last_name": u.last_name,
+                "full_name": u.full_name,
                 "picture": u.picture
             }
             for u in users
@@ -102,8 +100,7 @@ class ChatService:
         conv.participant_details = [
             {
                 "id": str(u.id),
-                "first_name": u.first_name,
-                "last_name": u.last_name,
+                "full_name": u.full_name,
                 "picture": u.picture
             }
             for u in [user_1, user_2]

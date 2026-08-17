@@ -66,7 +66,7 @@ class BetaDocsLikesService:
             
             author = users_cache[author_id]
             if author:
-                beta_data["author_name"] = f"{author.first_name} {author.last_name}"
+                beta_data["author_name"] = author.full_name
             else:
                 beta_data["author_name"] = "-"
             

@@ -34,8 +34,7 @@ export function AuthModalForm({
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [isRegisteredSuccess, setIsRegisteredSuccess] = useState(false);
 
   const handledRegisterStateRef = useRef<any>(null);
@@ -45,8 +44,7 @@ export function AuthModalForm({
     if (!isOpen) {
       setEmail("");
       setPassword("");
-      setFirstName("");
-      setLastName("");
+      setFullName("");
       setIsRegisteredSuccess(false);
       handledRegisterStateRef.current = null;
       handledLoginStateRef.current = null;
@@ -57,7 +55,7 @@ export function AuthModalForm({
   const isPasswordValid = (pass: string) => {
     return pass.length >= 8 && /[A-Z]/.test(pass) && /[a-z]/.test(pass) && /\d/.test(pass);
   };
-  const isNameValid = (name: string) => name.trim().length >= 1;
+  const isNameValid = (name: string) => name.trim().length >= 2;
   const isEmailValid = (emailStr: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr);
 
   const [loginState, loginFormAction, isLoginPending] = useActionState(loginAction, null);
@@ -101,8 +99,7 @@ export function AuthModalForm({
       ? isEmailValid(email) && password
       : isEmailValid(email) &&
         isPasswordValid(password) &&
-        isNameValid(firstName) &&
-        isNameValid(lastName);
+        isNameValid(fullName);
 
   if (isRegisteredSuccess) {
     return (
@@ -145,8 +142,7 @@ export function AuthModalForm({
           const parseRes = RegisterRequestSchema.safeParse({
             email,
             password,
-            first_name: firstName,
-            last_name: lastName,
+            full_name: fullName,
           });
           if (!parseRes.success) {
             toast.error(parseRes.error.errors[0].message || t("register_error"));
@@ -158,27 +154,15 @@ export function AuthModalForm({
       className="space-y-4"
     >
       {mode === "register" && (
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <Input
-              required
-              label={t("first_name_label")}
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              placeholder={t("first_name_placeholder")}
-              error={firstName && !isNameValid(firstName) ? t("min_1_char") : undefined}
-            />
-          </div>
-          <div className="space-y-1">
-            <Input
-              required
-              label={t("last_name_label")}
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              placeholder={t("last_name_placeholder")}
-              error={lastName && !isNameValid(lastName) ? t("min_1_char") : undefined}
-            />
-          </div>
+        <div className="space-y-1">
+          <Input
+            required
+            label={t("full_name_label")}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder={t("full_name_placeholder")}
+            error={fullName && !isNameValid(fullName) ? t("min_2_chars") : undefined}
+          />
         </div>
       )}
 

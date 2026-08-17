@@ -66,7 +66,7 @@ class ToposLikesService:
             
             author = users_cache[author_id]
             if author:
-                topo_data["author_name"] = f"{author.first_name} {author.last_name}"
+                topo_data["author_name"] = author.full_name
             else:
                 topo_data["author_name"] = "-"
             

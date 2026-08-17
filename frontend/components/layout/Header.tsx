@@ -63,7 +63,7 @@ export function Header() {
                   )}
                 </div>
                 <div className="hidden lg:block">
-                  <p className="text-sm font-black text-white">{user.first_name}</p>
+                  <p className="text-sm font-black text-white">{user.full_name?.split(" ")[0]}</p>
                 </div>
                 <button 
                   onClick={(e) => {
@@ -141,7 +141,7 @@ export function Header() {
                     </div>
                     <div>
                       <p className="text-xs text-flash-text-muted uppercase tracking-widest font-black mb-1">{t('logged_in_as')}</p>
-                      <p className="text-xl font-black text-white">{user.first_name} {user.last_name}</p>
+                      <p className="text-xl font-black text-white">{user.full_name}</p>
                     </div>
                   </Link>
 

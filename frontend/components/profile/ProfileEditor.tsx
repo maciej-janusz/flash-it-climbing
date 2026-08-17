@@ -24,8 +24,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   const router = useRouter();
   const locale = useLocale();
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [height, setHeight] = useState<string>("");
   const [birthYear, setBirthYear] = useState<string>("");
   const [gender, setGender] = useState<string>("");
@@ -41,8 +40,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
 
   useEffect(() => {
     if (user) {
-      setFirstName(user.first_name || "");
-      setLastName(user.last_name || "");
+      setFullName(user.full_name || "");
       setHeight(user.height ? String(user.height) : "");
       setBirthYear(user.birth_year ? String(user.birth_year) : "");
       setGender(user.gender || "");
@@ -76,8 +74,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
 
   const handleSaveProfile = () => {
     const newErrors: Record<string, boolean> = {};
-    if (firstName.length < 1) newErrors.firstName = true;
-    if (lastName.length < 1) newErrors.lastName = true;
+    if (fullName.trim().length < 2) newErrors.fullName = true;
     if (height && (isNaN(parseInt(height)) || parseInt(height) < 50 || parseInt(height) > 250)) newErrors.height = true;
     if (birthYear && (isNaN(parseInt(birthYear)) || parseInt(birthYear) < 1900 || parseInt(birthYear) > new Date().getFullYear())) newErrors.birthYear = true;
 
@@ -91,8 +88,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
     startTransition(async () => {
       setIsSaving(true);
       const state = await updateProfileAction(null, {
-        first_name: firstName,
-        last_name: lastName,
+        full_name: fullName,
         height: height ? parseInt(height) : null,
         birth_year: birthYear ? parseInt(birthYear) : null,
         gender: gender || null,
@@ -137,41 +133,22 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
 
   return (
     <div className="mb-4 space-y-3">
-      <div className="flex flex-col md:flex-row gap-3">
-        <div className="flex-1">
-          <label className={`block text-xs mb-1 ${errors.firstName ? "text-red-500" : "text-flash-text-muted"}`}>
-            {t("first_name")}
-          </label>
-          <input
-            type="text"
-            value={firstName}
-            onChange={(e) => {
-              setFirstName(e.target.value);
-              if (errors.firstName) setErrors({ ...errors, firstName: false });
-            }}
-            placeholder={t("first_name_placeholder")}
-            className={`bg-black/20 border focus:border-flash-primary rounded-xl px-4 py-2 text-white outline-none transition-colors w-full ${
-              errors.firstName ? "border-red-500" : "border-white/10"
-            }`}
-          />
-        </div>
-        <div className="flex-1">
-          <label className={`block text-xs mb-1 ${errors.lastName ? "text-red-500" : "text-flash-text-muted"}`}>
-            {t("last_name")}
-          </label>
-          <input
-            type="text"
-            value={lastName}
-            onChange={(e) => {
-              setLastName(e.target.value);
-              if (errors.lastName) setErrors({ ...errors, lastName: false });
-            }}
-            placeholder={t("last_name_placeholder")}
-            className={`bg-black/20 border focus:border-flash-primary rounded-xl px-4 py-2 text-white outline-none transition-colors w-full ${
-              errors.lastName ? "border-red-500" : "border-white/10"
-            }`}
-          />
-        </div>
+      <div>
+        <label className={`block text-xs mb-1 ${errors.fullName ? "text-red-500" : "text-flash-text-muted"}`}>
+          {t("full_name")}
+        </label>
+        <input
+          type="text"
+          value={fullName}
+          onChange={(e) => {
+            setFullName(e.target.value);
+            if (errors.fullName) setErrors({ ...errors, fullName: false });
+          }}
+          placeholder={t("full_name_placeholder")}
+          className={`bg-black/20 border focus:border-flash-primary rounded-xl px-4 py-2 text-white outline-none transition-colors w-full ${
+            errors.fullName ? "border-red-500" : "border-white/10"
+          }`}
+        />
       </div>
 
       <div className="flex flex-col md:flex-row gap-3">

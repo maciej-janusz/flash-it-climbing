@@ -46,16 +46,16 @@ class BetaDocsCoreService(BetaDocsBaseService):
         if route is None:
             raise HTTPException(status_code=400, detail="Route does not exist")
         
-        base_name = f"{route.name} {route.grade} by {user.first_name} {user.last_name}"
+        base_name = f"{route.name} {route.grade} by {user.full_name}"
         name = base_name
         counter = 1
-        
+
         while True:
             beta = BetaDocument(
                 name=name,
                 route_id=route.id,
                 author_id=user.id,
-                author_name=f"{user.first_name} {user.last_name}",
+                author_name=user.full_name,
                 author_picture=user.picture
             )
             try:

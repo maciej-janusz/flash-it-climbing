@@ -4,7 +4,7 @@ import { User as UserIcon, ArrowLeft } from "lucide-react";
 
 interface ChatHeaderProps {
   recipientId: string;
-  recipientDetails?: { first_name: string; last_name: string; picture?: string | null };
+  recipientDetails?: { full_name?: string | null; picture?: string | null };
   recipientStatus: 'online' | 'offline';
   onBack: () => void;
 }
@@ -30,7 +30,7 @@ export function ChatHeader({ recipientId, recipientDetails, recipientStatus, onB
         )}
         <div>
           <h3 className="font-bold text-lg text-white tracking-tight">
-            {recipientDetails ? `${recipientDetails.first_name} ${recipientDetails.last_name}` : `User ${recipientId.slice(-4)}`}
+            {recipientDetails?.full_name ?? `User ${recipientId.slice(-4)}`}
           </h3>
           <p className="text-xs font-medium flex items-center gap-1.5">
             {recipientStatus === 'online' ? (
