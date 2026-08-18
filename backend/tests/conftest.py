@@ -48,8 +48,7 @@ async def test_user(db):
         is_active=True,
         is_superuser=False,
         is_verified=True,
-        first_name="Test",
-        last_name="User"
+        full_name="Test User",
     )
     await user.insert()
     return user
@@ -62,8 +61,7 @@ async def other_user(db):
         is_active=True,
         is_superuser=False,
         is_verified=True,
-        first_name="Other",
-        last_name="User"
+        full_name="Other User",
     )
     await user.insert()
     return user
