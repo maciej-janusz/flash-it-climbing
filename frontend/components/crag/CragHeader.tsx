@@ -10,6 +10,7 @@ import { Trash2, Loader2, Pencil, Check, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
+import { ReportButton } from "@/components/moderation/ReportButton";
 
 interface CragHeaderProps {
   crag: Crag;
@@ -87,6 +88,16 @@ export function CragHeader({ crag }: CragHeaderProps) {
           >
             {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
           </button>
+        </div>
+      )}
+
+      {user && !user.is_superuser && (
+        <div className="absolute top-8 right-8 z-20 opacity-0 group-hover:opacity-100 transition-all">
+          <ReportButton
+            targetType="crag"
+            targetId={crag.id}
+            className="p-2 bg-black/50 hover:bg-red-500 text-white rounded-full shadow-lg backdrop-blur-sm"
+          />
         </div>
       )}
 

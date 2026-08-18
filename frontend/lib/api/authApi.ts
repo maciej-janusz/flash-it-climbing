@@ -99,6 +99,14 @@ export const authApi = {
     }
   },
 
+  setUserActive: async (user_id: string, is_active: boolean) => {
+    const res = await api(`/auth/users/${user_id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active }),
+    });
+    return res.json();
+  },
+
   getPublicUser: async (user_id: string) => {
     try {
       const res = await api(`/auth/users/public/${user_id}`);

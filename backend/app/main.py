@@ -3,7 +3,8 @@ from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 import sentry_sdk
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from fastapi_cache import FastAPICache
@@ -28,6 +29,7 @@ from app.models.topos import TopoDocument
 from app.models.likes import BetaLike, TopoLike
 from app.models.chat import Conversation, Message
 from app.models.tags import TagDocument
+from app.models.moderation import ReportDocument
 
 setup_logging()
 logger = logging.getLogger("flashit")
@@ -37,13 +39,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     settings = get_settings()
     client = create_client()
     db = client[settings.mongo_db]
+    app.state.db = db
 
     await init_beanie_for_models(
         db,
         [
             RouteDocument, CragDocument, CountryDocument, CragLocationHistory, UserDocument,
             UserNameHistory, BetaDocument, TopoDocument, BetaLike,
-            TopoLike, Conversation, Message, TagDocument
+            TopoLike, Conversation, Message, TagDocument, ReportDocument
         ]
     )
     await seed_countries()
@@ -74,6 +77,14 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 # Setup core modules
 setup_middlewares(app, settings, limiter)
 setup_exception_handlers(app)
+
+@app.get("/health")
+async def health_check(request: Request):
+    try:
+        await request.app.state.db.command("ping")
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "unhealthy", "database": "unreachable"})
+    return {"status": "ok"}
 
 # Include API routes
 app.include_router(api_router)

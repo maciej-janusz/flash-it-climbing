@@ -1,3 +1,10 @@
+import os
+
+# Must run before `app.main` is imported: prevents local test runs from
+# initializing a real Sentry client (and sending test-run noise to it) when
+# a developer's .env happens to have a real SENTRY_DSN set for the dev stack.
+os.environ["SENTRY_DSN"] = ""
+
 import pytest
 import asyncio
 import pytest_asyncio
@@ -12,6 +19,7 @@ from app.models.betadocs import BetaDocument
 from app.models.topos import TopoDocument
 from app.models.likes import BetaLike, TopoLike
 from app.models.chat import Conversation, Message
+from app.models.moderation import ReportDocument
 
 
 @pytest.fixture(scope="session")
@@ -28,7 +36,7 @@ async def db():
     client = AsyncMongoMockClient()
     await init_beanie(
         database=client.test_db,
-        document_models=[RouteDocument, CragDocument, CountryDocument, CragLocationHistory, UserDocument, UserNameHistory, BetaDocument, TopoDocument, BetaLike, TopoLike, Conversation, Message]
+        document_models=[RouteDocument, CragDocument, CountryDocument, CragLocationHistory, UserDocument, UserNameHistory, BetaDocument, TopoDocument, BetaLike, TopoLike, Conversation, Message, ReportDocument]
     )
     yield client.test_db
 
@@ -59,6 +67,40 @@ async def other_user(db):
     )
     await user.insert()
     return user
+
+@pytest_asyncio.fixture(scope="function")
+async def test_superuser(db):
+    user = UserDocument(
+        email="superuser@example.com",
+        hashed_password="hashedpassword123",
+        is_active=True,
+        is_superuser=True,
+        is_verified=True,
+        full_name="Super User",
+    )
+    await user.insert()
+    return user
+
+@pytest_asyncio.fixture(scope="function")
+async def superuser_client(test_superuser):
+    from httpx import AsyncClient, ASGITransport
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def dummy_lifespan(app):
+        yield
+
+    original_lifespan = app.router.lifespan_context
+    app.router.lifespan_context = dummy_lifespan
+
+    from app.auth.auth_config import get_jwt_strategy
+    jwt_strategy = get_jwt_strategy()
+    token = await jwt_strategy.write_token(test_superuser)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", cookies={"flashit_token": token}) as ac:
+        yield ac
+
+    app.router.lifespan_context = original_lifespan
 
 @pytest_asyncio.fixture(scope="function")
 async def test_route(db):

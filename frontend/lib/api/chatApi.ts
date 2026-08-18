@@ -31,4 +31,9 @@ export const chatApi = {
     return res.json();
   },
 
+  deleteMessage: async (message_id: string): Promise<Message> => {
+    const res = await api(`/v1/chat/messages/${message_id}`, { method: "DELETE" });
+    return res.json();
+  },
+
 };

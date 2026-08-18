@@ -1,6 +1,7 @@
 import { PublicUser } from "@/types/api";
 import { User as UserIcon } from "lucide-react";
 import { SendMessageButton } from "./SendMessageButton";
+import { ReportButton } from "@/components/moderation/ReportButton";
 
 interface ProfileHeaderProps {
   user: PublicUser;
@@ -60,6 +61,7 @@ export function ProfileHeader({ user, t, locale }: ProfileHeaderProps) {
           
           <div className="pt-4 flex gap-4 justify-center md:justify-start">
             <SendMessageButton recipientId={user.id} />
+            <ReportButton targetType="user" targetId={user.id} />
           </div>
         </div>
       </div>

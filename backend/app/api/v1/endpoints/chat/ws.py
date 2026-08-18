@@ -210,7 +210,7 @@ async def websocket_endpoint(
 
                 elif msg_type == "delete_message":
                     message_id = PydanticObjectId(data.get("message_id"))
-                    msg = await ChatService.soft_delete_message(message_id, user.id)
+                    msg = await ChatService.soft_delete_message(message_id, user)
                     ws_msg = {
                         "type": "message_deleted",
                         "message_id": str(msg.id),

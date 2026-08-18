@@ -43,3 +43,10 @@ async def get_conversation_messages(
 ):
     return await ChatService.get_conversation_messages(conversation_id, user.id, limit, skip)
 
+@router.delete("/messages/{message_id}", response_model=MessageOut)
+async def delete_message(
+    message_id: PydanticObjectId,
+    user: UserDocument = Depends(current_active_user)
+):
+    return await ChatService.soft_delete_message(message_id, user)
+

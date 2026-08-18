@@ -12,6 +12,7 @@ import Image from "next/image";
 
 import { useToast } from '@/hooks/useToast';
 import { chatApi } from "@/lib/api/chatApi";
+import { ReportButton } from "@/components/moderation/ReportButton";
 
 import { BetaViewerCellRenderer } from './BetaViewerCellRenderer';
 
@@ -168,6 +169,9 @@ export function BetaViewer({
             <Heart className={`w-4 h-4 ${isLiked ? 'fill-flash-primary' : ''} transition-transform active:scale-90`} />
             <span>{likesCount} {t('likes_count') || "likes"}</span>
           </button>
+          {user && !isAuthor && (
+            <ReportButton targetType="beta" targetId={betaId} />
+          )}
         </div>
       </div>
 

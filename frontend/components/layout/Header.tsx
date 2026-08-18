@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { Menu, X, LogIn, User as UserIcon, LogOut, ArrowRight } from "lucide-react";
+import { Menu, X, LogIn, User as UserIcon, LogOut, ArrowRight, ShieldAlert } from "lucide-react";
 import { SearchBar } from "./SearchBar";
 import { useAuth } from "@/components/providers/AuthContext";
 import { AuthModal } from "@/components/auth/AuthModal";
@@ -47,6 +47,15 @@ export function Header() {
           <LocaleSwitcher />
           {user ? (
             <div className="flex items-center gap-4">
+              {user.is_superuser && (
+                <Link
+                  href="/admin/reports"
+                  className="p-2 text-flash-text-muted hover:text-flash-primary transition-colors"
+                  title={t("admin_nav")}
+                >
+                  <ShieldAlert className="w-5 h-5" />
+                </Link>
+              )}
               <Link href="/profile" className="flex items-center gap-3 group cursor-pointer relative hover:bg-white/5 px-3 py-1.5 rounded-2xl transition-colors">
                 <div className="relative">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300 overflow-hidden relative">
@@ -124,6 +133,16 @@ export function Header() {
 
               {user ? (
                 <div className="flex flex-col gap-4 mt-auto pb-8">
+                  {user.is_superuser && (
+                    <Link
+                      href="/admin/reports"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors text-flash-text-muted hover:text-white"
+                    >
+                      <ShieldAlert className="w-5 h-5" />
+                      <span className="text-base font-bold">{t('admin_nav')}</span>
+                    </Link>
+                  )}
                   <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 mb-2 shadow-inner hover:bg-white/10 transition-colors">
                     <div className="relative">
                       <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg overflow-hidden border border-flash-primary/20 relative">

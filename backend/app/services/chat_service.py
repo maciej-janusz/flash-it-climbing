@@ -179,17 +179,17 @@ class ChatService:
         ).update({"$set": {Message.is_read: True}})
 
     @staticmethod
-    async def soft_delete_message(message_id: PydanticObjectId, user_id: PydanticObjectId) -> Message:
+    async def soft_delete_message(message_id: PydanticObjectId, user: UserDocument) -> Message:
         msg = await Message.get(message_id)
         if not msg:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
-            
-        if msg.sender_id != user_id:
+
+        if msg.sender_id != user.id and not getattr(user, "is_superuser", False):
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, 
+                status_code=status.HTTP_403_FORBIDDEN,
                 detail="Cannot delete someone else's message"
             )
-            
+
         msg.is_deleted = True
         await msg.save()
         return msg

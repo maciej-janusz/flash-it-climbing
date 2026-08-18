@@ -42,6 +42,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       title: t("meta_title_default"),
       description: t("meta_description"),
       url: SITE_URL,
+      images: [{ url: "/og-image.jpg", width: 1024, height: 1024 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("meta_title_default"),
+      description: t("meta_description"),
+      images: ["/og-image.jpg"],
     },
     robots: {
       index: true,

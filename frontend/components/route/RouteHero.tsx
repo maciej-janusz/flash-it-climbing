@@ -10,6 +10,7 @@ import { useAuth } from "@/components/providers/AuthContext";
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
+import { ReportButton } from "@/components/moderation/ReportButton";
 
 function buildGrades(type: string) {
   const digits = ["4","5","6","7","8","9"];
@@ -97,6 +98,16 @@ export function RouteHero({ route }: { route: Route }) {
           >
             {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
           </button>
+        </div>
+      )}
+
+      {user && !user.is_superuser && (
+        <div className="absolute top-8 right-8 z-20 opacity-0 group-hover:opacity-100 transition-all">
+          <ReportButton
+            targetType="route"
+            targetId={route.id}
+            className="p-2 bg-black/50 hover:bg-red-500 text-white rounded-full shadow-lg backdrop-blur-sm"
+          />
         </div>
       )}
 

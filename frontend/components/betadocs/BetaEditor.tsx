@@ -13,8 +13,6 @@ import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useSaveState } from '@/hooks/useSaveState';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
 
-export const BetaSectionsContext = React.createContext<BetaSection[]>([]);
-
 import { processImage } from "@/lib/utils/image";
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -273,8 +271,7 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
         onDelete={handleDeleteBeta}
       />
 
-      <BetaSectionsContext.Provider value={sections}>
-        <div className="space-y-4 md:space-y-6">
+      <div className="space-y-4 md:space-y-6">
           {sections.map((section, index) => {
           const isDragging = draggedIndex === index;
           const isOver = dragOverIndex === index;
@@ -340,7 +337,6 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
           <div className="h-px bg-gradient-to-r from-flash-border via-flash-border to-transparent flex-grow"></div>
         </div>
       </div>
-      </BetaSectionsContext.Provider>
     </div>
   );
 }

@@ -46,11 +46,20 @@ async def test_soft_delete_message(test_user, other_user):
     
     # Other user cannot delete
     with pytest.raises(HTTPException) as exc_info:
-        await ChatService.soft_delete_message(msg.id, other_user.id)
+        await ChatService.soft_delete_message(msg.id, other_user)
     assert exc_info.value.status_code == 403
-    
+
     # Owner can delete
-    deleted_msg = await ChatService.soft_delete_message(msg.id, test_user.id)
+    deleted_msg = await ChatService.soft_delete_message(msg.id, test_user)
+    assert deleted_msg.is_deleted is True
+
+@pytest.mark.asyncio
+async def test_soft_delete_message_superuser_bypass(test_user, other_user):
+    conv = await ChatService.get_or_create_conversation(test_user.id, other_user.id)
+    msg = await ChatService.save_message(conv.id, test_user.id, "To moderate")
+
+    other_user.is_superuser = True
+    deleted_msg = await ChatService.soft_delete_message(msg.id, other_user)
     assert deleted_msg.is_deleted is True
     
 @pytest.mark.asyncio

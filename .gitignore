@@ -32,6 +32,9 @@ Thumbs.db
 # Docker
 *.pid
 
+# nginx / Let's Encrypt (production certs and keys, created by scripts/init-letsencrypt.sh)
+certbot/
+
 AGENTS.md
 CLAUDE.md
 .pytest_cache/

@@ -12,7 +12,6 @@ import getSuggestion from './text/mentionSuggestion';
 import getHashtagSuggestion from './text/hashtagSuggestion';
 import { HoldTagExtension } from './text/HoldTagExtension';
 import { TagOut } from '@/types/api';
-import { BetaSectionsContext } from '../BetaEditor';
 
 const Hashtag = Mention.extend({
   name: 'hashtag',
@@ -40,9 +39,7 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
   const allSectionsRef = useRef(allSections);
   const listenersRef = useRef<Set<Function>>(new Set());
   const tagsRef = useRef<TagOut[]>([]);
-  
-  const sectionsFromContext = React.useContext(BetaSectionsContext);
-  
+
   useEffect(() => {
     // Fetch tags from backend
     fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/v1/metadata/tags`, {
@@ -58,9 +55,9 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
   }, []);
 
   useEffect(() => {
-    allSectionsRef.current = sectionsFromContext;
-    listenersRef.current.forEach(cb => cb(sectionsFromContext));
-  }, [sectionsFromContext]);
+    allSectionsRef.current = allSections;
+    listenersRef.current.forEach(cb => cb(allSections));
+  }, [allSections]);
 
   const lastStatusRef = useRef<{ title: string; hint: string } | null>(null);
 

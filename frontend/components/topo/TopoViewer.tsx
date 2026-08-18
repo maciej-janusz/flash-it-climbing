@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { useToast } from '@/hooks/useToast';
 import { chatApi } from "@/lib/api/chatApi";
 import Image from "next/image";
+import { ReportButton } from "@/components/moderation/ReportButton";
 
 import { TopoViewerCellRenderer } from './TopoViewerCellRenderer';
 
@@ -168,6 +169,9 @@ export function TopoViewer({
             <Heart className={`w-4 h-4 ${isLiked ? 'fill-flash-primary' : ''} transition-transform active:scale-90`} />
             <span>{likesCount} {t('likes_count') || "likes"}</span>
           </button>
+          {user && !isAuthor && (
+            <ReportButton targetType="topo" targetId={topoId} />
+          )}
         </div>
       </div>
 
