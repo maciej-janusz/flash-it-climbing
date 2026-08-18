@@ -29,7 +29,7 @@
     "privacy_meta_title": "Privacy Policy",
     "privacy_meta_description": "How Flash It collects, uses and protects your data.",
     "privacy_heading": "Privacy Policy",
-    "privacy_updated": "Last updated: August 17, 2026",
+    "privacy_updated": "Last updated: August 18, 2026",
     "privacy_intro": "This page explains what personal data Flash It collects, why, and what choices you have. It applies to anyone using the Flash It app.",
     "privacy_sections": [
       {
@@ -46,7 +46,7 @@
       },
       {
         "heading": "Who else sees it",
-        "body": "We use Google to offer \"Sign in with Google\" and Resend to send verification emails. Neither is used for advertising. Content you publish (routes, topos, beta) is public by design — that's the point of the app. Profile details like height or birth year are only shown if you choose to display them."
+        "body": "We use Google to offer \"Sign in with Google\", Resend to send verification emails, and — only if you consent — Google Analytics to understand how the app is used. None of these are used for advertising. Content you publish (routes, topos, beta) is public by design — that's the point of the app. Profile details like height or birth year are only shown if you choose to display them."
       },
       {
         "heading": "Where it's stored",
@@ -62,7 +62,7 @@
       },
       {
         "heading": "Cookies",
-        "body": "We use one essential cookie (flashit_token) to keep you logged in. We don't use tracking or advertising cookies."
+        "body": "We use one essential cookie (flashit_token) to keep you logged in — this doesn't require your consent under EU law. With your consent, we also use Google Analytics to understand how visitors use the app, which sets analytics cookies. You'll be asked to accept or decline this the first time you visit, and you can change your mind at any time by clearing this site's data in your browser. We don't use advertising cookies."
       },
       {
         "heading": "Children",
@@ -117,6 +117,11 @@
       }
     ]
   },
+  "CookieConsent": {
+    "message": "We use one essential cookie to keep you logged in. With your consent, we'd also like to use Google Analytics to understand how the app is used. See our <link>Privacy Policy</link> for details.",
+    "accept": "Accept",
+    "reject": "Decline"
+  },
   "SearchBar": {
     "placeholder_all": "Search routes and crags...",
     "placeholder_routes": "Search routes...",
@@ -134,6 +139,7 @@
     "login_title": "Welcome back",
     "register_title": "Join us",
     "register_subtitle": "Create an account.",
+    "register_legal_consent": "By creating an account, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
     "full_name_label": "Full Name",
     "full_name_placeholder": "Your full name",
     "email_label": "Email",
@@ -150,6 +156,20 @@
     "login_btn": "Log in",
     "register_btn": "Sign up",
     "or_continue_with": "or continue with",
+    "forgot_password_link": "Forgot password?",
+    "forgot_password_title": "Reset password",
+    "forgot_password_desc": "Enter your email address and we'll send you a link to reset your password.",
+    "forgot_password_submit": "Send reset link",
+    "forgot_password_success_title": "Check your inbox",
+    "forgot_password_success_desc": "If an account exists for that email, we've sent a password reset link.",
+    "forgot_password_error": "Failed to send reset link. Please try again.",
+    "back_to_login": "Back to login",
+    "reset_password_title": "Set a new password",
+    "new_password_label": "New password",
+    "reset_password_submit": "Set new password",
+    "reset_password_success": "Your password has been reset. You can now log in.",
+    "reset_password_error": "This reset link is invalid or has expired.",
+    "reset_password_invalid": "Invalid or missing reset link.",
     "no_account": "Don't have an account?",
     "has_account": "Already have an account?",
     "oauth_success": "Welcome back! Logged in successfully.",
@@ -214,6 +234,7 @@
     "routes_count": "routes"
   },
   "Profile": {
+    "view_public_profile": "View public profile",
     "save_profile_success": "Profile saved",
     "name_change_limit_error": "You can only change your first and last name 3 times per month.",
     "save_profile_error": "Failed to update profile",
@@ -618,6 +639,7 @@
   },
   "PublicProfile": {
     "meta_description": "Climber {name} on FlashIt. Browse their published betas and topos.",
+    "member_since": "Member since {date}",
     "height": "Height",
     "birth_year": "Birth year",
     "gender": "Gender",
@@ -626,6 +648,8 @@
     "no_publications": "This user has not published anything yet.",
     "published_topos": "Published Topos",
     "published_betas": "Published Betas",
+    "load_more": "Load more",
+    "loading_more": "Loading...",
     "send_message": "Send message",
     "sport_level": "Sport level",
     "boulder_level": "Boulder level",

@@ -5,9 +5,10 @@ from fastapi_users_db_beanie import BeanieUserDatabase
 from app.core.config import get_settings
 from app.models.users import UserDocument, OAuthAccount, UserNameHistory
 from beanie import PydanticObjectId
-from typing import Optional
+from typing import Optional, Union
 import httpx
-from fastapi_users import exceptions
+from fastapi_users import exceptions, schemas
+import re
 import secrets
 from app.services.email import EmailService
 from app.models.betadocs import BetaDocument
@@ -33,6 +34,23 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
 
     async def on_after_verify(self, user: UserDocument, request: Optional[Request] = None):
         await user.update({"$set": {"is_verified": True}})
+
+    async def validate_password(
+        self, password: str, user: Union[schemas.UC, UserDocument]
+    ) -> None:
+        if len(password) < 8:
+            raise exceptions.InvalidPasswordException(reason="At least 8 characters required")
+        if not re.search(r"[A-Z]", password):
+            raise exceptions.InvalidPasswordException(reason="At least 1 uppercase letter required")
+        if not re.search(r"[a-z]", password):
+            raise exceptions.InvalidPasswordException(reason="At least 1 lowercase letter required")
+        if not re.search(r"\d", password):
+            raise exceptions.InvalidPasswordException(reason="At least 1 digit required")
+
+    async def on_after_forgot_password(
+        self, user: UserDocument, token: str, request: Optional[Request] = None
+    ):
+        await EmailService.send_reset_password_email(user.email, token, self.settings.frontend_url)
 
     async def update(
         self,

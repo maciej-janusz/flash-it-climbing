@@ -2,6 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
+import sentry_sdk
 from fastapi import FastAPI
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -57,6 +58,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await chat_ws_manager.shutdown()
 
 settings = get_settings()
+
+if settings.sentry_dsn:
+    sentry_sdk.init(
+        dsn=settings.sentry_dsn,
+        environment=settings.environment,
+        traces_sample_rate=0.1,
+        send_default_pii=False,
+    )
+
 limiter = Limiter(key_func=get_remote_address, default_limits=["100/minute"])
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)

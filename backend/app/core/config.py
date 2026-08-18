@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     s3_max_aspect_ratio: float = Field(default=5.0, description="Max aspect ratio of uploaded images")
     s3_max_file_size_mb: int = Field(default=10, description="Max allowed file size for image uploads in MB")
 
+    sentry_dsn: Optional[str] = Field(default=None, description="Sentry DSN for error monitoring")
+
+    @property
+    def environment(self) -> str:
+        return "production" if self.api_base_url.startswith("https://") else "development"
+
     @property
     def mongo_uri(self) -> str:
         return (

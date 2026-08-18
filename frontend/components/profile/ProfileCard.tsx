@@ -2,9 +2,10 @@
 import { authApi } from "@/lib/api/authApi";
 
 import { useState, useRef } from "react";
-import { User, Camera, Trash2, Edit3 } from "lucide-react";
+import { User, Camera, Trash2, Edit3, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/routing";
 import { useToast } from "@/hooks/useToast";
 import { ProfileEditor } from "./ProfileEditor";
 import { ProfileDetails } from "./ProfileDetails";
@@ -64,14 +65,23 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
     <div className="glass-card rounded-3xl p-8 mb-12 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-64 h-64 bg-flash-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
 
-      {!isEditing && (
-        <button
-          onClick={() => setIsEditing(true)}
-          className="absolute z-20 top-6 right-6 p-2 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-flash-text-muted hover:text-white"
-          title={t("edit_profile")}
-        >
-          <Edit3 className="w-5 h-5" />
-        </button>
+      {!isEditing && user?.id && (
+        <div className="absolute z-20 top-6 right-6 flex items-center gap-2">
+          <Link
+            href={`/users/${user.id}`}
+            className="p-2 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-flash-text-muted hover:text-white"
+            title={t("view_public_profile")}
+          >
+            <ExternalLink className="w-5 h-5" />
+          </Link>
+          <button
+            onClick={() => setIsEditing(true)}
+            className="p-2 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-flash-text-muted hover:text-white"
+            title={t("edit_profile")}
+          >
+            <Edit3 className="w-5 h-5" />
+          </button>
+        </div>
       )}
 
       <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">

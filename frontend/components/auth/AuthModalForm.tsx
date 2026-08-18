@@ -9,7 +9,8 @@ import { LoginRequestSchema, RegisterRequestSchema } from "@/types/api";
 import { useToast } from "@/hooks/useToast";
 import { loginAction, registerAction } from "@/components/auth/actions";
 import { authService } from "@/lib/auth";
-import { useRouter } from "@/i18n/routing";
+import { authApi } from "@/lib/api/authApi";
+import { useRouter, Link } from "@/i18n/routing";
 import { Mail } from "lucide-react";
 
 interface AuthModalFormProps {
@@ -18,6 +19,7 @@ interface AuthModalFormProps {
   isOpen: boolean;
   onSwitchMode?: (mode: "login" | "register") => void;
   onRegisteredSuccessChange?: (isSuccess: boolean) => void;
+  onForgotPasswordChange?: (isForgotPassword: boolean) => void;
 }
 
 export function AuthModalForm({
@@ -26,6 +28,7 @@ export function AuthModalForm({
   isOpen,
   onSwitchMode,
   onRegisteredSuccessChange,
+  onForgotPasswordChange,
 }: AuthModalFormProps) {
   const { refreshUser } = useAuth();
   const t = useTranslations("Auth");
@@ -37,6 +40,11 @@ export function AuthModalForm({
   const [fullName, setFullName] = useState("");
   const [isRegisteredSuccess, setIsRegisteredSuccess] = useState(false);
 
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotSubmitted, setForgotSubmitted] = useState(false);
+  const [isForgotPending, setIsForgotPending] = useState(false);
+
   const handledRegisterStateRef = useRef<any>(null);
   const handledLoginStateRef = useRef<any>(null);
 
@@ -46,11 +54,39 @@ export function AuthModalForm({
       setPassword("");
       setFullName("");
       setIsRegisteredSuccess(false);
+      setShowForgotPassword(false);
+      setForgotEmail("");
+      setForgotSubmitted(false);
       handledRegisterStateRef.current = null;
       handledLoginStateRef.current = null;
       onRegisteredSuccessChange?.(false);
+      onForgotPasswordChange?.(false);
     }
-  }, [isOpen, onRegisteredSuccessChange]);
+  }, [isOpen, onRegisteredSuccessChange, onForgotPasswordChange]);
+
+  const openForgotPassword = () => {
+    setForgotEmail(email);
+    setForgotSubmitted(false);
+    setShowForgotPassword(true);
+    onForgotPasswordChange?.(true);
+  };
+
+  const closeForgotPassword = () => {
+    setShowForgotPassword(false);
+    onForgotPasswordChange?.(false);
+  };
+
+  const handleForgotPasswordSubmit = async () => {
+    setIsForgotPending(true);
+    try {
+      await authApi.forgotPassword(forgotEmail);
+      setForgotSubmitted(true);
+    } catch {
+      toast.error(t("forgot_password_error"));
+    } finally {
+      setIsForgotPending(false);
+    }
+  };
 
   const isPasswordValid = (pass: string) => {
     return pass.length >= 8 && /[A-Z]/.test(pass) && /[a-z]/.test(pass) && /\d/.test(pass);
@@ -100,6 +136,68 @@ export function AuthModalForm({
       : isEmailValid(email) &&
         isPasswordValid(password) &&
         isNameValid(fullName);
+
+  if (showForgotPassword) {
+    if (forgotSubmitted) {
+      return (
+        <div className="text-center space-y-6 py-4 animate-fade-in">
+          <div className="w-16 h-16 bg-flash-primary/20 border border-flash-primary/40 rounded-full flex items-center justify-center mx-auto shadow-[0_0_30px_-5px_rgba(242,92,5,0.4)]">
+            <Mail className="w-8 h-8 text-flash-primary" />
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-xl font-black text-white">{t("forgot_password_success_title")}</h3>
+            <p className="text-sm text-flash-text-muted leading-relaxed">
+              {t("forgot_password_success_desc")}
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={closeForgotPassword}
+            className="w-full py-4 font-black uppercase tracking-wider"
+          >
+            {t("back_to_login")}
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <form
+        action={() => handleForgotPasswordSubmit()}
+        className="space-y-4"
+      >
+        <p className="text-sm text-flash-text-muted leading-relaxed">
+          {t("forgot_password_desc")}
+        </p>
+        <div className="space-y-1">
+          <Input
+            required
+            type="email"
+            label={t("email_label")}
+            value={forgotEmail}
+            onChange={(e) => setForgotEmail(e.target.value)}
+            placeholder={t("email_placeholder")}
+            error={forgotEmail && !isEmailValid(forgotEmail) ? t("email_error") : undefined}
+          />
+        </div>
+        <Button
+          type="submit"
+          loading={isForgotPending}
+          disabled={!isEmailValid(forgotEmail) || isForgotPending}
+          className="w-full mt-4 py-4 disabled:opacity-50 disabled:cursor-not-allowed font-black uppercase tracking-wider"
+        >
+          {t("forgot_password_submit")}
+        </Button>
+        <button
+          type="button"
+          onClick={closeForgotPassword}
+          className="w-full text-center text-flash-text-muted text-sm hover:text-white transition-colors"
+        >
+          {t("back_to_login")}
+        </button>
+      </form>
+    );
+  }
 
   if (isRegisteredSuccess) {
     return (
@@ -220,7 +318,33 @@ export function AuthModalForm({
             </span>
           </div>
         )}
+        {mode === "login" && (
+          <button
+            type="button"
+            onClick={openForgotPassword}
+            className="text-flash-primary text-xs font-bold hover:underline mt-1"
+          >
+            {t("forgot_password_link")}
+          </button>
+        )}
       </div>
+
+      {mode === "register" && (
+        <p className="text-xs text-flash-text-muted leading-relaxed">
+          {t.rich("register_legal_consent", {
+            terms: (chunks) => (
+              <Link href="/terms-of-service" target="_blank" className="text-flash-primary hover:underline">
+                {chunks}
+              </Link>
+            ),
+            privacy: (chunks) => (
+              <Link href="/privacy-policy" target="_blank" className="text-flash-primary hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
 
       <Button
         type="submit"

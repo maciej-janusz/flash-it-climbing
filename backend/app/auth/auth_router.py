@@ -40,6 +40,12 @@ router.include_router(
     tags=["auth"],
 )
 
+# Reset password router
+router.include_router(
+    fastapi_users.get_reset_password_router(),
+    tags=["auth"],
+)
+
 @router.post("/users/me/avatar", tags=["users"])
 async def upload_avatar(
     file: UploadFile = File(...),
@@ -103,13 +109,24 @@ async def delete_current_user(
 
 @router.get("/users/public/{user_id}", tags=["users"], response_model=UserPublicRead)
 async def get_public_user(
-    user_id: PydanticObjectId, 
+    user_id: PydanticObjectId,
     user_manager = Depends(get_user_manager)
 ):
     user = await user_manager.get(user_id)
     if not user or not user.is_active:
         raise HTTPException(status_code=404, detail="User not found")
-    return user
+    return UserPublicRead(
+        id=user.id,
+        full_name=user.full_name,
+        picture=user.picture,
+        height=user.height,
+        gender=user.gender,
+        birth_year=user.birth_year,
+        sport_level=user.sport_level,
+        boulder_level=user.boulder_level,
+        route_preferences=user.route_preferences,
+        created_at=user.id.generation_time,
+    )
 
 router.include_router(
     fastapi_users.get_users_router(UserRead, UserUpdate),

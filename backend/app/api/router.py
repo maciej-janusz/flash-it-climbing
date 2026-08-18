@@ -27,5 +27,7 @@ def apply_route_rate_limits(app_routes, limiter: Limiter) -> None:
         if hasattr(route, "path"):
             if route.path in ["/auth/jwt/login", "/auth/register"]:
                 route.endpoint = limiter.limit("5/minute")(route.endpoint)
-            elif route.path == "/auth/request-verify-token":
+            elif route.path in ["/auth/request-verify-token", "/auth/forgot-password"]:
                 route.endpoint = limiter.limit("3/minute")(route.endpoint)
+            elif route.path == "/auth/reset-password":
+                route.endpoint = limiter.limit("5/minute")(route.endpoint)

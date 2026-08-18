@@ -29,7 +29,7 @@
     "privacy_meta_title": "Polityka prywatności",
     "privacy_meta_description": "Jak Flash It zbiera, wykorzystuje i chroni Twoje dane.",
     "privacy_heading": "Polityka prywatności",
-    "privacy_updated": "Ostatnia aktualizacja: 17 sierpnia 2026",
+    "privacy_updated": "Ostatnia aktualizacja: 18 sierpnia 2026",
     "privacy_intro": "Ta strona wyjaśnia, jakie dane osobowe zbiera Flash It, po co, i jaki masz nad nimi wybór. Dotyczy każdego, kto korzysta z aplikacji Flash It.",
     "privacy_sections": [
       {
@@ -46,7 +46,7 @@
       },
       {
         "heading": "Kto jeszcze to widzi",
-        "body": "Korzystamy z Google, żeby umożliwić logowanie przez Google, oraz z Resend do wysyłki maili weryfikacyjnych. Żadna z tych usług nie jest wykorzystywana do reklam. Treści, które publikujesz (drogi, topo, bety), są z założenia publiczne — to sens tej aplikacji. Dane profilu, jak wzrost czy rok urodzenia, widać tylko wtedy, gdy sam zdecydujesz się je pokazać."
+        "body": "Korzystamy z Google, żeby umożliwić logowanie przez Google, z Resend do wysyłki maili weryfikacyjnych oraz — tylko za Twoją zgodą — z Google Analytics, żeby rozumieć, jak używacie aplikacji. Żadna z tych usług nie jest wykorzystywana do reklam. Treści, które publikujesz (drogi, topo, bety), są z założenia publiczne — to sens tej aplikacji. Dane profilu, jak wzrost czy rok urodzenia, widać tylko wtedy, gdy sam zdecydujesz się je pokazać."
       },
       {
         "heading": "Gdzie to trzymamy",
@@ -62,7 +62,7 @@
       },
       {
         "heading": "Cookies",
-        "body": "Używamy jednego niezbędnego pliku cookie (flashit_token), żeby utrzymać Twoje logowanie. Nie używamy cookies śledzących ani reklamowych."
+        "body": "Używamy jednego niezbędnego pliku cookie (flashit_token), żeby utrzymać Twoje logowanie — nie wymaga on Twojej zgody. Za Twoją zgodą korzystamy też z Google Analytics, żeby rozumieć, jak odwiedzający używają aplikacji, co wiąże się z ustawieniem cookies analitycznych. Zapytamy Cię o zgodę przy pierwszej wizycie, a swoją decyzję możesz zmienić w dowolnym momencie, czyszcząc dane tej strony w przeglądarce. Nie używamy cookies reklamowych."
       },
       {
         "heading": "Dzieci",
@@ -117,6 +117,11 @@
       }
     ]
   },
+  "CookieConsent": {
+    "message": "Używamy jednego niezbędnego pliku cookie, żeby utrzymać Twoje logowanie. Za Twoją zgodą chcielibyśmy też skorzystać z Google Analytics, żeby rozumieć, jak używacie aplikacji. Szczegóły w <link>Polityce prywatności</link>.",
+    "accept": "Akceptuję",
+    "reject": "Odrzucam"
+  },
   "SearchBar": {
     "placeholder_all": "Szukaj dróg i rejonów...",
     "placeholder_routes": "Szukaj dróg...",
@@ -133,6 +138,7 @@
   "Auth": {
     "login_title": "Witaj ponownie",
     "register_title": "Dołącz do nas",
+    "register_legal_consent": "Zakładając konto, akceptujesz nasz <terms>Regulamin</terms> oraz <privacy>Politykę Prywatności</privacy>.",
     "full_name_label": "Pełne imię i nazwisko",
     "full_name_placeholder": "Twoje imię i nazwisko",
     "email_label": "Email",
@@ -149,6 +155,20 @@
     "login_btn": "Zaloguj się",
     "register_btn": "Zarejestruj się",
     "or_continue_with": "lub kontynuuj przez",
+    "forgot_password_link": "Nie pamiętasz hasła?",
+    "forgot_password_title": "Zresetuj hasło",
+    "forgot_password_desc": "Podaj swój adres email, a wyślemy Ci link do zresetowania hasła.",
+    "forgot_password_submit": "Wyślij link resetujący",
+    "forgot_password_success_title": "Sprawdź skrzynkę",
+    "forgot_password_success_desc": "Jeśli konto o podanym adresie istnieje, wysłaliśmy link do zresetowania hasła.",
+    "forgot_password_error": "Nie udało się wysłać linku resetującego. Spróbuj ponownie.",
+    "back_to_login": "Wróć do logowania",
+    "reset_password_title": "Ustaw nowe hasło",
+    "new_password_label": "Nowe hasło",
+    "reset_password_submit": "Ustaw nowe hasło",
+    "reset_password_success": "Hasło zostało zresetowane. Możesz się teraz zalogować.",
+    "reset_password_error": "Link do resetowania hasła jest nieprawidłowy lub wygasł.",
+    "reset_password_invalid": "Nieprawidłowy lub brakujący link resetujący.",
     "no_account": "Nie masz konta?",
     "has_account": "Masz już konto?",
     "oauth_success": "Witaj z powrotem! Zalogowano pomyślnie.",
@@ -213,6 +233,7 @@
     "routes_count": "dróg"
   },
   "Profile": {
+    "view_public_profile": "Zobacz profil publiczny",
     "save_profile_success": "Zapisano profil",
     "name_change_limit_error": "Możesz zmienić imię i nazwisko maksymalnie 3 razy w miesiącu.",
     "save_profile_error": "Nie udało się zaktualizować profilu",
@@ -224,7 +245,7 @@
     "delete_avatar_error": "Błąd podczas usuwania zdjęcia",
     "edit_profile": "Edytuj profil",
     "delete_avatar": "Usuń zdjęcie",
-    "full_name": "Pełne imię i nazwisko",
+    "full_name": "Imię i nazwisko",
     "full_name_placeholder": "Twoje imię i nazwisko",
     "save": "Zapisz",
     "cancel": "Anuluj",
@@ -617,6 +638,7 @@
   },
   "PublicProfile": {
     "meta_description": "Profil wspinaczy {name} na FlashIt. Przeglądaj opublikowane bety i topo.",
+    "member_since": "Dołączył(a) w {date}",
     "height": "Wzrost",
     "birth_year": "Rok urodzenia",
     "gender": "Płeć",
@@ -625,6 +647,8 @@
     "no_publications": "Ten użytkownik jeszcze nic nie opublikował.",
     "published_topos": "Opublikowane Topo",
     "published_betas": "Opublikowane Bety",
+    "load_more": "Wczytaj więcej",
+    "loading_more": "Wczytywanie...",
     "send_message": "Wyślij wiadomość",
     "sport_level": "Poziom sportowy",
     "boulder_level": "Poziom boulderowy",

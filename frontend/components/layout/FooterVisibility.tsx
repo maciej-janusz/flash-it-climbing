@@ -9,6 +9,7 @@ const HIDDEN_ON = [
   /^\/auth\/oauth-callback$/,
   /^\/verify-email$/,
   /^\/verify-required$/,
+  /^\/reset-password$/,
 ];
 
 export function FooterVisibility({ children }: { children: ReactNode }) {

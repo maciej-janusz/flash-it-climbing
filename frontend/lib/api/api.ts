@@ -66,7 +66,7 @@ export async function api(path: string, options?: RequestInit) {
           })
           .join(", ");
       } else if (errorData.detail && typeof errorData.detail === "object") {
-        errorMessage = errorData.detail.message || errorData.detail.msg || JSON.stringify(errorData.detail);
+        errorMessage = errorData.detail.message || errorData.detail.msg || errorData.detail.reason || JSON.stringify(errorData.detail);
       } else {
         errorMessage = errorData.message || res.statusText;
       }

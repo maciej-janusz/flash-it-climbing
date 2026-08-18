@@ -15,12 +15,14 @@ interface AuthModalProps {
 export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalProps) {
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [isRegisteredSuccess, setIsRegisteredSuccess] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const t = useTranslations('Auth');
 
   useEffect(() => {
     if (isOpen) {
       setMode(initialMode);
       setIsRegisteredSuccess(false);
+      setIsForgotPassword(false);
     }
   }, [isOpen, initialMode]);
 
@@ -45,20 +47,21 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
           {!isRegisteredSuccess && (
             <header className="mb-8 text-center">
               <h2 className="text-3xl font-black text-white tracking-tighter">
-                {mode === "login" ? t('login_title') : t('register_title')}
+                {isForgotPassword ? t('forgot_password_title') : mode === "login" ? t('login_title') : t('register_title')}
               </h2>
             </header>
           )}
 
-          <AuthModalForm 
-            mode={mode} 
-            onClose={onClose} 
-            isOpen={isOpen} 
+          <AuthModalForm
+            mode={mode}
+            onClose={onClose}
+            isOpen={isOpen}
             onSwitchMode={setMode}
             onRegisteredSuccessChange={setIsRegisteredSuccess}
+            onForgotPasswordChange={setIsForgotPassword}
           />
 
-          {!isRegisteredSuccess && (
+          {!isRegisteredSuccess && !isForgotPassword && (
             <>
               <div className="relative my-8">
                 <div className="absolute inset-0 flex items-center">

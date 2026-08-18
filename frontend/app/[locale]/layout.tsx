@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ToastContainer } from "@/components/ui/Toast";
 import "../globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FooterVisibility } from "@/components/layout/FooterVisibility";
+import { CookieConsent } from "@/components/layout/CookieConsent";
+import { AnalyticsPageView } from "@/components/layout/AnalyticsPageView";
 import { Outfit } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthContext";
 import { AuthModalWrapper } from "@/components/auth/AuthModalWrapper";
@@ -64,6 +67,10 @@ export default async function RootLayout({ children, params }: { children: React
             </FooterVisibility>
             <ToastContainer />
             <AuthModalWrapper />
+            <CookieConsent />
+            <Suspense fallback={null}>
+              <AnalyticsPageView />
+            </Suspense>
           </AuthProvider>
         </NextIntlClientProvider>
       </body>

@@ -146,7 +146,7 @@ export function RouteHero({ route }: { route: Route }) {
               <select
                 value={editType}
                 onChange={(e) => {
-                  const newType = e.target.value;
+                  const newType = e.target.value as "boulder" | "lead";
                   setEditType(newType);
                   setEditGrade(newType === "boulder" ? editGrade.toUpperCase() : editGrade.toLowerCase());
                 }}

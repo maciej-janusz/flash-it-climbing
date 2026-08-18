@@ -61,10 +61,10 @@ export function DocsTabContent({
             {loadingMore ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-flash-primary" />
-                <span>{t("loading_more") || "Wczytywanie..."}</span>
+                <span>{t("loading_more")}</span>
               </>
             ) : (
-              <span>{t("load_more") || "Wczytaj więcej"}</span>
+              <span>{t("load_more")}</span>
             )}
           </button>
         </div>

@@ -1,4 +1,5 @@
 import createNextIntlPlugin from 'next-intl/plugin';
+import { withSentryConfig } from '@sentry/nextjs';
 
 const withNextIntl = createNextIntlPlugin(
   './i18n/request.ts'
@@ -20,4 +21,16 @@ const nextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+const configWithIntl = withNextIntl(nextConfig);
+
+// Only enable Sentry source map upload once org/project/auth token are configured.
+// Without SENTRY_AUTH_TOKEN, the app still reports errors at runtime — this only
+// controls uploading readable source maps for stack traces.
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(configWithIntl, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      silent: true,
+      widenClientFileUpload: true,
+    })
+  : configWithIntl;

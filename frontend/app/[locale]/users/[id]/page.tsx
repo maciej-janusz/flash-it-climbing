@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: PublicProfilePageProps): Prom
       type: "profile",
       title: `${name} — FlashIt`,
       description,
+      images: user.picture ? [{ url: user.picture }] : undefined,
     },
     alternates: {
       canonical: `${SITE_URL}/${locale}/users/${user.id}`,
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: PublicProfilePageProps): Prom
 }
 
 export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
-  const { id } = await params;
+  const { id, locale } = await params;
   const t = await getTranslations("PublicProfile");
 
   const user = await authApi.getPublicUser(id);
@@ -62,7 +63,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
     <div className="min-h-screen bg-flash-bg text-white pt-24 pb-12">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <Suspense fallback={<div className="h-64 flex items-center justify-center"><div className="w-8 h-8 border-4 border-flash-primary border-t-transparent rounded-full animate-spin"></div></div>}>
-          <ProfileHeader user={user} t={t} />
+          <ProfileHeader user={user} t={t} locale={locale} />
         </Suspense>
         
         <Suspense fallback={<div className="h-64 flex items-center justify-center"><div className="w-8 h-8 border-4 border-flash-primary border-t-transparent rounded-full animate-spin"></div></div>}>

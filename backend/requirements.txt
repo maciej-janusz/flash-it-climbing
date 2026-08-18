@@ -12,6 +12,7 @@ Pillow==12.2.0
 resend==2.32.2
 redis==5.2.1
 fastapi-cache2==0.2.2
+sentry-sdk[fastapi]==2.68.0
 
 # testing
 pytest==9.0.3

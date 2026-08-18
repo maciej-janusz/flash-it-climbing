@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Optional
 from pydantic import EmailStr, Field, field_validator
 from fastapi_users import schemas
@@ -55,6 +56,7 @@ class UserPublicRead(BaseUser):
     sport_level: Optional[SportLevelDict] = Field(default_factory=SportLevelDict)
     boulder_level: Optional[BoulderLevelDict] = Field(default_factory=BoulderLevelDict)
     route_preferences: list[PyObjectId] = Field(default_factory=list)
+    created_at: Optional[datetime] = Field(None, description="Account creation date")
 
 class UserUpdate(schemas.BaseUserUpdate):
     full_name: Optional[str] = Field(None, min_length=2)

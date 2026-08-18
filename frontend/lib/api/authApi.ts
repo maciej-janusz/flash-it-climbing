@@ -42,6 +42,22 @@ export const authApi = {
     return res.ok;
   },
 
+  forgotPassword: async (email: string) => {
+    const res = await api("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    return res.ok;
+  },
+
+  resetPassword: async (token: string, password: string) => {
+    const res = await api("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    });
+    return res.ok;
+  },
+
   uploadAvatar: async (file: File) => {
     const headers: Record<string, string> = {};
     const formData = new FormData();

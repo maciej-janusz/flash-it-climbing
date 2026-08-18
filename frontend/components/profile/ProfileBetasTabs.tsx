@@ -90,20 +90,20 @@ export function ProfileBetasTabs({ currentUserId = "" }: ProfileBetasTabsProps) 
 
       <div>
         {activeTab === "my_betas" && (
-          <DocsTabContent 
-            {...myDocsState} 
-            emptyIcon={Calendar} 
-            emptyTitle={t("no_docs_title") || "Brak publikacji"} 
-            emptyDesc={t("no_docs_desc") || "Nie dodałeś jeszcze żadnych publikacji."} 
+          <DocsTabContent
+            {...myDocsState}
+            emptyIcon={Calendar}
+            emptyTitle={t("no_docs_title")}
+            emptyDesc={t("no_docs_desc")}
             t={t}
           />
         )}
         {activeTab === "liked_betas" && (
-          <DocsTabContent 
-            {...likedDocsState} 
-            emptyIcon={Heart} 
-            emptyTitle={t("no_liked_docs_title") || "Brak polubień"} 
-            emptyDesc={t("no_liked_docs_desc") || "Nie polubiłeś jeszcze żadnych publikacji."} 
+          <DocsTabContent
+            {...likedDocsState}
+            emptyIcon={Heart}
+            emptyTitle={t("no_liked_docs_title")}
+            emptyDesc={t("no_liked_docs_desc")}
             t={t}
           />
         )}

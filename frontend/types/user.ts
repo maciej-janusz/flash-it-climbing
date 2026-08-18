@@ -43,6 +43,7 @@ export type PublicUser = {
     flash?: string | null;
   } | null;
   route_preferences?: string[];
+  created_at?: string | null;
 };
 
 export const UpdateProfileRequestSchema = z.object({

@@ -5,9 +5,14 @@ import { SendMessageButton } from "./SendMessageButton";
 interface ProfileHeaderProps {
   user: PublicUser;
   t: any; // translation function
+  locale: string;
 }
 
-export function ProfileHeader({ user, t }: ProfileHeaderProps) {
+export function ProfileHeader({ user, t, locale }: ProfileHeaderProps) {
+  const memberSince = user.created_at
+    ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(new Date(user.created_at))
+    : null;
+
   return (
     <div className="glass-card rounded-3xl p-8 md:p-12 mb-8 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-64 h-64 bg-flash-primary/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
@@ -29,6 +34,11 @@ export function ProfileHeader({ user, t }: ProfileHeaderProps) {
             <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
               {user.full_name}
             </h1>
+            {memberSince && (
+              <p className="text-sm text-flash-text-muted mt-1">
+                {t("member_since", { date: memberSince })}
+              </p>
+            )}
           </div>
           
           <div className="flex flex-wrap gap-4 justify-center md:justify-start">
