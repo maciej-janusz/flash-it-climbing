@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { ToastContainer } from "@/components/ui/Toast";
 import "../globals.css";
 import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { FooterVisibility } from "@/components/layout/FooterVisibility";
 import { Outfit } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthContext";
 import { AuthModalWrapper } from "@/components/auth/AuthModalWrapper";
@@ -52,11 +54,14 @@ export default async function RootLayout({ children, params }: { children: React
 
   return (
     <html lang={locale} className={outfit.variable} suppressHydrationWarning>
-      <body className="min-h-screen bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
+      <body className="min-h-screen flex flex-col bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
         <NextIntlClientProvider messages={messages}>
           <AuthProvider>
             <Header />
-            <main className="mx-auto max-w-7xl w-full px-4 md:px-8 py-8 md:py-12 animate-fade-in">{children}</main>
+            <main className="mx-auto max-w-7xl w-full px-4 md:px-8 py-8 md:py-12 animate-fade-in flex-1">{children}</main>
+            <FooterVisibility>
+              <Footer />
+            </FooterVisibility>
             <ToastContainer />
             <AuthModalWrapper />
           </AuthProvider>

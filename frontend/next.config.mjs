@@ -13,6 +13,11 @@ const nextConfig = {
       { protocol: "http", hostname: "**" },
     ],
   },
+  logging: {
+    // Server Function invocations are logged with their raw arguments in dev
+    // by default, which would print plaintext passwords from loginAction/registerAction.
+    serverFunctions: false,
+  },
 };
 
 export default withNextIntl(nextConfig);

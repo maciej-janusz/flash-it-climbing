@@ -2,7 +2,7 @@
   "Global": {
     "meta_title_default": "FlashIt — Climbing, Topos, Betas",
     "meta_title_template": "%s — FlashIt",
-    "meta_description": "Discover climbing crags, browse betas and topos. Join the climbing community and share your ascents.",
+    "meta_description": "Browse climbing crags and routes, check topos and beta videos, or share your own climbing beta and topo guides.",
     "meta_keywords": "climbing, bouldering, topo, beta, climbing routes, crags, betadocs"
   },
   "Climbing": {
@@ -16,6 +16,106 @@
     "logout": "Logout",
     "logged_in_as": "Logged in as",
     "explore_areas": "Explore Areas"
+  },
+  "Footer": {
+    "tagline": "Climbing betas and topos — browse routes, or share how you climbed them.",
+    "legal_heading": "Legal",
+    "privacy_policy": "Privacy Policy",
+    "terms_of_service": "Terms of Service",
+    "social_heading": "Follow us",
+    "copyright": "© {year} Flash It"
+  },
+  "Legal": {
+    "privacy_meta_title": "Privacy Policy",
+    "privacy_meta_description": "How Flash It collects, uses and protects your data.",
+    "privacy_heading": "Privacy Policy",
+    "privacy_updated": "Last updated: August 17, 2026",
+    "privacy_intro": "This page explains what personal data Flash It collects, why, and what choices you have. It applies to anyone using the Flash It app.",
+    "privacy_sections": [
+      {
+        "heading": "Who we are",
+        "body": "Flash It is an app for sharing climbing crags, routes, topos and beta. This policy explains what data we collect and why. For any privacy question or request, email maciekjanusz.2005@gmail.com."
+      },
+      {
+        "heading": "What we collect",
+        "body": "Account data: your email address, full name, and a password — or your Google account details if you sign in with Google.\nProfile data you choose to add: height, gender, birth year, sport and boulder grades, climbing preferences, and a profile photo.\nContent you publish: routes, crags, beta docs, topos, chat messages, and likes.\nTechnical data needed to keep you logged in: a single session cookie."
+      },
+      {
+        "heading": "Why we collect it",
+        "body": "To run your account and let you log in.\nTo show your published content to other climbers.\nTo personalize route recommendations based on your grades and preferences.\nTo send account-related emails, like verifying your address.\nTo let you message other users about their publications."
+      },
+      {
+        "heading": "Who else sees it",
+        "body": "We use Google to offer \"Sign in with Google\" and Resend to send verification emails. Neither is used for advertising. Content you publish (routes, topos, beta) is public by design — that's the point of the app. Profile details like height or birth year are only shown if you choose to display them."
+      },
+      {
+        "heading": "Where it's stored",
+        "body": "Your data is stored on our own servers and database. We don't sell it or share it with data brokers."
+      },
+      {
+        "heading": "How long we keep it",
+        "body": "As long as your account exists. You can delete your account at any time from your profile — this removes your account and personal data."
+      },
+      {
+        "heading": "Your rights",
+        "body": "You can access, correct, or delete your data at any time. You can request a copy of your data, or ask us to stop processing it, by emailing maciekjanusz.2005@gmail.com. If you're in the EU/EEA, you can also file a complaint with your local data protection authority."
+      },
+      {
+        "heading": "Cookies",
+        "body": "We use one essential cookie (flashit_token) to keep you logged in. We don't use tracking or advertising cookies."
+      },
+      {
+        "heading": "Children",
+        "body": "Flash It isn't intended for children under 16."
+      },
+      {
+        "heading": "Changes",
+        "body": "We may update this policy as the app evolves. Significant changes will be reflected here with an updated date."
+      }
+    ],
+    "terms_meta_title": "Terms of Service",
+    "terms_meta_description": "The terms that apply when you use Flash It.",
+    "terms_heading": "Terms of Service",
+    "terms_updated": "Last updated: August 17, 2026",
+    "terms_intro": "These terms cover your use of Flash It. By using the app, you agree to them.",
+    "terms_sections": [
+      {
+        "heading": "Using Flash It",
+        "body": "By creating an account or using Flash It, you agree to these terms. Flash It is an early-stage project — features and availability may change."
+      },
+      {
+        "heading": "Your account",
+        "body": "You're responsible for keeping your login details safe and for what happens under your account. You must be old enough to legally agree to these terms in your country."
+      },
+      {
+        "heading": "Your content",
+        "body": "You keep ownership of what you post — routes, topos, beta, photos and videos. By publishing it, you give other users the right to view it, and you give Flash It the right to display and store it as part of the service. Don't post anything you don't have the right to share."
+      },
+      {
+        "heading": "Climbing safety disclaimer",
+        "body": "Routes, grades, topos and beta on Flash It are submitted by other users and may be incomplete, outdated, or wrong. Climbing is inherently dangerous. Always verify conditions and route information yourself, use proper equipment and judgment, and never rely solely on this app to decide whether a route or descent is safe for you."
+      },
+      {
+        "heading": "Acceptable use",
+        "body": "Don't post illegal, abusive, or misleading content, impersonate others, or try to disrupt the service."
+      },
+      {
+        "heading": "Ending your use",
+        "body": "You can delete your account at any time. We may suspend or remove accounts or content that break these terms."
+      },
+      {
+        "heading": "No warranty",
+        "body": "Flash It is provided \"as is\", without guarantees that it will be error-free, uninterrupted, or always available."
+      },
+      {
+        "heading": "Changes to these terms",
+        "body": "We may update these terms as the app develops. Continued use after a change means you accept the updated terms."
+      },
+      {
+        "heading": "Contact",
+        "body": "Questions about these terms? Email maciekjanusz.2005@gmail.com."
+      }
+    ]
   },
   "SearchBar": {
     "placeholder_all": "Search routes and crags...",
@@ -80,26 +180,25 @@
     "redirecting": "You will be redirected shortly..."
   },
   "Home": {
-    "features_1_title": "Amazing Crags",
-    "features_1_desc": "Thousands of verified climbing spots.",
-    "features_2_title": "Precise Maps",
-    "features_2_desc": "You will always find the right sector.",
-    "features_3_title": "Community",
-    "features_3_desc": "Share your ascents with others.",
+    "features_1_title": "Crags",
+    "features_1_desc": "Find climbing spots with routes, topos and betas.",
+    "features_2_title": "Topos",
+    "features_2_desc": "Vector topos to help you find the right sector and line.",
+    "features_3_title": "Share Beta",
+    "features_3_desc": "Post beta for your ascents and help others send their next route.",
     "hero_title_1": "Your next ",
     "hero_highlight": "personal best",
     "hero_title_2": " starts here.",
-    "hero_desc": "Discover hidden sectors, analyze moves with BetaDocs, and track your projects in an entirely new, breathtaking standard.",
-    "start_project": "Start Project",
+    "hero_desc": "Find crags and routes, browse topos and beta shared by other climbers, or add your own to help someone send their next project.",
     "add_route": "Add new route",
     "explore_areas": "Explore Crags",
     "meta_title": "Climb smarter",
-    "meta_description": "Discover climbing crags, browse betas and topos. Join the climbing community and share your ascents."
+    "meta_description": "FlashIt — browse climbing crags and routes, check topo guides and climbing beta, or add your own."
   },
   "Explore": {
-    "title": "Explore the ",
-    "title_highlight": "World",
-    "subtitle": "Choose a country and search for a climbing crag to see available routes.",
+    "title": "Explore ",
+    "title_highlight": "Crags",
+    "subtitle": "Pick a country, then search for a crag to see its routes.",
     "country_label": "Country",
     "all_countries": "All countries",
     "search_crag": "Search Crag",
@@ -112,9 +211,7 @@
     "view_map": "Map View",
     "view_crag": "View crag",
     "crags_not_found": "No climbing crags found.",
-    "routes_count": "routes",
-    "popular_regions": "Popular Regions",
-    "discover_routes": "Discover routes in this region"
+    "routes_count": "routes"
   },
   "Profile": {
     "save_profile_success": "Profile saved",
@@ -218,12 +315,12 @@
     "create_topo": "New Topo",
     "creating": "Creating...",
     "no_topos_yet": "No topos yet",
-    "no_topos_desc": "No one has created a vector Topo guide for this crag yet.",
+    "no_topos_desc": "No topo for this crag yet.",
     "create_first": "Be the first to create a Topo",
     "must_be_logged_in": "You must be logged in to create a Topo.",
     "create_error": "An error occurred while creating Topo.",
     "routes": "Routes",
-    "topos_subtitle": "Discover and share interactive crag schemes.",
+    "topos_subtitle": "Browse topos for this crag, or add your own.",
     "edit_crag_title": "Edit crag",
     "field_name": "Name",
     "field_area": "Area",
@@ -259,15 +356,15 @@
     "publish_route": "Create"
   },
   "Route": {
-    "not_found_title": "404",
-    "not_found_desc": "Route not found.",
+    "not_found_title": "Route not found",
+    "not_found_desc": "This route doesn't exist or has been removed.",
     "back_to_home": "Back to home",
     "back": "Back",
     "explore_areas": "Explore areas",
-    "betadocs_subtitle": "Betas, ascents and tips from climbers for climbers.",
+    "betadocs_subtitle": "Add your beta, or see how others climbed this route.",
     "load_more_betas": "Load more",
     "no_videos_title": "No betas",
-    "no_videos_desc": "Be the first to record and draw a beta for this route. You will help other climbers overcome difficulties!",
+    "no_videos_desc": "No beta for this route yet — record or draw one to help others figure it out.",
     "sections_count": "sections",
     "edit": "Edit",
     "view": "View",
@@ -285,7 +382,7 @@
     "delete_beta_title": "Delete beta",
     "add_betadocs": "Add BetaDocs",
     "login_to_add": "Log in to add an ascent",
-    "be_pioneer": "Be the first to add a beta!",
+    "be_pioneer": "Add the first beta for this route.",
     "login_btn": "Log in",
     "ascent_type": "Ascent Type",
     "type_lead_desc": "Lead",
@@ -295,11 +392,10 @@
     "verify_email_to_add": "Verify email to add",
     "meta_description": "Discover betas (BetaDocs) and ascents for {name} ({grade}) at {crag}.",
     "add_beta": "Add beta",
-    "add_beta_empty": "Be the first to add a beta!",
+    "add_beta_empty": "Add the first beta for this route.",
     "add_beta_tooltip_guest": "You must be logged in to add a beta",
     "beta_name_label": "Title (optional)",
     "beta_name_placeholder": "e.g. Brittle hold, heel hook...",
-    "cancel": "Cancel",
     "create": "Create",
     "create_beta_title": "Add a new beta"
   },
@@ -326,6 +422,9 @@
     "back_to_route": "Back",
     "edit_beta": "Edit Beta",
     "author": "Author",
+    "no_description": "No description yet.",
+    "no_photo": "No photo yet.",
+    "no_video": "No video yet.",
     "no_sections": "This BetaDocs document doesn't contain any sections yet.",
     "header_back": "Back",
     "header_doc_name": "Document name...",
@@ -670,8 +769,8 @@
     "create_topo": "New Topo",
     "creating": "Creating...",
     "no_topos_yet": "No topos yet",
-    "no_topos_desc": "No one has created a vector Topo guide for this crag yet.",
-    "topos_subtitle": "Discover and share interactive rock climbing schemes."
+    "no_topos_desc": "No topo for this crag yet.",
+    "topos_subtitle": "Browse topos, or add your own."
   },
   "Dashboard": {
     "recommended_for_you": "Recommended for You",

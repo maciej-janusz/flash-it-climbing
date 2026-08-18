@@ -1,6 +1,5 @@
 import { routebaseApi } from "@/lib/api/routebaseApi";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { PopularRegions } from "@/components/explore/PopularRegions";
 import { CragList } from "@/components/explore/CragList";
 import { Link } from "@/i18n/routing";
 import { Plus } from "lucide-react";
