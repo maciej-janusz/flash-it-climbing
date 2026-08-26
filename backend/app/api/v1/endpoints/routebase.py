@@ -2,10 +2,14 @@ from fastapi import APIRouter, Depends, Response, status
 from typing import List, Optional
 
 from app.services.routebase import RoutebaseService
-from app.schemas.routebase import RouteCreate, RouteOut, CragCreate, CragOut, CountryOut, CragUpdateLocation, RouteUpdate, CragUpdate
+from app.schemas.routebase import (
+    BatchCragResult, BatchEntries, BatchRouteResult,
+    RouteCreate, RouteOut, CragCreate, CragOut, CountryOut, CragUpdateLocation, RouteUpdate, CragUpdate,
+)
 from app.auth.auth_config import fastapi_users
+from app.schemas.utils import Limit, Page, SearchQuery
 
-router = APIRouter(prefix="/v1/routebase", tags=["Route"])
+router = APIRouter(tags=["Route"])
 
 #get
 @router.get("/routes/{crag_id}", response_model=List[RouteOut])
@@ -19,7 +23,7 @@ async def get_route_by_id(route_id: str):
     return await RoutebaseService.fetch_route(route_id)
 
 @router.get("/crags/popular", response_model=List[CragOut])
-async def get_popular_crags(limit: int = 6):
+async def get_popular_crags(limit: Limit = 6):
     """Fetch popular crags limited by amount."""
     return await RoutebaseService.fetch_popular_crags(limit)
 
@@ -29,7 +33,7 @@ async def get_crags_by_country(country_id: str):
     return await RoutebaseService.fetch_crags_by_country(country_id)
 
 @router.get("/crags", response_model=List[CragOut])
-async def get_all_crags(page: int = 1, limit: int = 100):
+async def get_all_crags(page: Page = 1, limit: Limit = 100):
     """Fetch all crags with pagination."""
     return await RoutebaseService.fetch_all_crags(page=page, limit=limit)
 
@@ -44,12 +48,12 @@ async def get_countries() :
     return await RoutebaseService.fetch_all_countries()
 
 @router.get("/search/route", response_model=List[RouteOut])
-async def search_route(query: str, page: int = 1, crag_id: Optional[str] = None):
+async def search_route(query: SearchQuery, page: Page = 1, crag_id: Optional[str] = None):
     """Search for routes by query string, optionally filtered by crag."""
     return await RoutebaseService.search_route(query, page=page, crag_id=crag_id)
 
 @router.get("/search/crag", response_model=List[CragOut])
-async def search_crag(query: str, page: int = 1, country_id: Optional[str] = None):
+async def search_crag(query: SearchQuery, page: Page = 1, country_id: Optional[str] = None):
     """Search for crags by query string, optionally filtered by country."""
     return await RoutebaseService.search_crag(query, page=page, country_id=country_id)
 
@@ -82,14 +86,20 @@ async def add_crag(payload: CragCreate, user=Depends(current_active_verified_use
     """Add a new crag. Requires authentication."""
     return await RoutebaseService.add_crag(payload.country_id, payload.name, payload.area, payload.description, payload.location, user)
 
-@router.post("/routes", response_model=List[RouteOut])
-async def add_routes(payloads: List[RouteCreate], user=Depends(current_superuser)):
-    """Batch add multiple routes. Requires superuser."""
+@router.post("/routes", response_model=BatchRouteResult)
+async def add_routes(payloads: BatchEntries, user=Depends(current_superuser)):
+    """Batch add routes, each entry shaped like RouteCreate.
+
+    Rows are reported individually — see BatchRouteResult. Requires superuser.
+    """
     return await RoutebaseService.add_routes(payloads, user)
 
-@router.post("/crags", response_model=List[CragOut])
-async def add_crags(payloads: List[CragCreate], user=Depends(current_superuser)):
-    """Batch add multiple crags. Requires superuser."""
+@router.post("/crags", response_model=BatchCragResult)
+async def add_crags(payloads: BatchEntries, user=Depends(current_superuser)):
+    """Batch add crags, each entry shaped like CragCreate.
+
+    Entries are reported individually — see BatchCragResult. Requires superuser.
+    """
     return await RoutebaseService.add_crags(payloads, user)
 
 @router.delete("/route/{route_id}", status_code=status.HTTP_204_NO_CONTENT)

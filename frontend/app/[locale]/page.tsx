@@ -1,5 +1,4 @@
-import { Link } from "@/i18n/routing";
-import { Plus, Mountain, MapPin } from "lucide-react";
+import { Mountain, MapPin, Share2 } from "lucide-react";
 import { FeatureCard } from "@/components/home/FeatureCard";
 import { getTranslations } from "next-intl/server";
 import { IndexCard } from "@/components/home/IndexCard";
@@ -32,7 +31,7 @@ export default async function HomePage() {
   const features = [
     { title: t('features_1_title'), desc: t('features_1_desc'), icon: <Mountain className="w-8 h-8 text-flash-primary" /> },
     { title: t('features_2_title'), desc: t('features_2_desc'), icon: <MapPin className="w-8 h-8 text-flash-primary" /> },
-    { title: t('features_3_title'), desc: t('features_3_desc'), icon: <Mountain className="w-8 h-8 text-flash-primary" /> }
+    { title: t('features_3_title'), desc: t('features_3_desc'), icon: <Share2 className="w-8 h-8 text-flash-primary" /> }
   ];
 
   return (

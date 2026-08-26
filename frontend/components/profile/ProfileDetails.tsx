@@ -4,9 +4,11 @@ import { User, Mail } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { useEffect, useState } from "react";
 import { TagOut } from "@/types/api";
+import { metadataApi } from "@/lib/api/metadataApi";
+import type { User as UserProfile } from "@/types/user";
 
 interface ProfileDetailsProps {
-  user: any;
+  user: UserProfile;
 }
 
 export function ProfileDetails({ user }: ProfileDetailsProps) {
@@ -16,14 +18,7 @@ export function ProfileDetails({ user }: ProfileDetailsProps) {
   const [tags, setTags] = useState<TagOut[]>([]);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
-      headers: { "Accept-Language": locale }
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setTags(data);
-      })
-      .catch(console.error);
+    metadataApi.getTags(locale).then(setTags);
   }, [locale]);
 
   return (

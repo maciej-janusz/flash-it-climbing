@@ -6,13 +6,14 @@ import { BetaCard } from "@/components/route/BetaCard";
 import { TopoCard } from "@/components/topo/TopoCard";
 import { betaApi } from "@/lib/api/betaApi";
 import { topoApi } from "@/lib/api/topoApi";
+import type { AnyDoc } from "./tabs/types";
 
 const PAGE_SIZE = 20;
 
 interface PublicDocsSectionProps {
   userId: string;
   docType: "beta" | "topo";
-  initialDocs: any[];
+  initialDocs: AnyDoc[];
   loadMoreLabel: string;
   loadingLabel: string;
 }
@@ -46,7 +47,9 @@ export function PublicDocsSection({ userId, docType, initialDocs, loadMoreLabel,
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
         {docs.map((doc) => (
-          docType === "topo" ? (
+          // Narrow on the document itself rather than the docType prop: the prop only
+          // says which endpoint to page from, and cannot vouch for what is in the list.
+          "crag_id" in doc ? (
             <TopoCard key={doc.id} topo={doc} />
           ) : (
             <BetaCard key={doc.id} beta={doc} />

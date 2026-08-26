@@ -22,9 +22,23 @@ as before — nothing here changes that.
      means session cookies aren't marked Secure.
    - `S3_PUBLIC_URL` — also `https://<DOMAIN>` (media is proxied under
      `/{S3_BUCKET_NAME}/` on the same domain, see `nginx/templates/default.conf.template`).
+   - `MEDIA_URL` — the same value as `S3_PUBLIC_URL`. It is what allows the frontend to
+     optimize uploaded images; see "Image optimization" below.
    - All secrets (`AUTH_SECRET`, `MONGO_PASSWORD`, `MINIO_ROOT_PASSWORD`,
      `S3_SECRET_KEY`, etc.) — generate real values, don't keep the dev defaults.
    - `LETSENCRYPT_EMAIL` — recommended, so you get renewal/expiry notices.
+   - `SESSION_LIFETIME_SECONDS` — how long a login lasts. Default 604800 (7 days).
+     One value drives both the JWT lifetime and the session cookie's max-age; they are
+     never set separately, because a cookie outliving its token makes every request 401
+     with no visible cause. There is no refresh flow, so this is a hard cliff rather
+     than a renewal window: when it passes the user is logged out mid-task. Session
+     tokens are stateless and cannot be revoked — logging out only clears the cookie —
+     so this is also how long a stolen token stays usable. Weigh both before raising it.
+
+   The backend refuses to start if it detects a production configuration
+   (`API_BASE_URL` on https) still carrying dev placeholders — an unset or
+   example `AUTH_SECRET`, a default `MONGO_PASSWORD` or `S3_SECRET_KEY`, or a
+   non-https `FRONTEND_URL`. The error names each offending setting.
 3. Start everything except nginx and certbot, and wait for it to be healthy:
    ```bash
    docker compose -f docker-compose.prod.yml up -d --build mongodb redis minio backend frontend
@@ -44,12 +58,139 @@ as before — nothing here changes that.
    ```
 6. Visit `https://<DOMAIN>` and confirm it loads over HTTPS.
 
+## `NEXT_PUBLIC_*` is baked in at build time
+
+Next.js inlines every `NEXT_PUBLIC_*` value into the browser bundle when
+`npm run build` runs, so these reach the frontend as **build args**, not runtime
+env vars — see the `args:` block on the `frontend` service in
+`docker-compose.prod.yml`. Two consequences:
+
+- Changing `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`,
+  `NEXT_PUBLIC_SENTRY_DSN` or `NEXT_PUBLIC_GA_MEASUREMENT_ID` requires
+  `--build` on the frontend. A plain restart keeps the old value.
+- Leaving one unset used to produce an image that looked fine while sending every
+  visitor's API call to their own machine. `docker-compose.prod.yml` now declares the
+  three load-bearing ones with Compose's `:?` form, so a missing value stops the build
+  with a message naming the variable instead. `SENTRY_AUTH_TOKEN` is a build arg too,
+  but only in the discarded builder stage — it is never part of the shipped image.
+
+## Image optimization
+
+Uploaded media is served through Next.js's image optimizer, which resizes to the width
+the device actually needs and re-encodes to WebP. Measured against the current bucket,
+this takes the full-size imagery behind beta pages from **37.7 MB to 2.0 MB** — a 95%
+reduction, and the single largest scheme drops from 6.0 MB to 201 KB on a phone.
+
+Two things make it work, and both are easy to get wrong:
+
+- **`MEDIA_URL` must be set, and must be a build arg.** It has to match `S3_PUBLIC_URL`
+  (in production, `https://<DOMAIN>`). The optimizer only fetches from hosts it lists
+  explicitly, and that allowlist is resolved into the build manifest — a runtime env
+  var arrives too late. If it is wrong, images 400 with `"url" parameter is not allowed`.
+- **Optimization is only on when `MEDIA_URL` is https.** Development serves the original
+  files instead, because MinIO there is `localhost:9000` — an address the frontend
+  container cannot reach and that Next rejects as loopback.
+
+The `image_cache` volume holds the encoded variants. It is deliberately a named volume
+rather than part of the image, so redeploying does not throw away every encode. Nothing
+breaks if you remove it; the next viewer of each image just pays for the re-encode.
+
+Never widen `images.remotePatterns` to a wildcard host. With the optimizer enabled,
+every listed host is one that `/_next/image` will fetch on behalf of any caller, so a
+wildcard turns the route into an open proxy.
+
+## Backups
+
+Mongo and MinIO live in named Docker volumes. Nothing outside this machine holds a copy
+of them, so a dead disk — or one `docker volume rm` — is the end of the data.
+`scripts/backup.sh` is the answer to that; set it up on day one, not after the first
+scare.
+
+```bash
+./scripts/backup.sh                 # writes backups/<UTC timestamp>/
+```
+
+It runs against a live stack: nothing is stopped, nothing is written to the volumes. Each
+run produces one directory holding three files — `mongo.archive.gz` (a gzipped
+`mongodump` of the application database), `minio.tar.gz` (the whole media volume) and
+`manifest.txt` (when, from which host, which database name, which image versions, which
+commit).
+
+Both halves land in the same directory on purpose. A restore has to pair a database with
+the bucket state it belongs to: a Monday dump against a Friday bucket gives you beta
+documents pointing at objects that were never uploaded, and objects nothing references.
+
+Snapshots older than 14 days are pruned; override with `RETENTION_DAYS`. The directory is
+created `0700` and the files `0600` — the dump contains every user record in the database.
+
+### Run it on a schedule
+
+```bash
+crontab -e
+# 03:17 every night, into a directory on a different disk if you have one
+17 3 * * * cd /srv/flashit && ./scripts/backup.sh /mnt/backups/flashit >> /var/log/flashit-backup.log 2>&1
+```
+
+A snapshot sitting on the same disk as the volumes it came from protects you against a bad
+migration, not against the disk. Copy it off the machine — `rclone`, `restic`, `aws s3
+sync`, a second server, whatever you already run. That step is deliberately not in the
+script: where the copies go is your decision, and a half-guessed remote is worse than none.
+
+### Restoring
+
+```bash
+./scripts/restore.sh backups/2026-08-20T18-32-42Z
+```
+
+**This drops the current database and media bucket.** It asks you to type the word
+`restore` before doing anything (`--yes` skips the prompt for scripted use), refuses a
+snapshot whose archives fail their integrity check, and takes a snapshot of the current
+state into `backups/pre-restore/` first — restoring the wrong directory is the likeliest
+way to use this badly, and that snapshot is what makes it recoverable. Pass
+`--skip-pre-backup` only when you are certain.
+
+It stops the frontend and backend for the duration so nothing writes into a half-restored
+database, and stops MinIO for the bucket swap — MinIO caches object metadata, so replacing
+files underneath a running server leaves it serving entries for objects that are gone.
+
+If the snapshot was taken from a differently named database, the manifest records which,
+and the restore remaps it onto the current `MONGO_DB` rather than silently producing an
+empty application.
+
+### Check that it works
+
+A backup you have never restored is a guess. Once, on a staging box or a throwaway stack:
+
+```bash
+COMPOSE_FILE=docker-compose.yml ./scripts/restore.sh backups/<snapshot>
+```
+
+then open the app and confirm the routes, betas and images are there.
+
 ## Day-to-day
 
 - Deploy a new version: `git pull && docker compose -f docker-compose.prod.yml up -d --build backend frontend`
+- Every third-party image is pinned to an exact version. Upgrading one is a deliberate
+  edit to `docker-compose.prod.yml`, and Mongo in particular wants its
+  [release notes](https://www.mongodb.com/docs/manual/release-notes/) read first — a major
+  jump can refuse to start on existing data files. Take a backup before any such bump.
 - Certificates renew automatically (certbot checks every 12h, renews when
   <30 days remain); nginx reloads itself every 12h to pick up any renewal.
 - Logs: `docker compose -f docker-compose.prod.yml logs -f <service>`
+  Every service is capped at 3 × 10 MB by the `x-logging` anchor at the top of the compose
+  file, so no amount of traffic can fill the disk with them. The flip side is that they are
+  a short window, not an archive — anything you need to keep, ship out.
+- Back up: `./scripts/backup.sh` (see Backups above; put it in cron)
+
+## What is exposed in production
+
+- `/docs`, `/redoc` and `/openapi.json` are served only when `API_BASE_URL` is
+  not https, i.e. in development. The production API does not publish its schema.
+- Uploaded media is proxied from MinIO under `/{S3_BUCKET_NAME}/` with
+  `Content-Security-Policy: default-src 'none'; sandbox` and `nosniff`. The
+  backend re-encodes every upload through Pillow and derives the stored
+  `Content-Type` from the decoded format, so the bucket only ever holds plain
+  raster images — vector/markup formats such as SVG are rejected outright.
 
 ## What nginx routes where
 

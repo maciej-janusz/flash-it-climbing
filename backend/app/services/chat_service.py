@@ -1,9 +1,11 @@
 from typing import List, Optional
 from datetime import datetime, timezone
+from app.core.time import utcnow
 from beanie import PydanticObjectId
 from fastapi import HTTPException, status
 from app.models.chat import Conversation, Message
 from app.models.users import UserDocument
+from app.schemas.utils import MAX_COMPLETE_SET
 
 class ChatService:
     @staticmethod
@@ -12,9 +14,11 @@ class ChatService:
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
             
+        # Not paginated: the sidebar shows the full thread list at once. Capped so one
+        # account cannot turn this into an unbounded read.
         conversations = await Conversation.find(
             {"participants": user_id}
-        ).sort("-updated_at").to_list()
+        ).sort("-updated_at").limit(MAX_COMPLETE_SET).to_list()
 
         all_participant_ids = list({p for conv in conversations for p in conv.participants})
         all_users = await UserDocument.find({"_id": {"$in": all_participant_ids}}).to_list()
@@ -129,6 +133,27 @@ class ChatService:
         return messages
 
     @staticmethod
+    async def resolve_counterpart(
+        conversation_id: PydanticObjectId, user_id: PydanticObjectId
+    ) -> PydanticObjectId:
+        """Return the other participant of a conversation the caller belongs to.
+
+        Realtime events must be addressed from the conversation itself rather than from
+        a client-supplied recipient id.
+        """
+        conv = await Conversation.get(conversation_id)
+        if not conv:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+
+        if user_id not in conv.participants:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+
+        others = [p for p in conv.participants if p != user_id]
+        if not others:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Conversation has no counterpart")
+        return others[0]
+
+    @staticmethod
     async def save_message(
         conversation_id: PydanticObjectId, 
         sender_id: PydanticObjectId, 
@@ -157,7 +182,7 @@ class ChatService:
             if p != sender_id:
                 conv.unread_counts[p_str] = conv.unread_counts.get(p_str, 0) + 1
 
-        conv.updated_at = datetime.now(timezone.utc)
+        conv.updated_at = utcnow()
         conv.last_message_preview = content[:50] + "..." if len(content) > 50 else content
         await conv.save()
         
@@ -166,11 +191,16 @@ class ChatService:
     @staticmethod
     async def mark_messages_as_read(conversation_id: PydanticObjectId, user_id: PydanticObjectId):
         conv = await Conversation.get(conversation_id)
-        if conv:
-            user_str = str(user_id)
-            if conv.unread_counts.get(user_str, 0) > 0:
-                conv.unread_counts[user_str] = 0
-                await conv.save()
+        if not conv:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+
+        if user_id not in conv.participants:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+
+        user_str = str(user_id)
+        if conv.unread_counts.get(user_str, 0) > 0:
+            conv.unread_counts[user_str] = 0
+            await conv.save()
 
         await Message.find(
             Message.conversation_id == conversation_id,
@@ -192,4 +222,19 @@ class ChatService:
 
         msg.is_deleted = True
         await msg.save()
+
+        conv = await Conversation.get(msg.conversation_id)
+        if conv:
+            latest_visible = await Message.find(
+                Message.conversation_id == msg.conversation_id,
+                Message.is_deleted == False
+            ).sort("-created_at").limit(1).to_list()
+
+            if latest_visible:
+                content = latest_visible[0].content or ""
+                conv.last_message_preview = content[:50] + "..." if len(content) > 50 else content
+            else:
+                conv.last_message_preview = None
+            await conv.save()
+
         return msg

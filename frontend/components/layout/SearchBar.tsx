@@ -1,11 +1,11 @@
 "use client";
 import { routebaseApi } from "@/lib/api/routebaseApi";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@/i18n/routing";
 import { Search, ArrowRight } from "lucide-react";
 import type { Route, Crag } from "@/types/api";
-import { Input } from "@/components/ui/Input";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useTranslations } from "next-intl";
 
@@ -21,7 +21,12 @@ export function SearchBar() {
   const [results, setResults] = useState<Route[] | Crag[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const portalRef = useRef<HTMLDivElement>(null);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia('(min-width: 768px)').matches : false
+  );
+  const [anchorRect, setAnchorRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const t = useTranslations('SearchBar');
 
   useEffect(() => {
@@ -32,7 +37,7 @@ export function SearchBar() {
         setSearched(false);
         return;
       }
-      
+
       setLoading(true);
       setSearched(true);
       try {
@@ -55,7 +60,11 @@ export function SearchBar() {
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        anchorRef.current && !anchorRef.current.contains(target) &&
+        portalRef.current && !portalRef.current.contains(target)
+      ) {
         setIsOpen(false);
       }
     }
@@ -74,8 +83,37 @@ export function SearchBar() {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
+  // Tracks Tailwind's `md` breakpoint so the portaled panel knows whether to anchor
+  // itself under the search box (desktop) or sit as a viewport-relative overlay
+  // (mobile) — see the anchorRect effect below.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const handler = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  // The panel is portaled to document.body so its `fixed` positioning isn't hijacked
+  // by the header's backdrop-blur (any ancestor with a filter/transform becomes the
+  // containing block for fixed descendants, which is not the viewport). On desktop it
+  // still needs to visually sit right under the search box, so its position is measured
+  // here instead of relying on a positioned DOM ancestor. useLayoutEffect so the rect is
+  // ready before paint — no visible jump to (0,0) on open.
+  useLayoutEffect(() => {
+    if (!isOpen || !isDesktop) return;
+    const updateRect = () => {
+      if (anchorRef.current) {
+        const r = anchorRef.current.getBoundingClientRect();
+        setAnchorRect({ top: r.top, left: r.left, width: r.width });
+      }
+    };
+    updateRect();
+    window.addEventListener("resize", updateRect);
+    return () => window.removeEventListener("resize", updateRect);
+  }, [isOpen, isDesktop]);
+
   return (
-    <div ref={panelRef} className="relative flex-1 max-w-xl w-full">
+    <div ref={anchorRef} className="relative flex-1 max-w-xl w-full">
       {!isOpen ? (
         <button
           type="button"
@@ -90,13 +128,21 @@ export function SearchBar() {
             <span className="text-xs">⌘</span>K
           </kbd>
         </button>
-      ) : (
+      ) : createPortal(
         <>
-          <div 
+          <div
             className="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm animate-fade-in"
             onClick={() => setIsOpen(false)}
           />
-          <div className="fixed inset-x-4 top-24 md:absolute md:left-0 md:right-0 md:top-0 z-50 rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col">
+          <div
+            ref={portalRef}
+            className={
+              isDesktop
+                ? "fixed z-50 rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col"
+                : "fixed inset-x-4 top-[calc(var(--header-height)+0.75rem)] z-50 rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col"
+            }
+            style={isDesktop && anchorRect ? { top: anchorRect.top, left: anchorRect.left, width: anchorRect.width } : undefined}
+          >
           {/* Header/Input area */}
           <div className="flex items-center px-6 py-4 gap-4 border-b border-white/5">
             <Search className="w-6 h-6 text-flash-primary" />
@@ -115,8 +161,8 @@ export function SearchBar() {
                   type="button"
                   onClick={() => setTab(tabName)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
-                    tab === tabName 
-                      ? "bg-flash-primary text-black shadow-lg shadow-flash-primary/20" 
+                    tab === tabName
+                      ? "bg-flash-primary text-black shadow-lg shadow-flash-primary/20"
                       : "text-flash-text-muted hover:text-white"
                   }`}
                 >
@@ -134,8 +180,8 @@ export function SearchBar() {
                 type="button"
                 onClick={() => setTab(tabName)}
                 className={`flex-1 py-2 text-xs font-black transition-all ${
-                  tab === tabName 
-                    ? "text-flash-primary bg-white/5 rounded-lg" 
+                  tab === tabName
+                    ? "text-flash-primary bg-white/5 rounded-lg"
                     : "text-flash-text-muted"
                 }`}
               >
@@ -158,7 +204,7 @@ export function SearchBar() {
             ) : results.length === 0 ? (
                <div className="py-12 text-center flex flex-col items-center gap-2">
                  <p className="text-sm font-bold text-flash-text-disabled uppercase tracking-widest opacity-80">
-                   {t('no_results')} „{debouncedQuery.trim()}"
+                   {t('no_results')} &bdquo;{debouncedQuery.trim()}&rdquo;
                  </p>
                  <span className="text-xs text-flash-text-muted">{t('try_different')}</span>
                </div>
@@ -217,18 +263,24 @@ export function SearchBar() {
           {/* Footer Area with Add Route Link */}
           <div className="p-4 bg-[#0a0a0a] border-t border-white/5 flex items-center justify-between shadow-inner">
             <span className="text-xs text-flash-text-muted font-medium">{t('not_found')}</span>
-            <Link 
-              href="/add-route" 
+            <Link
+              href={
+                tab === "crags" && debouncedQuery.trim()
+                  ? `/add-crag?name=${encodeURIComponent(debouncedQuery.trim())}`
+                  : tab === "crags"
+                  ? "/add-crag"
+                  : "/add-route"
+              }
               onClick={() => setIsOpen(false)}
               className="text-xs font-bold text-flash-primary hover:text-white transition-colors flex items-center gap-1.5 group px-3 py-1.5 bg-flash-primary/10 rounded-lg hover:bg-flash-primary/20"
             >
-               {t('add_route')} <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+               {tab === "crags" ? t('add_crag') : t('add_route')} <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
         </div>
-        </>
+        </>,
+        document.body
       )}
     </div>
   );
 }
-

@@ -15,7 +15,28 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Documents live in a single Mongo record, so section count has to stay bounded or a
+# client can grow one past the 16 MB BSON limit and make the document unreadable.
+MAX_SECTIONS_PER_DOCUMENT = 100
+
 class BetaDocsCoreService(BetaDocsBaseService):
+    @staticmethod
+    async def _liked_beta_ids(user_id: PydanticObjectId, beta_ids: list[PydanticObjectId]) -> set[PydanticObjectId]:
+        """Which of these betas the user has liked.
+
+        Goes straight through the motor collection with a projection instead of
+        BetaLike.find(...), same trick as the sitemap's _collect_ids — we only need the
+        beta_id field, so there's no reason to pay for hydrating full BetaLike documents.
+        """
+        if not beta_ids:
+            return set()
+        cursor = BetaLike.get_motor_collection().find(
+            {"user_id": user_id, "beta_id": {"$in": beta_ids}},
+            {"_id": 0, "beta_id": 1},
+        )
+        docs = await cursor.to_list(length=len(beta_ids))
+        return {doc["beta_id"] for doc in docs}
+
     @staticmethod
     async def get_beta(beta_id: str, user: Optional[UserDocument] = None) -> dict:
         beta_id = validate_id(beta_id)
@@ -137,31 +158,39 @@ class BetaDocsCoreService(BetaDocsBaseService):
     async def insert_section(beta_id: str, payload: SectionInsert, user: UserDocument) -> BetaItem:
         beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
-        if isinstance(payload.data, RouteMedia) and isinstance(payload.data.content, VideoMedia):
+        if len(beta.items) >= MAX_SECTIONS_PER_DOCUMENT:
+            raise HTTPException(
+                status_code=400,
+                detail=f"A beta cannot have more than {MAX_SECTIONS_PER_DOCUMENT} sections",
+            )
+
+        new_item = payload.data.to_item()
+
+        if isinstance(new_item, RouteMedia) and isinstance(new_item.content, VideoMedia):
             from app.services.streaming import StreamingService
-            metadata = await StreamingService.extract_video_metadata(payload.data.content.video_url)
-            payload.data.content.thumbnail_url = metadata.get("thumbnail_url") or ""
-            payload.data.content.duration_seconds = metadata.get("duration_seconds", 0)
+            metadata = await StreamingService.extract_video_metadata(new_item.content.video_url)
+            new_item.content.thumbnail_url = metadata.get("thumbnail_url") or ""
+            new_item.content.duration_seconds = metadata.get("duration_seconds", 0)
 
         # Generate ref_id
-        if not payload.data.ref_id:
-            prefix = "S" if payload.data.item_type == "scheme" else "T" if payload.data.item_type == "desc" else "M"
+        if not new_item.ref_id:
+            prefix = "S" if new_item.item_type == "scheme" else "T" if new_item.item_type == "desc" else "M"
             max_num = 0
             for item in beta.items:
-                if item.item_type == payload.data.item_type and getattr(item, "ref_id", "").startswith(prefix):
+                if item.item_type == new_item.item_type and getattr(item, "ref_id", "").startswith(prefix):
                     try:
                         num = int(item.ref_id[1:])
                         if num > max_num: max_num = num
                     except ValueError:
                         pass
-            payload.data.ref_id = f"{prefix}{max_num + 1}"
+            new_item.ref_id = f"{prefix}{max_num + 1}"
 
         if payload.order == -1:
-            beta.items.append(payload.data)
+            beta.items.append(new_item)
         else:
             if len(beta.items) < payload.order:
                 raise HTTPException(status_code=400, detail="Invalid order")
-            beta.items.insert(payload.order, payload.data)
+            beta.items.insert(payload.order, new_item)
 
         BetaDocsCoreService.sync_thumbnail(beta)
         result = await BetaDocument.get_motor_collection().update_one(
@@ -171,12 +200,12 @@ class BetaDocsCoreService(BetaDocsBaseService):
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
         
-        if payload.data.item_type == "desc" and getattr(payload.data, "description", None):
-            tags_to_add = list(extract_tags(payload.data.description))
+        if new_item.item_type == "desc" and getattr(new_item, "description", None):
+            tags_to_add = list(extract_tags(new_item.description))
             if tags_to_add:
                 await TagsAggregator.modify_tag_stats(beta.route_id, tags_to_add=tags_to_add)
                 
-        return payload.data
+        return new_item
 
     @staticmethod
     async def delete_section(beta_id: str, payload: SectionDelete, user: UserDocument) -> None:
@@ -247,24 +276,25 @@ class BetaDocsCoreService(BetaDocsBaseService):
         return None
 
     @staticmethod
-    async def get_route_betas(route_id: str, user: Optional[UserDocument] = None, page: int = 1, limit: int = 0) -> list[dict]:
+    async def get_route_betas(route_id: str, user: Optional[UserDocument] = None, page: int = 1, limit: int = 20) -> list[dict]:
         try:
             route_oid = PydanticObjectId(route_id)
         except Exception as e:
             logger.error(f"Invalid route_id '{route_id}': {e}")
             raise HTTPException(status_code=400, detail="Invalid route ID")
-        query = BetaDocument.find(BetaDocument.route_id == route_oid)
-        if limit > 0:
-            skip = (page - 1) * limit
-            query = query.skip(skip).limit(limit)
-        betas = await query.to_list()
+
+        skip = (page - 1) * limit
+        betas = await (
+            BetaDocument.find(BetaDocument.route_id == route_oid)
+            .skip(skip)
+            .limit(limit)
+            .to_list()
+        )
         
         # Prefetch liked betas for this user
         liked_beta_ids = set()
         if user and betas:
-            beta_ids = [b.id for b in betas]
-            likes = await BetaLike.find({"user_id": user.id, "beta_id": {"$in": beta_ids}}).to_list()
-            liked_beta_ids = {like.beta_id for like in likes}
+            liked_beta_ids = await BetaDocsCoreService._liked_beta_ids(user.id, [b.id for b in betas])
         
         result = []
         for beta in betas:
@@ -286,9 +316,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         
         liked_beta_ids = set()
         if betas:
-            beta_ids = [b.id for b in betas]
-            likes = await BetaLike.find({"user_id": user.id, "beta_id": {"$in": beta_ids}}).to_list()
-            liked_beta_ids = {like.beta_id for like in likes}
+            liked_beta_ids = await BetaDocsCoreService._liked_beta_ids(user.id, [b.id for b in betas])
         
         result = []
         for beta in betas:
@@ -313,9 +341,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         
         liked_beta_ids = set()
         if current_user and betas:
-            beta_ids = [b.id for b in betas]
-            likes = await BetaLike.find({"user_id": current_user.id, "beta_id": {"$in": beta_ids}}).to_list()
-            liked_beta_ids = {like.beta_id for like in likes}
+            liked_beta_ids = await BetaDocsCoreService._liked_beta_ids(current_user.id, [b.id for b in betas])
         
         result = []
         for beta in betas:

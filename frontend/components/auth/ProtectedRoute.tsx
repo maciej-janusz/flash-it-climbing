@@ -2,7 +2,6 @@
 
 import React, { useEffect } from "react";
 import { useAuth } from "@/components/providers/AuthContext";
-import { VerificationRequiredView } from "./VerificationRequiredView";
 import { useRouter, usePathname } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 

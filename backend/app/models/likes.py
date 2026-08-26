@@ -1,4 +1,5 @@
 from datetime import datetime
+from app.core.time import utcnow
 from beanie import Document, PydanticObjectId
 from pymongo import IndexModel
 from pydantic import Field
@@ -6,7 +7,7 @@ from pydantic import Field
 class BetaLike(Document):
     user_id: PydanticObjectId = Field(..., description="ID of the user who liked the beta")
     beta_id: PydanticObjectId = Field(..., description="ID of the liked beta")
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utcnow)
 
     class Settings:
         name = "beta_likes"
@@ -19,7 +20,7 @@ class BetaLike(Document):
 class TopoLike(Document):
     user_id: PydanticObjectId = Field(..., description="ID of the user who liked the topo")
     topo_id: PydanticObjectId = Field(..., description="ID of the liked topo")
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utcnow)
 
     class Settings:
         name = "topo_likes"

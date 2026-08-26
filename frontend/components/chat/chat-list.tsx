@@ -18,9 +18,6 @@ export function ChatList({ conversations, currentUserId }: ChatListProps) {
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("returnTo");
   
-  const segments = pathname.split('/');
-  const fallbackHref = `/profile`; // Keeping it for reference, but using router.back() as default
-
   const handleBack = () => {
     if (returnTo) {
       router.push(returnTo);
@@ -28,8 +25,6 @@ export function ChatList({ conversations, currentUserId }: ChatListProps) {
       router.back();
     }
   };
-
-  const hasAnyUnread = conversations.some(c => c.has_unread);
 
   if (conversations.length === 0) {
     return (
@@ -82,7 +77,7 @@ export function ChatList({ conversations, currentUserId }: ChatListProps) {
           return (
             <div
               key={conv.id}
-              onClick={() => router.replace(href as any)}
+              onClick={() => router.replace(href)}
               className={`flex items-center gap-4 p-4 border-b border-white/5 transition-all duration-200 hover:bg-white/5 cursor-pointer ${
                 isActive ? "bg-white/10 border-l-4 border-l-flash-primary" : isUnread ? "bg-flash-primary/5 border-l-4 border-l-flash-primary/50" : "border-l-4 border-l-transparent"
               }`}

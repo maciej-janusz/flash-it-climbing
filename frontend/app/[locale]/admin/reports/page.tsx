@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import { moderationApi } from "@/lib/api/moderationApi";
 import type { ReportOut, ReportStatus } from "@/types/moderation";
 import { ReportCard } from "@/components/admin/ReportCard";
+import { AdminNav } from "@/components/admin/AdminNav";
 
 const TABS: ReportStatus[] = ["pending", "resolved", "dismissed"];
 
@@ -44,7 +45,7 @@ export default function AdminReportsPage() {
 
   if (authLoading || !user?.is_superuser) {
     return (
-      <div className="min-h-screen flex items-center justify-center pt-24">
+      <div className="min-h-dvh flex items-center justify-center pt-24">
         <Loader2 className="w-10 h-10 animate-spin text-flash-primary" />
       </div>
     );
@@ -54,6 +55,7 @@ export default function AdminReportsPage() {
     <div className="min-h-screen bg-flash-bg text-white pt-24 pb-12">
       <div className="max-w-5xl mx-auto px-4 md:px-8">
         <h1 className="text-3xl font-black mb-8">{t("title")}</h1>
+        <AdminNav />
 
         <div className="flex items-center gap-4 mb-8 border-b border-white/10 pb-4">
           {TABS.map((tab) => (

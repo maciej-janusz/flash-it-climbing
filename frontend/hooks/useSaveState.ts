@@ -42,16 +42,13 @@ export function useSaveState() {
     }
   }, []);
 
+  // Retries whatever is currently queued. Used both by the 5s auto-retry timer and by
+  // the header badge's manual "click to retry" — a manual click always attempts,
+  // regardless of how many auto-retries already failed, since it means a person is
+  // looking at the screen right now (e.g. right after logging back in).
   const retryFailedTasks = useCallback(async () => {
     if (failedTasks.length === 0) return;
-    
-    if (retryCountRef.current >= MAX_RETRIES) {
-      setFailedTasks([]);
-      return;
-    }
-    
-    retryCountRef.current += 1;
-    
+
     setSaveState('saving');
     const tasksToRetry = [...failedTasks];
     setFailedTasks([]);
@@ -72,15 +69,20 @@ export function useSaveState() {
     if (hasError) {
       setSaveState('error');
     } else {
+      retryCountRef.current = 0;
       setSaveState('saved');
       saveTimeoutRef.current = setTimeout(() => setSaveState('idle'), 2500);
     }
   }, [failedTasks]);
 
-  // Auto-retry after 5 seconds
+  // Auto-retry after 5 seconds, capped at MAX_RETRIES consecutive attempts (e.g. a dead
+  // session keeps producing 401s). Past the cap, the queue is left alone rather than
+  // dropped — nothing here ever throws work away silently. The error badge stays up and
+  // a manual click on it still retries immediately, e.g. once the user logs back in.
   useEffect(() => {
-    if (failedTasks.length > 0 && saveState === 'error') {
+    if (failedTasks.length > 0 && saveState === 'error' && retryCountRef.current < MAX_RETRIES) {
       const timer = setTimeout(() => {
+        retryCountRef.current += 1;
         retryFailedTasks();
       }, 5000);
       return () => clearTimeout(timer);

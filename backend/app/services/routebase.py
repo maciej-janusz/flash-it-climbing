@@ -3,21 +3,40 @@ from fastapi import HTTPException, status
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument, CragLocationHistory
 from app.models.users import UserDocument
 from app.schemas.routebase import RouteType
-from pymongo.errors import DuplicateKeyError
-from app.schemas.routebase import RouteCreate, CragCreate, RouteUpdate, CragUpdate
+from pymongo.errors import BulkWriteError, DuplicateKeyError
+from pydantic import ValidationError
+from app.schemas.routebase import (
+    BatchCragResult, BatchRouteResult, BatchSkip, BatchSkipReason,
+    RouteCreate, CragCreate, RouteUpdate, CragUpdate,
+)
+from beanie import PydanticObjectId
+from app.schemas.utils import MAX_COMPLETE_SET
 from app.services.utils import clean_string, validate_id
 from app.models.betadocs import BetaDocument
+from app.models.topos import TopoDocument
 from app.services.betadocs.core import BetaDocsCoreService
-import asyncio
+from app.services.topos.core import ToposCoreService
+import logging
 import re
+
+logger = logging.getLogger(__name__)
 
 class RoutebaseService:
     @staticmethod
     async def fetch_crags_by_country(country_id: str) -> List[CragDocument]:
-        """Fetch all crags for a specific country."""
+        """Fetch every crag in a country.
+
+        Not paginated on purpose: the explore map plots one marker per crag, so a page
+        would simply hide the rest. Capped so it still cannot scan without bound.
+        """
         country_id = validate_id(country_id)
 
-        crags = await CragDocument.find(CragDocument.country_id == country_id).sort(+CragDocument.name).to_list()
+        crags = await (
+            CragDocument.find(CragDocument.country_id == country_id)
+            .sort(+CragDocument.name)
+            .limit(MAX_COMPLETE_SET)
+            .to_list()
+        )
         return crags
     
     @staticmethod
@@ -41,10 +60,20 @@ class RoutebaseService:
     
     @staticmethod
     async def fetch_routes_by_crag(crag_id: str) -> List[RouteDocument]:
-        """Fetch all routes for a specific crag."""
+        """Fetch every route in a crag.
+
+        Not paginated on purpose: the topo viewer and editor use this as an id-to-route
+        lookup for the lines drawn on a scheme, so a partial list would render those
+        lines without a name or grade. Capped so it still cannot scan without bound.
+        """
         crag_id = validate_id(crag_id)
-        
-        routes = await RouteDocument.find(RouteDocument.crag_id == crag_id).sort(+RouteDocument.name).to_list()
+
+        routes = await (
+            RouteDocument.find(RouteDocument.crag_id == crag_id)
+            .sort(+RouteDocument.name)
+            .limit(MAX_COMPLETE_SET)
+            .to_list()
+        )
         return routes
     
     @staticmethod
@@ -234,7 +263,7 @@ class RoutebaseService:
         except DuplicateKeyError:
             raise HTTPException(status_code=400, detail="Crag already exists")
         except Exception as e:
-            print("CRAG INSERT ERROR", repr(e))
+            logger.error("Failed to insert crag: %s", e, exc_info=e)
             raise HTTPException(status_code=400, detail="Invalid fields")
         return crag
     
@@ -317,118 +346,183 @@ class RoutebaseService:
 
 
     @staticmethod
-    async def add_routes(payloads: List[RouteCreate], user: UserDocument):
+    def _invalid_entry(index: int, raw: object, error: ValidationError) -> BatchSkip:
+        """Turn a rejected entry into a skip the caller can act on.
+
+        The batch endpoints take raw dicts rather than parsed models on purpose: letting
+        FastAPI validate the list would turn one bad row in a two-hundred-row paste into
+        a 422 for the whole request, with no way to tell which row it was.
+        """
+        name = raw.get("name") if isinstance(raw, dict) else None
+        first = error.errors()[0]
+        field = ".".join(str(part) for part in first["loc"]) or "entry"
+        return BatchSkip(
+            index=index,
+            name=str(name) if isinstance(name, str) and name else "(unnamed)",
+            reason=BatchSkipReason.INVALID,
+            message=f"{field}: {first['msg']}",
+        )
+
+    @staticmethod
+    async def add_routes(payloads: List[dict], user: UserDocument) -> BatchRouteResult:
+        """Insert many routes, reporting the outcome of each row.
+
+        Rows are independent: a name that already exists, or one pointing at a crag that
+        does not, is reported back rather than failing the whole request. That matters
+        because the batch endpoint exists for pasting a page of a guidebook, where some
+        of the routes are always already in the database.
+        """
         if not payloads:
-            return []
-            
+            return BatchRouteResult()
+
         from beanie.operators import In
-        from beanie.operators import In
-        crag_ids = list({validate_id(p.crag_id) for p in payloads})
+
+        skipped: List[BatchSkip] = []
+        entries: List[tuple[int, RouteCreate]] = []
+
+        for index, raw in enumerate(payloads):
+            try:
+                entries.append((index, RouteCreate.model_validate(raw)))
+            except ValidationError as e:
+                skipped.append(RoutebaseService._invalid_entry(index, raw, e))
+
+        crag_ids = list({validate_id(p.crag_id) for _, p in entries})
         crags = await CragDocument.find(In(CragDocument.id, crag_ids)).to_list()
         crags_map = {str(c.id): c for c in crags}
 
-        route_docs = []
-        crag_increments = {}
+        prepared: List[tuple[int, RouteDocument]] = []
 
-        for p in payloads:
-            crag_id_str = str(validate_id(p.crag_id))
-            if crag_id_str not in crags_map:
+        for index, p in entries:
+            crag = crags_map.get(str(validate_id(p.crag_id)))
+            if crag is None:
+                skipped.append(BatchSkip(index=index, name=p.name, reason=BatchSkipReason.UNKNOWN_PARENT))
                 continue
-                
-            crag = crags_map[crag_id_str]
-            
-            try:
-                route_type = RouteType(p.type)
-            except ValueError:
-                continue
-                
+
+            route_type = RouteType(p.type)
             grade = p.grade.upper() if route_type == RouteType.BOULDER else p.grade.lower()
-            search_tokens = RoutebaseService._generate_weighted_tokens([p.name, crag.name, grade])
-
-            route = RouteDocument(
+            prepared.append((index, RouteDocument(
+                id=PydanticObjectId(),
                 name=p.name,
                 grade=grade,
                 crag_id=crag.id,
                 crag_name=crag.name,
                 type=route_type,
-                search_tokens=search_tokens,
-                author_id=user.id
-            )
-            route_docs.append(route)
-            crag_increments[crag_id_str] = crag_increments.get(crag_id_str, 0) + 1
+                search_tokens=RoutebaseService._generate_weighted_tokens([p.name, crag.name, grade]),
+                author_id=user.id,
+            )))
 
-        if not route_docs:
-            raise HTTPException(status_code=400, detail="No valid routes to add")
-            
+        if not prepared:
+            return BatchRouteResult(skipped=skipped)
+
+        documents = [doc for _, doc in prepared]
+        failed_positions: dict[int, BatchSkipReason] = {}
+
         try:
-            res = await RouteDocument.insert_many(route_docs)
-            for route, inserted_id in zip(route_docs, res.inserted_ids):
-                route.id = validate_id(str(inserted_id))
-            for cid, count in crag_increments.items():
-                await CragDocument.find({"_id": validate_id(cid)}).update({"$inc": {"routes_cnt": count}})
-        except DuplicateKeyError:
-            raise HTTPException(status_code=400, detail="One or more routes already exist")
-        except Exception:
+            await RouteDocument.insert_many(documents, ordered=False)
+        except BulkWriteError as e:
+            for error in e.details.get("writeErrors", []):
+                failed_positions[error["index"]] = (
+                    BatchSkipReason.DUPLICATE if error.get("code") == 11000 else BatchSkipReason.INVALID
+                )
+        except Exception as e:
+            logger.error("Batch route insert failed: %s", e, exc_info=e)
             raise HTTPException(status_code=400, detail="Invalid fields")
-            
-        return route_docs
+
+        created: List[RouteDocument] = []
+        per_crag: dict[str, int] = {}
+        for position, (index, doc) in enumerate(prepared):
+            reason = failed_positions.get(position)
+            if reason is not None:
+                skipped.append(BatchSkip(index=index, name=doc.name, reason=reason))
+                continue
+            created.append(doc)
+            per_crag[str(doc.crag_id)] = per_crag.get(str(doc.crag_id), 0) + 1
+
+        for crag_id, count in per_crag.items():
+            await CragDocument.find({"_id": validate_id(crag_id)}).update({"$inc": {"routes_cnt": count}})
+
+        skipped.sort(key=lambda s: s.index)
+        return BatchRouteResult(created=created, skipped=skipped)
 
     @staticmethod
-    async def add_crags(payloads: List[CragCreate], user: UserDocument):
+    async def add_crags(payloads: List[dict], user: UserDocument) -> BatchCragResult:
+        """Insert many crags, reporting the outcome of each entry.
+
+        Same contract as add_routes: entries are independent, so a name that already
+        exists or a country that does not is reported back instead of failing the
+        whole request.
+        """
         if not payloads:
-            return []
-            
+            return BatchCragResult()
+
         from beanie.operators import In
-        country_ids = list({validate_id(p.country_id) for p in payloads})
+
+        skipped: List[BatchSkip] = []
+        entries: List[tuple[int, CragCreate]] = []
+        for index, raw in enumerate(payloads):
+            try:
+                entries.append((index, CragCreate.model_validate(raw)))
+            except ValidationError as e:
+                skipped.append(RoutebaseService._invalid_entry(index, raw, e))
+
+        country_ids = list({validate_id(p.country_id) for _, p in entries})
         countries = await CountryDocument.find(In(CountryDocument.id, country_ids)).to_list()
         countries_map = {str(c.id): c for c in countries}
-        
-        crag_docs = []
-        for p in payloads:
-            country_id_str = str(validate_id(p.country_id))
-            if country_id_str not in countries_map:
+
+        prepared: List[tuple[int, CragDocument]] = []
+
+        for index, p in entries:
+            country = countries_map.get(str(validate_id(p.country_id)))
+            if country is None:
+                skipped.append(BatchSkip(index=index, name=p.name, reason=BatchSkipReason.UNKNOWN_PARENT))
                 continue
-            country = countries_map[country_id_str]
-            
-            search_tokens = RoutebaseService._generate_weighted_tokens([p.name, p.area, country.name])
-            crag = CragDocument(
+
+            prepared.append((index, CragDocument(
+                id=PydanticObjectId(),
                 country_id=country.id,
                 name=p.name,
                 area=p.area,
                 country_name=country.name,
                 description=p.description,
                 location=p.location,
-                search_tokens=search_tokens,
-                author_id=user.id
-            )
-            crag_docs.append(crag)
+                search_tokens=RoutebaseService._generate_weighted_tokens([p.name, p.area, country.name]),
+                author_id=user.id,
+            )))
 
-        if not crag_docs:
-            raise HTTPException(status_code=400, detail="No valid crags to add")
+        if not prepared:
+            return BatchCragResult(skipped=skipped)
+
+        documents = [doc for _, doc in prepared]
+        failed_positions: dict[int, BatchSkipReason] = {}
 
         try:
-            res = await CragDocument.insert_many(crag_docs)
-            for crag, inserted_id in zip(crag_docs, res.inserted_ids):
-                crag.id = validate_id(str(inserted_id))
-            history_docs = []
-            for crag in crag_docs:
-                if crag.location:
-                    history_docs.append(
-                        CragLocationHistory(
-                            crag_id=crag.id,
-                            user_id=user.id,
-                            old_location=None,
-                            new_location=crag.location
-                        )
-                    )
-            if history_docs:
-                await CragLocationHistory.insert_many(history_docs)
-        except DuplicateKeyError:
-            raise HTTPException(status_code=400, detail="One or more crags already exist")
-        except Exception:
+            await CragDocument.insert_many(documents, ordered=False)
+        except BulkWriteError as e:
+            for error in e.details.get("writeErrors", []):
+                failed_positions[error["index"]] = (
+                    BatchSkipReason.DUPLICATE if error.get("code") == 11000 else BatchSkipReason.INVALID
+                )
+        except Exception as e:
+            logger.error("Batch crag insert failed: %s", e, exc_info=e)
             raise HTTPException(status_code=400, detail="Invalid fields")
-            
-        return crag_docs
+
+        created: List[CragDocument] = []
+        for position, (index, doc) in enumerate(prepared):
+            reason = failed_positions.get(position)
+            if reason is not None:
+                skipped.append(BatchSkip(index=index, name=doc.name, reason=reason))
+                continue
+            created.append(doc)
+
+        history = [
+            CragLocationHistory(crag_id=c.id, user_id=user.id, old_location=None, new_location=c.location)
+            for c in created if c.location
+        ]
+        if history:
+            await CragLocationHistory.insert_many(history)
+
+        skipped.sort(key=lambda s: s.index)
+        return BatchCragResult(created=created, skipped=skipped)
 
     @staticmethod
     def _generate_weighted_tokens(items: Iterable[str]) -> List[str]:
@@ -467,12 +561,18 @@ class RoutebaseService:
             
         routes = await RouteDocument.find(RouteDocument.crag_id == crag.id).to_list()
         route_ids = [r.id for r in routes]
-        
+
         if route_ids:
             betas = await BetaDocument.find({"route_id": {"$in": route_ids}}).to_list()
             for b in betas:
                 await BetaDocsCoreService.delete_beta(str(b.id), user)
-            
+
             await RouteDocument.find({"crag_id": crag.id}).delete()
-            
+
+        # Topos hang off the crag rather than off a route, so deleting the routes above
+        # leaves them behind — as orphaned documents and as unreferenced media in S3.
+        topos = await TopoDocument.find(TopoDocument.crag_id == crag.id).to_list()
+        for t in topos:
+            await ToposCoreService.delete_topo(str(t.id), user)
+
         await crag.delete()

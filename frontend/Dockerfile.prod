@@ -7,6 +7,25 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
+# These have to exist at `npm run build`, not at container start. NEXT_PUBLIC_* values
+# are inlined into the browser bundle, and MEDIA_URL is resolved into the image
+# optimizer's host allowlist in the build manifest — supplying them as runtime
+# `environment:` leaves the bundle on its localhost fallback and breaks every API call,
+# login and websocket for real users. Build args are already visible to RUN as
+# environment variables, so no ENV block is needed.
+ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_SENTRY_DSN
+ARG NEXT_PUBLIC_GA_MEASUREMENT_ID
+ARG MEDIA_URL
+
+# Source-map upload credentials. Declared only in this stage, which is discarded, so
+# they never reach the shipped image.
+ARG SENTRY_AUTH_TOKEN
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+
 RUN npm run build
 
 FROM node:22-alpine AS runner

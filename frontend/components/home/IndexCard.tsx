@@ -23,8 +23,8 @@ export async function IndexCard() {
             {t('hero_desc')}
           </p>
           <div className="flex flex-wrap gap-4">
-            <Link href="/add-route" className="px-8 py-4 bg-gradient-to-r from-flash-primary to-flash-accent hover:from-flash-primary-hover hover:to-flash-primary text-black font-extrabold rounded-2xl transition-all duration-300 shadow-[0_0_40px_-10px_rgba(242,92,5,0.6)] hover:shadow-[0_0_60px_-10px_rgba(242,92,5,0.8)] active:scale-95 flex items-center gap-2">
-              <Plus className="w-5 h-5" /> {t('add_route')}
+            <Link href="/create" className="px-8 py-4 bg-gradient-to-r from-flash-primary to-flash-accent hover:from-flash-primary-hover hover:to-flash-primary text-black font-extrabold rounded-2xl transition-all duration-300 shadow-[0_0_40px_-10px_rgba(242,92,5,0.6)] hover:shadow-[0_0_60px_-10px_rgba(242,92,5,0.8)] active:scale-95 flex items-center gap-2">
+              <Plus className="w-5 h-5" /> {t('start_creating')}
             </Link>
             <Link href="/explore" className="btn-secondary px-8 py-4 rounded-2xl text-lg backdrop-blur-md">
               {t('explore_areas')}

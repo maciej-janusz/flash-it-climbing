@@ -19,6 +19,7 @@ export function ReadOnlyMedia({ item }: { item: RouteMedia }) {
             alt={content.alt_text || 'Media'}
             width={content.width || 1200}
             height={content.height || 800}
+            sizes="(min-width: 896px) 896px, 100vw"
             className="w-full h-auto"
           />
         </div>

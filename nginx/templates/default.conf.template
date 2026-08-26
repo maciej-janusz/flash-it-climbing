@@ -34,6 +34,13 @@ server {
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml text/javascript image/svg+xml;
 
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    # The app itself must not be framable; media is covered by its own location below.
+    add_header X-Frame-Options "SAMEORIGIN" always;
+
+    # Hide the nginx version from error pages and the Server header.
+    server_tokens off;
 
     location /auth/ {
         proxy_pass http://backend:8000;
@@ -62,12 +69,24 @@ server {
     }
 
     # Matches the bucket-name-as-path shape already used in StorageService URLs.
+    # User-uploaded media is served from the app's own origin, so it is locked down:
+    # the backend only ever stores decoded raster images, and these headers make sure a
+    # response is never sniffed into, framed as, or allowed to execute as a document.
     location /${S3_BUCKET_NAME}/ {
         proxy_pass http://minio:9000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_hide_header Content-Security-Policy;
+        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+
+        # Keys are content-addressed by UUID, so anything under here is immutable and
+        # should not be indexed on its own.
+        add_header X-Robots-Tag "noindex" always;
     }
 
     location / {

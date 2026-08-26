@@ -6,7 +6,7 @@ from .text import router as text_router
 from .media import router as media_router
 
 router = APIRouter()
-router.include_router(core_router, prefix="/v1/betadocs", tags=["Betas"])
-router.include_router(scheme_router, prefix="/v1/betadocs", tags=["Betas"])
-router.include_router(text_router, prefix="/v1/betadocs", tags=["Betas"])
-router.include_router(media_router, prefix="/v1/betadocs", tags=["Betas"])
+router.include_router(core_router, tags=["Betas"])
+router.include_router(scheme_router, tags=["Betas"])
+router.include_router(text_router, tags=["Betas"])
+router.include_router(media_router, tags=["Betas"])

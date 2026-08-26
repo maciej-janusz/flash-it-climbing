@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { Plus, Mountain, Map, X, Rocket } from "lucide-react";
-import type { Crag, Country, CreateCragRequest, CreateRouteRequest } from "@/types/api";
+import type { Crag, Country } from "@/types/api";
 import { CreateCragRequestSchema, CreateRouteRequestSchema } from "@/types/api";
 
 import { Button } from "@/components/ui/Button";
@@ -13,38 +13,73 @@ import { CragForm, CragFormData, isCragValid } from "@/components/crag/CragForm"
 import { RouteDetailsForm, RouteFormData, isRouteNameValid } from "@/components/crag/RouteDetailsForm";
 import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
-import { createRouteAction } from "./actions";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 
 export function AddRouteClientForm({ countries, initialCrag }: { countries: Country[], initialCrag?: Crag | null }) {
   const t = useTranslations('AddRoute');
   const router = useRouter();
   const toast = useToast();
-  
+
   const [routeData, setRouteData] = useState<RouteFormData>({ name: "", grade: "6a", type: "lead" });
   const [selectedCrag, setSelectedCrag] = useState<Crag | null>(initialCrag || null);
   const [isAddingNewCrag, setIsAddingNewCrag] = useState(false);
   const [newCragData, setNewCragData] = useState<CragFormData>({ name: "", area: "", country_id: "", location: null });
+  const [isPending, setIsPending] = useState(false);
 
-  const [state, formAction, isPending] = useActionState(createRouteAction, null);
+  const canSubmit = isRouteNameValid(routeData.name) &&
+    (isAddingNewCrag ? isCragValid(newCragData) : !!selectedCrag);
 
-  useEffect(() => {
-    if (state?.success) {
+  const handleSubmit = async () => {
+    if (!canSubmit) {
+      toast.error(t('validation_error'));
+      return;
+    }
+    if (!isAddingNewCrag && !selectedCrag?.id) {
+      toast.error(t('crag_required_error'));
+      return;
+    }
+
+    setIsPending(true);
+    try {
+      let cragId = selectedCrag?.id || "";
+
       if (isAddingNewCrag) {
+        const cragRes = CreateCragRequestSchema.safeParse(newCragData);
+        if (!cragRes.success) {
+          toast.error(cragRes.error.errors[0].message || t('validation_error'));
+          return;
+        }
+        const cragResult = await routebaseApi.createCrag(cragRes.data);
+        if (!cragResult.success || !cragResult.id) {
+          toast.error(cragResult.error || t('crag_create_error'));
+          return;
+        }
+        cragId = cragResult.id;
         toast.success(t('new_crag_success'));
       }
-      toast.success(t('route_create_success'));
-      if (state.data?.routeId) {
-        router.push(`/route/${state.data.routeId}`);
-      } else {
-        router.push("/");
-      }
-    } else if (state && !state.success) {
-      toast.error(state.error || t('route_create_error'));
-    }
-  }, [state, router, t, toast, isAddingNewCrag]);
 
-  const canSubmit = isRouteNameValid(routeData.name) && 
-    (isAddingNewCrag ? isCragValid(newCragData) : !!selectedCrag);
+      const routeRes = CreateRouteRequestSchema.safeParse({
+        name: routeData.name,
+        grade: routeData.grade,
+        type: routeData.type,
+        crag_id: cragId,
+      });
+      if (!routeRes.success) {
+        toast.error(routeRes.error.errors[0].message || t('validation_error'));
+        return;
+      }
+
+      const routeResult = await routebaseApi.createRoute(routeRes.data);
+      if (routeResult.success) {
+        toast.success(t('route_create_success'));
+        router.push(routeResult.id ? `/route/${routeResult.id}` : "/");
+      } else {
+        toast.error(routeResult.error || t('route_create_error'));
+      }
+    } finally {
+      setIsPending(false);
+    }
+  };
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
@@ -53,53 +88,16 @@ export function AddRouteClientForm({ countries, initialCrag }: { countries: Coun
         <p className="text-flash-text-muted font-medium">{t('subtitle')}</p>
       </header>
 
-      <form action={() => {
-        if (!canSubmit) {
-          toast.error(t('validation_error'));
-          return;
-        }
-        if (!isAddingNewCrag && !selectedCrag?.id) {
-          toast.error(t('crag_required_error'));
-          return;
-        }
-        if (isAddingNewCrag) {
-          const cragRes = CreateCragRequestSchema.safeParse(newCragData);
-          if (!cragRes.success) {
-            toast.error(cragRes.error.errors[0].message || t('validation_error'));
-            return;
-          }
-        }
-        const routeRes = CreateRouteRequestSchema.safeParse({
-          name: routeData.name,
-          grade: routeData.grade,
-          type: routeData.type,
-          crag_id: isAddingNewCrag ? "dummy_id" : selectedCrag?.id || "",
-        });
-        if (!routeRes.success) {
-          toast.error(routeRes.error.errors[0].message || t('validation_error'));
-          return;
-        }
-        
-        formAction({
-          routeData: {
-            name: routeData.name,
-            grade: routeData.grade,
-            type: routeData.type,
-            crag_id: selectedCrag?.id || "",
-          },
-          cragData: isAddingNewCrag ? (newCragData as CreateCragRequest) : undefined,
-          isAddingNewCrag,
-        });
-      }} className="space-y-8 animate-fade-in" style={{ animationDelay: "100ms" }}>
+      <form action={() => handleSubmit()} className="space-y-8 animate-fade-in" style={{ animationDelay: "100ms" }}>
         <GlassCard title={t('route_details')} icon={<Mountain className="w-5 h-5" />}>
           <RouteDetailsForm value={routeData} onChange={setRouteData} />
         </GlassCard>
 
         <GlassCard title={t('crag_section')} icon={<Map className="w-5 h-5" />}>
           <div className="space-y-6">
-            <CragSelector 
-              selectedCrag={selectedCrag} 
-              onSelect={setSelectedCrag} 
+            <CragSelector
+              selectedCrag={selectedCrag}
+              onSelect={setSelectedCrag}
               disabled={isAddingNewCrag || isPending}
             />
 
@@ -137,9 +135,9 @@ export function AddRouteClientForm({ countries, initialCrag }: { countries: Coun
           </div>
         </GlassCard>
 
-        <Button 
-          type="submit" 
-          loading={isPending} 
+        <Button
+          type="submit"
+          loading={isPending}
           disabled={!canSubmit || isPending}
           className="w-full py-6 text-lg flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >

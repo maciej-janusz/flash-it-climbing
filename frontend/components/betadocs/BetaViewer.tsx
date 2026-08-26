@@ -2,7 +2,7 @@
 import { betaApi } from "@/lib/api/betaApi";
 
 import React, { useState, useEffect } from 'react';
-import { BetaItem, RouteDesc, RouteMedia, RouteScheme } from '@/types/betadocs';
+import { BetaItem } from '@/types/betadocs';
 import { ArrowLeft, Edit2, Heart, MessageSquare } from 'lucide-react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
@@ -84,7 +84,7 @@ export function BetaViewer({
       } else {
         await betaApi.likeBeta(betaId);
       }
-    } catch (err) {
+    } catch {
       setIsLiked(previousLiked);
       setLikesCount(previousCount);
       toast.error(t('like_update_failed') || "Failed to update like status");
@@ -101,7 +101,7 @@ export function BetaViewer({
     try {
       const conv = await chatApi.createConversation(authorId);
       router.push(`/chat/${conv.id}?returnTo=${encodeURIComponent(pathname)}`);
-    } catch (err) {
+    } catch {
       toast.error(tChat("chat_start_error") || "Failed to start chat.");
     }
   };
@@ -140,7 +140,7 @@ export function BetaViewer({
               <Link href={`/users/${authorId}`} className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors">
                 {authorPicture && authorPicture !== "string" && (
                   <div className="w-5 h-5 relative rounded-full overflow-hidden border border-white/10">
-                    <Image src={authorPicture} alt={authorName} fill className="object-cover" />
+                    <Image src={authorPicture} alt={authorName} fill sizes="20px" className="object-cover" />
                   </div>
                 )}
                 <span>{t('author')}: <span className="text-white">{authorName}</span></span>

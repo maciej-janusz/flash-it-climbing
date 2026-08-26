@@ -1,5 +1,5 @@
 import React from 'react';
-import { TopoItem, TopoDesc, TopoMedia, TopoScheme } from '@/types/topo';
+import { TopoItem, TopoScheme } from '@/types/topo';
 import { RouteDesc, RouteMedia } from '@/types/betadocs';
 import { ReadOnlyTopoScheme } from './viewer/ReadOnlyTopoScheme';
 import { ReadOnlyText } from '@/components/betadocs/viewer/ReadOnlyText';

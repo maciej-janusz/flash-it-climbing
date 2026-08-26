@@ -2,7 +2,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Upload } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
 import { useToast } from '@/hooks/useToast';
 import { useFileDrop } from '@/hooks/useFileDrop';
@@ -12,6 +11,7 @@ import { SchemeOptionMenu } from './scheme/SchemeOptionMenu';
 import { SchemeCanvas, Stroke, Rect } from './scheme/SchemeCanvas';
 import { useTranslations } from "next-intl";
 import { SchemeImageUpload } from '@/components/ui/SchemeImageUpload';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 
 interface SchemeCellProps {
   isFocused: boolean;
@@ -56,6 +56,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const [rects, setRects] = useState<Rect[]>([]);
   const [eraserStrokes, setEraserStrokes] = useState<Stroke[]>([]);
   const [selectedHoldId, setSelectedHoldId] = useState<string | null>(null);
+  const [clearAllPending, setClearAllPending] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -272,33 +273,34 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
     return () => el.removeEventListener('touchmove', preventDefault);
   }, [bgImage]);
 
+  const handleClearAll = () => {
+    setClearAllPending(false);
+    setStrokes([]); setRects([]); setHolds([]); setEraserStrokes([]); setSelectedHoldId(null);
+
+    if (onChange && bgImage) {
+      onChange({
+        image_url: bgImage,
+        height: canvasHeight,
+        width: canvasWidth,
+        holds: [],
+        canvas_url: null
+      });
+    }
+    if (onCanvasSaveRequest) {
+      onCanvasSaveRequest(null);
+    }
+    emitChange([]);
+  };
+
   return (
     <div className="w-full flex flex-col relative group/scheme">
-      
+
       {mounted && bgImage && isFocused && createPortal(
         <div className="scheme-menu">
-          <SchemeToolMenu 
-            mode={mode} 
-            setMode={setMode} 
-            onClearAll={() => {
-              if (window.confirm(t('scheme_clear_confirm'))) {
-                setStrokes([]); setRects([]); setHolds([]); setEraserStrokes([]); setSelectedHoldId(null); 
-                
-                if (onChange && bgImage) {
-                  onChange({
-                    image_url: bgImage,
-                    height: canvasHeight,
-                    width: canvasWidth,
-                    holds: [],
-                    canvas_url: null
-                  });
-                }
-                if (onCanvasSaveRequest) {
-                  onCanvasSaveRequest(null);
-                }
-                emitChange([]);
-              }
-            }} 
+          <SchemeToolMenu
+            mode={mode}
+            setMode={setMode}
+            onClearAll={() => setClearAllPending(true)}
           />
 
           <SchemeOptionMenu
@@ -358,9 +360,9 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
             mode={mode}
             currentHoldType={currentHoldType} setCurrentHoldType={setCurrentHoldType}
             autoSwap={autoSwap}
-            radius={radius} setRadius={setRadius}
-            drawColor={drawColor} drawSize={drawSize} setDrawSize={setDrawSize}
-            eraserSize={eraserSize} setEraserSize={setEraserSize}
+            radius={radius}
+            drawColor={drawColor} drawSize={drawSize}
+            eraserSize={eraserSize}
             selectedHoldId={selectedHoldId} setSelectedHoldId={setSelectedHoldId}
             onCanvasInit={(w, h) => {
               setCanvasWidth(w);
@@ -376,6 +378,16 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
           />
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={clearAllPending}
+        title={t('scheme_clear_title')}
+        message={t('scheme_clear_confirm')}
+        confirmLabel={t('scheme_clear_action')}
+        cancelLabel={t('confirm_cancel')}
+        onConfirm={handleClearAll}
+        onCancel={() => setClearAllPending(false)}
+      />
     </div>
   );
 }

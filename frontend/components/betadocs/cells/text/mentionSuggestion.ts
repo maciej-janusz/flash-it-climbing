@@ -1,10 +1,23 @@
 import { ReactRenderer } from '@tiptap/react';
 import tippy, { Instance as TippyInstance } from 'tippy.js';
-import { MentionList } from './MentionList';
-import { BetaItem } from '@/types/betadocs';
+import { MentionList, type MentionListProps } from './MentionList';
+import {
+  isSchemeSection,
+  schemeHolds,
+  schemeLines,
+  type HoldMentionItem,
+  type HoldMentionSelection,
+  type HoldSuggestionProps,
+  type SectionSummary,
+  toReferenceRect,
+  type SuggestionListHandle,
+} from './suggestion';
+import type { SuggestionKeyDownProps } from '@tiptap/suggestion';
+import type { Editor } from '@tiptap/react';
+import type { Range } from '@tiptap/core';
 
 export default function getSuggestion(
-  getAllSections: () => { id: string; type: string; data: BetaItem | any }[],
+  getAllSections: () => SectionSummary[],
   tNoHolds: string,
   tHand: string,
   tFoot: string,
@@ -13,19 +26,19 @@ export default function getSuggestion(
 ) {
   return {
     items: ({ query }: { query: string }) => {
-      const allSections = getAllSections();
-      const schemes = allSections.filter(s => s.type === 'scheme');
-      const items: any[] = [];
-      schemes.forEach(s => {
-         const schemeData: any = s.data;
-         const refId = schemeData.ref_id || 'S?';
-         
-         if (schemeData.holds) {
+      const items: HoldMentionItem[] = [];
+
+      getAllSections().filter(isSchemeSection).forEach(s => {
+         const refId = s.data.ref_id || 'S?';
+         const holds = schemeHolds(s.data);
+         const lines = schemeLines(s.data);
+
+         if (holds) {
              let handCounter = 0;
              let footCounter = 0;
              const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-             
-             schemeData.holds.forEach((h: any) => {
+
+             holds.forEach(h => {
                 let label = h.label;
                 if (!label) {
                    if (h.type === 'foot') {
@@ -36,39 +49,39 @@ export default function getSuggestion(
                      handCounter++;
                    }
                 }
-                items.push({ 
-                    id: `${refId}-${label}`, 
-                    holdId: h.id, 
-                    schemeId: s.id, 
-                    refId, 
-                    label, 
-                    type: h.type 
+                items.push({
+                    id: `${refId}-${label}`,
+                    holdId: h.id,
+                    schemeId: s.id,
+                    refId,
+                    label,
+                    type: h.type
                 });
              });
-         } else if (schemeData.lines) {
-             schemeData.lines.forEach((l: any, index: number) => {
-                let label = l.number ? l.number.toString() : (index + 1).toString();
-                items.push({ 
-                    id: `${refId}-${label}`, 
-                    holdId: l.id, 
-                    schemeId: s.id, 
-                    refId, 
-                    label, 
-                    type: 'line' 
+         } else if (lines) {
+             lines.forEach((l, index) => {
+                const label = l.number ? l.number.toString() : (index + 1).toString();
+                items.push({
+                    id: `${refId}-${label}`,
+                    holdId: l.id,
+                    schemeId: s.id,
+                    refId,
+                    label,
+                    type: 'line'
                 });
              });
          }
       });
-      
+
       return items.filter(item => item.id.toLowerCase().includes(query.toLowerCase()));
     },
 
     render: () => {
-      let component: ReactRenderer;
+      let component: ReactRenderer<SuggestionListHandle, MentionListProps>;
       let popup: TippyInstance[];
 
       return {
-        onStart: (props: any) => {
+        onStart: (props: HoldSuggestionProps) => {
           component = new ReactRenderer(MentionList, {
             props: { ...props, tNoHolds, tHand, tFoot, tLine, tNoItems },
             editor: props.editor,
@@ -79,7 +92,7 @@ export default function getSuggestion(
           }
 
           popup = tippy('body', {
-            getReferenceClientRect: props.clientRect,
+            getReferenceClientRect: toReferenceRect(props.clientRect),
             appendTo: () => document.body,
             content: component.element,
             showOnCreate: true,
@@ -89,7 +102,7 @@ export default function getSuggestion(
           });
         },
 
-        onUpdate(props: any) {
+        onUpdate(props: HoldSuggestionProps) {
           component.updateProps(props);
 
           if (!props.clientRect) {
@@ -97,7 +110,7 @@ export default function getSuggestion(
           }
 
           popup[0].setProps({
-            getReferenceClientRect: props.clientRect,
+            getReferenceClientRect: toReferenceRect(props.clientRect),
           });
 
           // Auto-insert if there's exactly one match and it matches the query completely
@@ -107,12 +120,12 @@ export default function getSuggestion(
           }
         },
 
-        onKeyDown(props: any) {
+        onKeyDown(props: SuggestionKeyDownProps) {
           if (props.event.key === 'Escape') {
             popup[0].hide();
             return true;
           }
-          return (component.ref as any)?.onKeyDown(props);
+          return component.ref?.onKeyDown(props) ?? false;
         },
 
         onExit() {
@@ -121,7 +134,7 @@ export default function getSuggestion(
         },
       };
     },
-    command: ({ editor, range, props }: any) => {
+    command: ({ editor, range, props }: { editor: Editor; range: Range; props: HoldMentionSelection }) => {
       editor
         .chain()
         .focus()

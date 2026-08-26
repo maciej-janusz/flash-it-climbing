@@ -1,15 +1,21 @@
+import logging
+
 from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi_users import exceptions
 from httpx_oauth.clients.google import GoogleOAuth2
 from app.auth.auth_config import auth_backend, fastapi_users
 from app.core.config import get_settings
 from app.schemas.users import UserRead, UserCreate, UserUpdate, UserPublicRead
 from app.auth.user_manager import get_user_manager
 from beanie import PydanticObjectId
+from app.schemas.utils import PyObjectId
 from app.services.storage import StorageService
 from fastapi import UploadFile, File, Depends, APIRouter, HTTPException
 from app.models.users import UserDocument
 from app.models.betadocs import BetaDocument
 from app.models.topos import TopoDocument
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 settings = get_settings()
@@ -57,8 +63,8 @@ async def upload_avatar(
     if user.picture and "googleusercontent.com" not in user.picture:
         try:
             await StorageService.delete_file(user.picture)
-        except:
-            pass
+        except Exception as e:
+            logger.warning("Could not remove previous avatar %s: %s", user.picture, e)
 
     user.picture = url
     await user.save()
@@ -78,8 +84,8 @@ async def delete_avatar(user: UserDocument = Depends(current_active_user)):
         if "googleusercontent.com" not in user.picture:
             try:
                 await StorageService.delete_file(user.picture)
-            except:
-                pass
+            except Exception as e:
+                logger.warning("Could not remove avatar %s: %s", user.picture, e)
         user.picture = None
         await user.save()
         
@@ -109,11 +115,15 @@ async def delete_current_user(
 
 @router.get("/users/public/{user_id}", tags=["users"], response_model=UserPublicRead)
 async def get_public_user(
-    user_id: PydanticObjectId,
+    user_id: PyObjectId,
     user_manager = Depends(get_user_manager)
 ):
-    user = await user_manager.get(user_id)
-    if not user or not user.is_active:
+    try:
+        user = await user_manager.get(user_id)
+    except exceptions.UserNotExists:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if not user.is_active:
         raise HTTPException(status_code=404, detail="User not found")
     return UserPublicRead(
         id=user.id,

@@ -12,7 +12,7 @@ interface BetaEditorCellRendererProps {
   index: number;
   betaId: string;
   isFocused: boolean;
-  updateSectionData: (id: string, partialData: any) => void;
+  updateSectionData: (id: string, partialData: Partial<BetaItem>) => void;
   handleStatusChange: (id: string, status: {title: string, hint: string} | null) => void;
   debouncedCanvasSave: (id: string, blob: Blob | null) => void;
   sectionsRef: React.MutableRefObject<{ id: string; type: string; data: BetaItem }[]>;

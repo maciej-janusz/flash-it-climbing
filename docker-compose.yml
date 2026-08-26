@@ -1,6 +1,6 @@
 services:
   mongodb:
-    image: mongo:latest
+    image: mongo:8.2
     container_name: flashit-mongodb
     restart: unless-stopped
     command: mongod --quiet --logpath /dev/null
@@ -55,6 +55,7 @@ services:
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
       INTERNAL_API_URL: ${INTERNAL_API_URL}
+      MEDIA_URL: ${MEDIA_URL:-http://localhost:9000}
       NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN}
       NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID}
     depends_on:
@@ -64,7 +65,7 @@ services:
       - "3000:3000"
 
   minio:
-    image: minio/minio:latest
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     container_name: flashit-minio
     restart: unless-stopped
     volumes:
@@ -83,7 +84,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     container_name: flashit-redis
     restart: unless-stopped
     ports:

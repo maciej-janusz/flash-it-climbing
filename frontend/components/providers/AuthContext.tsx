@@ -14,7 +14,7 @@ interface AuthContextType {
   googleLogin: (redirect_page: string) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<User | null>;
   isAuthModalOpen: boolean;
   authModalMode: "login" | "register";
   openAuthModal: (mode?: "login" | "register") => void;
@@ -42,8 +42,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const currentUser = await authService.getCurrentUser();
       setUser(currentUser);
-    } catch (err) {
+      return currentUser;
+    } catch {
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -51,14 +53,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshUser();
+    // A 401 here is a background API call failing (e.g. an autosave), not something the
+    // user just asked for — forcing the login modal open would steal focus mid-task.
+    // Just resync `user` (updates the header etc.); callers that need to prompt for
+    // login do so themselves, non-invasively, in response to the specific failure.
     const unsubscribe = onUnauthorized(() => {
       refreshUser();
-      openAuthModal("login");
     });
     return () => {
       unsubscribe();
     };
-  }, [openAuthModal]);
+  }, []);
 
   const login = async (credentials: LoginRequest) => {
     setLoading(true);

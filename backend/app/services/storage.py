@@ -61,68 +61,65 @@ class StorageService:
         await anyio.to_thread.run_sync(_init)
 
     @staticmethod
-    async def upload_file(file: UploadFile, folder: str = "media") -> str:
-        """Uploads a file to S3 and returns its public URL."""
+    async def _read_within_limit(file: UploadFile) -> bytes:
+        """Read an upload, rejecting anything over the configured size limit.
+
+        The declared size is checked first so an oversized body is rejected before it
+        is pulled into memory; it is advisory, so the real length is checked too.
+        """
+        settings = get_settings()
+        max_bytes = settings.s3_max_file_size_mb * 1024 * 1024
+        too_large = HTTPException(
+            status_code=413,
+            detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)",
+        )
+
+        if file.size and file.size > max_bytes:
+            raise too_large
+
+        content = await file.read()
+        if len(content) > max_bytes:
+            raise too_large
+        return content
+
+    @staticmethod
+    async def _put_objects(objects: list[tuple[str, bytes, str]]) -> None:
+        """Write a batch of (key, body, content_type) tuples to the bucket."""
         settings = get_settings()
         client = StorageService._get_client()
-        file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
-        unique_name = f"{folder}/{uuid.uuid4()}.{file_ext}" if file_ext else f"{folder}/{uuid.uuid4()}"
-        
-        file_content = await file.read()
-        
-        if file.content_type and file.content_type.startswith("image/") and file.content_type != "image/svg+xml":
-            from app.services.image import ImageProcessor
-            file_content, _, _ = ImageProcessor.process_and_resize(file_content)
-        
+
         def _upload():
-            try:
-                client.put_object(
-                    Bucket=settings.s3_bucket_name,
-                    Key=unique_name,
-                    Body=file_content,
-                    ContentType=file.content_type
-                )
-            except Exception as e:
-                logger.error(f"S3 Upload failed for key {unique_name}: {e}", exc_info=True)
-                raise HTTPException(status_code=500, detail="S3 Upload failed")
-        
+            for key, body, content_type in objects:
+                try:
+                    client.put_object(
+                        Bucket=settings.s3_bucket_name,
+                        Key=key,
+                        Body=body,
+                        ContentType=content_type,
+                    )
+                except Exception as e:
+                    logger.error("S3 upload failed for key %s: %s", key, e, exc_info=e)
+                    raise HTTPException(status_code=500, detail="S3 Upload failed")
+
         await anyio.to_thread.run_sync(_upload)
-        return f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}"
+
+    @staticmethod
+    def _public_url(key: str) -> str:
+        settings = get_settings()
+        return f"{settings.s3_public_url}/{settings.s3_bucket_name}/{key}"
 
     @staticmethod
     async def upload_image(file: UploadFile, folder: str = "media") -> tuple[str, int, int]:
         """Uploads an image, processes it, and returns the URL, width, and height."""
-        if not file.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail="File must be an image")
-        settings = get_settings()
-        max_bytes = settings.s3_max_file_size_mb * 1024 * 1024
-        if file.size and file.size > max_bytes:
-            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
-        
-        client = StorageService._get_client()
-        file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
-        unique_name = f"{folder}/{uuid.uuid4()}.{file_ext}" if file_ext else f"{folder}/{uuid.uuid4()}"
-        
-        file_content = await file.read()
-        if len(file_content) > max_bytes:
-            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
-        
-        file_content, width, height = ImageProcessor.process_and_resize(file_content)
-        
-        def _upload():
-            try:
-                client.put_object(
-                    Bucket=settings.s3_bucket_name,
-                    Key=unique_name,
-                    Body=file_content,
-                    ContentType=file.content_type
-                )
-            except Exception as e:
-                logger.error(f"S3 Upload image failed for key {unique_name}: {e}", exc_info=True)
-                raise HTTPException(status_code=500, detail="S3 Upload failed")
-        
-        await anyio.to_thread.run_sync(_upload)
-        return f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}", width, height
+        raw = await StorageService._read_within_limit(file)
+        image = ImageProcessor.process_and_resize(raw)
+
+        # Key and content type come from the format Pillow actually decoded, never from
+        # the client-supplied filename or Content-Type header.
+        key = f"{folder}/{uuid.uuid4()}.{image.extension}"
+        await StorageService._put_objects([(key, image.content, image.content_type)])
+
+        return StorageService._public_url(key), image.width, image.height
 
     @staticmethod
     async def delete_file(file_url: str):
@@ -147,49 +144,22 @@ class StorageService:
     @staticmethod
     async def upload_image_and_thumbnail(file: UploadFile, folder: str = "media") -> tuple[str, str, int, int]:
         """Uploads an image, processes it, generates a thumbnail, and returns URLs and dimensions."""
-        if not file.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail="File must be an image")
-        settings = get_settings()
-        max_bytes = settings.s3_max_file_size_mb * 1024 * 1024
-        if file.size and file.size > max_bytes:
-            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
-        
-        client = StorageService._get_client()
-        file_ext = file.filename.split(".")[-1] if "." in file.filename else ""
-        
+        raw = await StorageService._read_within_limit(file)
+        image = ImageProcessor.process_and_resize(raw)
+        thumb_content = ImageProcessor.create_thumbnail(raw, max_size=400)
+
         base_uuid = uuid.uuid4()
-        unique_name = f"{folder}/{base_uuid}.{file_ext}" if file_ext else f"{folder}/{base_uuid}"
-        thumb_name = f"{folder}/{base_uuid}_thumb.{file_ext}" if file_ext else f"{folder}/{base_uuid}_thumb"
-        
-        file_content = await file.read()
-        if len(file_content) > max_bytes:
-            raise HTTPException(status_code=413, detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)")
-        
-        from app.services.image import ImageProcessor
-        main_content, width, height = ImageProcessor.process_and_resize(file_content)
-        thumb_content = ImageProcessor.create_thumbnail(file_content, max_size=400)
-        
-        def _upload():
-            try:
-                client.put_object(
-                    Bucket=settings.s3_bucket_name,
-                    Key=unique_name,
-                    Body=main_content,
-                    ContentType=file.content_type
-                )
-                client.put_object(
-                    Bucket=settings.s3_bucket_name,
-                    Key=thumb_name,
-                    Body=thumb_content,
-                    ContentType=file.content_type
-                )
-            except Exception as e:
-                logger.error(f"S3 Upload image+thumb failed for key {unique_name}: {e}", exc_info=True)
-                raise HTTPException(status_code=500, detail="S3 Upload failed")
-        
-        await anyio.to_thread.run_sync(_upload)
-        
-        main_url = f"{settings.s3_public_url}/{settings.s3_bucket_name}/{unique_name}"
-        thumb_url = f"{settings.s3_public_url}/{settings.s3_bucket_name}/{thumb_name}"
-        
-        return main_url, thumb_url, width, height
+        key = f"{folder}/{base_uuid}.{image.extension}"
+        thumb_key = f"{folder}/{base_uuid}_thumb.{image.extension}"
+
+        await StorageService._put_objects([
+            (key, image.content, image.content_type),
+            (thumb_key, thumb_content, image.content_type),
+        ])
+
+        return (
+            StorageService._public_url(key),
+            StorageService._public_url(thumb_key),
+            image.width,
+            image.height,
+        )

@@ -15,10 +15,10 @@ interface SortableBetaSectionProps {
   refId?: string;
   cellStatus: { title: string; hint: string } | null;
   onFocus: () => void;
-  onDragStart: (e: React.DragEvent, index: number) => void;
-  onDragEnd: () => void;
-  onDragOver: (e: React.DragEvent, index: number) => void;
-  onDrop: (e: React.DragEvent, index: number) => void;
+  onPointerDown: (e: React.PointerEvent, index: number) => void;
+  onPointerMove: (e: React.PointerEvent) => void;
+  onPointerUp: (e: React.PointerEvent) => void;
+  onPointerCancel: (e: React.PointerEvent) => void;
   onRemove: (e: React.MouseEvent, id: string) => void;
   children: React.ReactNode;
 }
@@ -34,19 +34,18 @@ export const SortableBetaSection = React.memo(function SortableBetaSection({
   refId,
   cellStatus,
   onFocus,
-  onDragStart,
-  onDragEnd,
-  onDragOver,
-  onDrop,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
   onRemove,
   children
 }: SortableBetaSectionProps) {
-  const t = useTranslations(namespace as any);
+  const t = useTranslations(namespace);
   return (
     <div
       onClick={onFocus}
-      onDragOver={(e) => onDragOver(e, index)}
-      onDrop={(e) => onDrop(e, index)}
+      data-drop-index={index}
       className={cn(
         "beta-cell relative md:rounded-2xl border-y md:border-x md:border-y transition-all duration-300 flex flex-col overflow-hidden",
         isFocused ? "border-flash-primary bg-flash-bg-secondary shadow-flash-glow z-10" : "border-flash-border/50 bg-flash-bg-secondary/30 hover:border-flash-border",
@@ -57,10 +56,12 @@ export const SortableBetaSection = React.memo(function SortableBetaSection({
       {/* Unified Toolbar (Always visible) */}
       <div className="flex justify-between items-center px-4 py-2.5 bg-flash-bg-secondary border-b border-flash-border/50">
         <div className="flex items-center gap-3">
-          <div 
-            draggable
-            onDragStart={(e) => onDragStart(e, index)}
-            onDragEnd={onDragEnd}
+          <div
+            onPointerDown={(e) => onPointerDown(e, index)}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            style={{ touchAction: 'none' }}
             className="cursor-grab active:cursor-grabbing text-flash-text-muted hover:text-white p-1 -ml-1 rounded transition-colors"
             title={t('move_section')}
           >

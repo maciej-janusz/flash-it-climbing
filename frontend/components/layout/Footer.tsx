@@ -16,6 +16,7 @@ export async function Footer() {
             alt="Flash It"
             width={120}
             height={48}
+            unoptimized
             className="h-10 w-auto object-contain"
           />
           <p className="text-sm text-flash-text-muted max-w-xs">{t("tagline")}</p>

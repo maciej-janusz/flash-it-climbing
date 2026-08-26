@@ -1,8 +1,8 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
-import { SuggestionKeyDownProps } from '@tiptap/suggestion';
 import { useTranslations } from 'next-intl';
+import type { SuggestionListHandle, TagSuggestionProps } from './suggestion';
 
-export const HashtagList = forwardRef((props: any, ref) => {
+export const HashtagList = forwardRef<SuggestionListHandle, TagSuggestionProps>((props, ref) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const t = useTranslations("BetaDocs");
 
@@ -28,7 +28,7 @@ export const HashtagList = forwardRef((props: any, ref) => {
   useEffect(() => setSelectedIndex(0), [props.items]);
 
   useImperativeHandle(ref, () => ({
-    onKeyDown: ({ event }: any) => {
+    onKeyDown: ({ event }) => {
       if (event.key === 'ArrowUp') {
         upHandler();
         return true;
@@ -49,7 +49,7 @@ export const HashtagList = forwardRef((props: any, ref) => {
   return (
     <div className="bg-flash-bg border border-flash-border rounded-lg shadow-xl overflow-hidden min-w-[150px] max-h-[300px] overflow-y-auto">
       {props.items.length ? (
-        props.items.map((item: any, index: number) => (
+        props.items.map((item, index) => (
           <button
             type="button"
             className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between ${index === selectedIndex ? 'bg-flash-primary/20 text-flash-primary' : 'text-flash-text hover:bg-flash-bg-secondary'}`}

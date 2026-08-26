@@ -7,6 +7,7 @@ from app.models.utils import BaseDocument
 from app.schemas.routebase import RouteType, GeoPoint
 from beanie import Document
 from datetime import datetime
+from app.core.time import utcnow
 from typing import Dict
 
 class RouteDocument(BaseDocument):
@@ -86,7 +87,7 @@ class CragLocationHistory(Document):
     user_id: PydanticObjectId
     old_location: Optional[GeoPoint] = None
     new_location: Optional[GeoPoint] = None
-    changed_at: datetime = Field(default_factory=datetime.utcnow)
+    changed_at: datetime = Field(default_factory=utcnow)
 
     class Settings:
         name = "crag_location_history"

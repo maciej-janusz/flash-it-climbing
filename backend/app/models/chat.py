@@ -1,14 +1,14 @@
 from beanie import Document, PydanticObjectId
 from pymongo import IndexModel, DESCENDING
 from pydantic import Field
-from datetime import datetime, timezone
+from datetime import datetime
+from app.core.time import utcnow
 from typing import List, Optional
-from app.models.users import UserDocument
 
 class Conversation(Document):
     participants: List[PydanticObjectId]
-    created_at: datetime = Field(default_factory=datetime.now)
-    updated_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
     last_message_preview: Optional[str] = None
     participant_details: Optional[List[dict]] = None
     unread_counts: dict[str, int] = Field(default_factory=dict)
@@ -26,7 +26,7 @@ class Message(Document):
     conversation_id: PydanticObjectId
     sender_id: PydanticObjectId
     content: str
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=utcnow)
     is_read: bool = False
     is_deleted: bool = False
     

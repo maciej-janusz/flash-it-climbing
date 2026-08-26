@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Upload, X, PlayCircle, Link as LinkIcon, Check } from 'lucide-react';
+import { Upload, PlayCircle, Link as LinkIcon, Check } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
 import { useToast } from '@/hooks/useToast';
 import { useFileDrop } from '@/hooks/useFileDrop';
@@ -37,7 +37,7 @@ function getEmbedUrl(url: string) {
 
 export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, initialData, onChange, onMediaUpload, onVideoUpdate }: MediaCellProps) {
   const toast = useToast();
-  const t = useTranslations(namespace as any);
+  const t = useTranslations(namespace);
   const [mediaUrl, setMediaUrl] = useState<string | null>(
     initialData ? (initialData.content.media_type === 'image' ? initialData.content.url : initialData.content.video_url) : null
   );
@@ -78,7 +78,7 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
       if (type === 'image') {
         onChange({
           item_type: 'media',
-          content: { media_type: 'image', url, width: 0, height: 0, alt_text: '' }
+          content: { media_type: 'image', url, thumbnail_url: null, width: 0, height: 0, alt_text: '' }
         });
       } else {
         onChange({
@@ -153,7 +153,7 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
         } else {
           toast.error(t('media_err_video_save'));
         }
-      } catch (e) {
+      } catch {
         toast.error(t('media_err_video_save'));
       }
     } else {
@@ -161,14 +161,6 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
       setMediaType('video');
       setIsPastingVideo(false);
       emitChange(url, 'video');
-    }
-  };
-
-  const removeMedia = () => {
-    if (window.confirm(t('media_delete_confirm'))) {
-      setMediaUrl(null);
-      setMediaType(null);
-      setVideoInput('');
     }
   };
 
@@ -259,7 +251,7 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
                 if (onChange) {
                   onChange({
                     item_type: 'media',
-                    content: { media_type: 'image', url: '', width: 0, height: 0, alt_text: '' }
+                    content: { media_type: 'image', url: '', thumbnail_url: null, width: 0, height: 0, alt_text: '' }
                   });
                 }
               }}

@@ -13,14 +13,14 @@ from app.auth.auth_router import router as auth_router
 
 api_router = APIRouter()
 
-api_router.include_router(routebase_router)
-api_router.include_router(betadocs_router)
-api_router.include_router(topos_router)
-api_router.include_router(recommendations_router)
+api_router.include_router(routebase_router, prefix="/v1/routebase")
+api_router.include_router(betadocs_router, prefix="/v1/betadocs")
+api_router.include_router(topos_router, prefix="/v1/topos")
+api_router.include_router(recommendations_router, prefix="/v1/recommendations")
 api_router.include_router(metadata_router, prefix="/v1/metadata")
 api_router.include_router(chat_router, prefix="/v1/chat")
 api_router.include_router(sitemap_router, prefix="/v1/sitemap", tags=["Sitemap"])
-api_router.include_router(moderation_router)
+api_router.include_router(moderation_router, prefix="/v1/moderation")
 api_router.include_router(auth_router, prefix="/auth")
 
 def apply_route_rate_limits(app_routes, limiter: Limiter) -> None:

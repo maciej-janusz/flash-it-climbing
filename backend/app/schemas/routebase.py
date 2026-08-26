@@ -1,4 +1,5 @@
-from typing import Optional
+from typing import Annotated, Any, Dict, List, Optional
+from fastapi import Body
 from pydantic import Field, model_validator
 from app.schemas.utils import PyObjectId, IndexedModel, BasicModel
 from enum import Enum
@@ -60,3 +61,40 @@ class CragOut(CragCreate, IndexedModel):
 class CountryOut(IndexedModel):
     name: str = Field(..., min_length=2, max_length=64,  description="Name of the country")
     flag: str
+
+
+MAX_BATCH_SIZE = 500
+
+# The batch endpoints take raw objects and validate each one themselves, so one bad
+# entry is reported as a skip instead of 422-ing the whole paste. This is the shape
+# they are validated against: RouteCreate and CragCreate respectively.
+BatchEntries = Annotated[List[Dict[str, Any]], Body(max_length=MAX_BATCH_SIZE)]
+
+
+class BatchSkipReason(str, Enum):
+    DUPLICATE = "duplicate"
+    UNKNOWN_PARENT = "unknown_parent"
+    INVALID = "invalid"
+
+
+class BatchSkip(BasicModel):
+    index: int = Field(..., ge=0, description="Position in the submitted list")
+    name: str = Field(..., description="Name of the entry that was not added")
+    reason: BatchSkipReason
+    message: Optional[str] = Field(None, description="Which field was wrong, when the entry failed validation")
+
+
+class BatchRouteResult(BasicModel):
+    """Outcome of a batch insert, entry by entry.
+
+    A bulk paste almost always contains entries that are already in the database.
+    Failing the whole request over one of them — and leaving the caller unable to tell
+    which ones landed — makes the batch endpoints unusable for what they are for.
+    """
+    created: List[RouteOut] = Field(default_factory=list)
+    skipped: List[BatchSkip] = Field(default_factory=list)
+
+
+class BatchCragResult(BasicModel):
+    created: List[CragOut] = Field(default_factory=list)
+    skipped: List[BatchSkip] = Field(default_factory=list)

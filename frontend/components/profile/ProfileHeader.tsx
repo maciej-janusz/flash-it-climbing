@@ -1,15 +1,18 @@
 import { PublicUser } from "@/types/api";
 import { User as UserIcon } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { SendMessageButton } from "./SendMessageButton";
 import { ReportButton } from "@/components/moderation/ReportButton";
 
 interface ProfileHeaderProps {
   user: PublicUser;
-  t: any; // translation function
   locale: string;
 }
 
-export function ProfileHeader({ user, t, locale }: ProfileHeaderProps) {
+// Fetches its own translations rather than taking the `t` function as a prop, the way
+// every other server component here does.
+export async function ProfileHeader({ user, locale }: ProfileHeaderProps) {
+  const t = await getTranslations("PublicProfile");
   const memberSince = user.created_at
     ? new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(new Date(user.created_at))
     : null;

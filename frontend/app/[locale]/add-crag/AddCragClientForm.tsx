@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { Mountain, Rocket, ArrowLeft } from "lucide-react";
 import type { Country } from "@/types/api";
@@ -12,31 +12,39 @@ import { CragForm, CragFormData, isCragValid } from "@/components/crag/CragForm"
 import { useToast } from "@/hooks/useToast";
 import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { createCragAction } from "./actions";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 
-export function AddCragClientForm({ countries }: { countries: Country[] }) {
+export function AddCragClientForm({ countries, initialName }: { countries: Country[]; initialName?: string }) {
   const t = useTranslations("AddCrag");
   const router = useRouter();
   const toast = useToast();
 
   const [cragData, setCragData] = useState<CragFormData>({
-    name: "",
+    name: initialName || "",
     area: "",
     country_id: "",
     location: null,
   });
+  const [isPending, setIsPending] = useState(false);
 
-  const [state, formAction, isPending] = useActionState(createCragAction, null);
+  const handleSubmit = async () => {
+    const result = CreateCragRequestSchema.safeParse(cragData);
+    if (!result.success) {
+      toast.error(t("validation_error"));
+      return;
+    }
 
-  useEffect(() => {
-    if(!state) return;
-    if (state.success) {
+    setIsPending(true);
+    const res = await routebaseApi.createCrag(result.data);
+    setIsPending(false);
+
+    if (res.success) {
       toast.success(t("create_success"));
       router.push("/explore");
     } else {
-      toast.error(state.error || t("create_error"));
+      toast.error(res.error || t("create_error"));
     }
-  }, [state, router, t, toast]);
+  };
 
   const canSubmit = isCragValid(cragData);
 
@@ -55,14 +63,7 @@ export function AddCragClientForm({ countries }: { countries: Country[] }) {
       </header>
 
       <form
-        action={() => {
-          const result = CreateCragRequestSchema.safeParse(cragData);
-          if (!result.success) {
-            toast.error(t("validation_error"));
-            return;
-          }
-          formAction(result.data);
-        }}
+        action={() => handleSubmit()}
         className="space-y-8 animate-fade-in"
         style={{ animationDelay: "100ms" }}
       >

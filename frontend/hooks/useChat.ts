@@ -36,8 +36,7 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
           if (socket.readyState === WebSocket.OPEN) {
             socket.send(JSON.stringify({
               type: "messages_read",
-              conversation_id: conversationId,
-              recipient_id: recipientId
+              conversation_id: conversationId
             }));
           }
         }, 300);
@@ -49,12 +48,16 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
           
           if (data.type === "chat_message") {
             if (data.message.conversation_id === conversationId) {
-              setMessages((prev) => [...prev, data.message]);
+              // Defense in depth against duplicate delivery (e.g. a stale connection
+              // still registered server-side alongside the live one): a message can
+              // arrive on this socket more than once, but never with a new id.
+              setMessages((prev) =>
+                prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
+              );
               if (data.message.sender_id !== currentUserId) {
                  socket.send(JSON.stringify({
                    type: "messages_read",
-                   conversation_id: conversationId,
-                   recipient_id: data.message.sender_id
+                   conversation_id: conversationId
                  }));
               }
             }
@@ -106,7 +109,6 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
     ws.current.send(JSON.stringify({
       type: "chat_message",
       conversation_id: conversationId,
-      recipient_id: recipientId,
       content
     }));
     
@@ -114,16 +116,16 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
       clearTimeout(typingTimeoutRef.current);
       ws.current.send(JSON.stringify({
         type: "typing_stop",
-        recipient_id: recipientId
+        conversation_id: conversationId
       }));
     }
-  }, [conversationId, recipientId]);
+  }, [conversationId]);
 
   const sendTypingStart = useCallback(() => {
     if (ws.current?.readyState === WebSocket.OPEN) {
       ws.current.send(JSON.stringify({
         type: "typing_start",
-        recipient_id: recipientId
+        conversation_id: conversationId
       }));
       
       if (typingTimeoutRef.current) {
@@ -134,12 +136,12 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
         if (ws.current?.readyState === WebSocket.OPEN) {
           ws.current.send(JSON.stringify({
             type: "typing_stop",
-            recipient_id: recipientId
+            conversation_id: conversationId
           }));
         }
       }, 1500);
     }
-  }, [recipientId]);
+  }, [conversationId]);
 
   const deleteMessage = useCallback(async (messageId: string) => {
     if (!ws.current || ws.current.readyState !== WebSocket.OPEN) return;
@@ -147,14 +149,13 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
       ws.current.send(JSON.stringify({
         type: "delete_message",
         message_id: messageId,
-        conversation_id: conversationId,
-        recipient_id: recipientId
+        conversation_id: conversationId
       }));
       setMessages((prev) => prev.map(m => m.id === messageId ? { ...m, is_deleted: true, content: null } : m));
     } catch (e) {
       console.error("Failed to delete message via WS", e);
     }
-  }, [conversationId, recipientId]);
+  }, [conversationId]);
 
   return {
     messages,

@@ -1,4 +1,4 @@
-from datetime import datetime
+from app.core.time import utcnow
 from typing import Optional
 
 from beanie import PydanticObjectId
@@ -124,7 +124,7 @@ class ModerationService:
         report.status = ReportStatus.RESOLVED
         report.resolution_action = action
         report.resolved_by = moderator_id
-        report.resolved_at = datetime.utcnow()
+        report.resolved_at = utcnow()
         await report.save()
         return report
 
@@ -136,6 +136,6 @@ class ModerationService:
 
         report.status = ReportStatus.DISMISSED
         report.resolved_by = moderator_id
-        report.resolved_at = datetime.utcnow()
+        report.resolved_at = utcnow()
         await report.save()
         return report

@@ -17,9 +17,9 @@ export default function ProfilePage() {
     }
   }, [user, authLoading, router]);
 
-  if (authLoading || (!authLoading && !user)) {
+  if (authLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center pt-24 bg-flash-bg text-white">
+      <div className="min-h-dvh flex items-center justify-center pt-24 bg-flash-bg text-white">
         <Loader2 className="w-10 h-10 animate-spin text-flash-primary" />
       </div>
     );
@@ -29,7 +29,7 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-flash-bg text-white pt-24 pb-12">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <ProfileCard user={user} refreshUser={refreshUser} />
-        <ProfileBetasTabs currentUserId={user?.id} />
+        <ProfileBetasTabs currentUserId={user.id} />
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { api, BASE, normalizeId } from "./api";
-import { BetaItem, Hold } from "@/types/betadocs";
+import { BetaItem, Hold, BetaDocument } from "@/types/betadocs";
 
 export const betaApi = {
   createBeta: async (routeId: string): Promise<{ success: boolean; id?: string; error?: string }> => {
@@ -143,10 +143,9 @@ export const betaApi = {
     return res.json();
   },
 
-  getRouteBetas: async (route_id: string, page: number = 1, limit: number = 0) => {
+  getRouteBetas: async (route_id: string, page: number = 1, limit: number = 20) => {
     try {
-      const params = new URLSearchParams({ page: String(page) });
-      if (limit > 0) params.set("limit", String(limit));
+      const params = new URLSearchParams({ page: String(page), limit: String(limit) });
       const res = await api(`/v1/betadocs/route/${route_id}?${params}`, {
         method: "GET"
       });
@@ -177,12 +176,12 @@ export const betaApi = {
     return data.map((beta: Record<string, unknown>) => normalizeId(beta));
   },
 
-  getUserBetas: async (userId: string, page = 1, limit = 20) => {
+  getUserBetas: async (userId: string, page = 1, limit = 20): Promise<BetaDocument[]> => {
     try {
       const res = await api(`/v1/betadocs/user/${userId}?page=${page}&limit=${limit}`);
       if (!res.ok) return [];
       const data = await res.json();
-      return Array.isArray(data) ? data.map((beta: Record<string, unknown>) => normalizeId(beta)) : [];
+      return Array.isArray(data) ? data.map(normalizeId) as BetaDocument[] : [];
     } catch (err) {
       console.error("Error fetching user betas:", err);
       return [];

@@ -33,7 +33,7 @@ export function SendMessageButton({ recipientId }: { recipientId: string }) {
     try {
       const conv = await chatApi.createConversation(recipientId);
       router.push(`/chat/${conv.id}?returnTo=${encodeURIComponent(pathname)}`);
-    } catch (err) {
+    } catch {
       toast.error(tChat("start_error"));
     } finally {
       setIsLoading(false);

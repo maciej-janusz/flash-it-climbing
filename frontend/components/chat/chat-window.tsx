@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { ChatHeader } from "./chat-header";
 import { MessageBubble } from "./message-bubble";
 import { ChatInput } from "./chat-input";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 interface ChatWindowProps {
   conversationId: string;
@@ -29,6 +30,7 @@ export function ChatWindow({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [inputValue, setInputValue] = useState("");
+  const [pendingDeleteMessageId, setPendingDeleteMessageId] = useState<string | null>(null);
   const {
     messages,
     isConnected,
@@ -70,7 +72,14 @@ export function ChatWindow({
     }
   };
 
-  const handleDeleteMessage = async (messageId: string) => {
+  const handleDeleteMessage = (messageId: string) => {
+    setPendingDeleteMessageId(messageId);
+  };
+
+  const confirmDeleteMessage = async () => {
+    const messageId = pendingDeleteMessageId;
+    setPendingDeleteMessageId(null);
+    if (!messageId) return;
     await deleteMessage(messageId);
   };
 
@@ -93,12 +102,12 @@ export function ChatWindow({
       )}
       <ChatHeader
         recipientId={recipientId}
-        recipientDetails={recipientDetails as any}
+        recipientDetails={recipientDetails}
         recipientStatus={recipientStatus}
         onBack={handleBack}
       />
       
-      <div className="flex-1 p-4 md:p-6 overflow-y-auto" ref={scrollRef as any}>
+      <div className="flex-1 p-4 md:p-6 overflow-y-auto" ref={scrollRef}>
         <div className="space-y-6">
           {messages.map((msg, idx) => (
             <MessageBubble
@@ -130,6 +139,16 @@ export function ChatWindow({
         onChange={handleTyping}
         onKeyDown={handleKeyDown}
         onSend={handleSend}
+      />
+
+      <ConfirmModal
+        isOpen={pendingDeleteMessageId !== null}
+        title={t("delete_message_title")}
+        message={t("delete_message_confirm")}
+        confirmLabel={t("delete")}
+        cancelLabel={t("cancel")}
+        onConfirm={confirmDeleteMessage}
+        onCancel={() => setPendingDeleteMessageId(null)}
       />
     </div>
   );

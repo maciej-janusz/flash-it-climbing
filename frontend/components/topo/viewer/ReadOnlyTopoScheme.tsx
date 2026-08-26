@@ -9,6 +9,7 @@ import { TagOut } from '@/types/api';
 import { Layers } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import Image from "next/image";
+import { metadataApi } from "@/lib/api/metadataApi";
 
 export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId: string }) {
   const t = useTranslations("Topo");
@@ -19,14 +20,7 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
 
   useEffect(() => {
     routebaseApi.getRoutesByCrag(cragId).then(setRoutes).catch(console.error);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
-      headers: { "Accept-Language": locale }
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setTags(data);
-      })
-      .catch(console.error);
+    metadataApi.getTags(locale).then(setTags);
   }, [cragId, locale]);
 
   if (!item.image_url || item.image_url === "string") {
@@ -44,9 +38,10 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
           }}
         >
           <Image 
-            src={item.image_url} 
-            alt={t("scheme_alt")} 
+            src={item.image_url}
+            alt={t("scheme_alt")}
             fill
+            sizes="(min-width: 896px) 896px, 100vw"
             className="object-cover pointer-events-none block"
           />
           

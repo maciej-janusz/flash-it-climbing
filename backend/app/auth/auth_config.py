@@ -7,14 +7,14 @@ from beanie import PydanticObjectId
 
 cookie_transport = CookieTransport(
     cookie_name="flashit_token",
-    cookie_max_age=3600,
+    cookie_max_age=get_settings().session_lifetime_seconds,
     cookie_secure=get_settings().api_base_url.startswith("https://"),
     cookie_samesite="lax",
 )
 
 def get_jwt_strategy() -> JWTStrategy:
     settings = get_settings()
-    return JWTStrategy(secret=settings.auth_secret, lifetime_seconds=3600)
+    return JWTStrategy(secret=settings.auth_secret, lifetime_seconds=settings.session_lifetime_seconds)
 
 auth_backend = AuthenticationBackend(
     name="jwt",

@@ -10,6 +10,7 @@ import { topoApi } from "@/lib/api/topoApi";
 import { chatApi } from "@/lib/api/chatApi";
 import { authApi } from "@/lib/api/authApi";
 import { moderationApi } from "@/lib/api/moderationApi";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import type { ReportOut } from "@/types/moderation";
 
 interface ReportCardProps {
@@ -39,6 +40,7 @@ export function ReportCard({ report, onChanged }: ReportCardProps) {
   const tModeration = useTranslations("Moderation");
   const toast = useToast();
   const [isActing, setIsActing] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"delete" | "suspend" | null>(null);
 
   const runAction = async (fn: () => Promise<void>, successMsg?: string) => {
     setIsActing(true);
@@ -54,7 +56,7 @@ export function ReportCard({ report, onChanged }: ReportCardProps) {
   };
 
   const handleDeleteContent = () => {
-    if (!window.confirm(t("confirm_delete"))) return;
+    setPendingAction(null);
     runAction(async () => {
       if (report.target_type === "beta") await betaApi.deleteBeta(report.target_id);
       else if (report.target_type === "topo") await topoApi.deleteTopo(report.target_id);
@@ -64,9 +66,9 @@ export function ReportCard({ report, onChanged }: ReportCardProps) {
   };
 
   const handleSuspend = () => {
+    setPendingAction(null);
     const authorId = report.content_snapshot.author_id;
     if (!authorId) return;
-    if (!window.confirm(t("confirm_suspend"))) return;
     runAction(async () => {
       await authApi.setUserActive(authorId, false);
       await moderationApi.resolveReport(report.id, "user_suspended");
@@ -127,7 +129,7 @@ export function ReportCard({ report, onChanged }: ReportCardProps) {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {link && (
             <Link
-              href={link as any}
+              href={link}
               target="_blank"
               className="flex items-center gap-2 px-3 py-2 bg-white/5 hover:bg-white/10 text-white rounded-xl text-sm font-bold transition-colors"
             >
@@ -137,7 +139,7 @@ export function ReportCard({ report, onChanged }: ReportCardProps) {
           )}
           {canDeleteDirectly && (
             <button
-              onClick={handleDeleteContent}
+              onClick={() => setPendingAction("delete")}
               disabled={isActing}
               className="flex items-center gap-2 px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-xl text-sm font-bold transition-colors disabled:opacity-50"
             >
@@ -147,7 +149,7 @@ export function ReportCard({ report, onChanged }: ReportCardProps) {
           )}
           {canSuspend && (
             <button
-              onClick={handleSuspend}
+              onClick={() => setPendingAction("suspend")}
               disabled={isActing}
               className="flex items-center gap-2 px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-xl text-sm font-bold transition-colors disabled:opacity-50"
             >
@@ -165,6 +167,16 @@ export function ReportCard({ report, onChanged }: ReportCardProps) {
           </button>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={pendingAction !== null}
+        title={pendingAction === "suspend" ? t("confirm_suspend_title") : t("confirm_delete_title")}
+        message={pendingAction === "suspend" ? t("confirm_suspend") : t("confirm_delete")}
+        confirmLabel={pendingAction === "suspend" ? t("suspend") : t("delete")}
+        cancelLabel={t("cancel")}
+        onConfirm={pendingAction === "suspend" ? handleSuspend : handleDeleteContent}
+        onCancel={() => setPendingAction(null)}
+      />
     </div>
   );
 }

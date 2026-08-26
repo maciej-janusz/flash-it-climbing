@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
           "/*/topo/*/edit",
           "/*/add-crag",
           "/*/add-route",
+          "/*/create",
           "/*/chat",
           "/*/chat/*",
           "/*/profile",

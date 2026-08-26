@@ -30,6 +30,7 @@ export type Hold = z.infer<typeof HoldSchema>;
 export const ImageMediaSchema = z.object({
   media_type: z.literal('image'),
   url: z.string(),
+  thumbnail_url: z.string().nullable(),
   width: z.number(),
   height: z.number(),
   alt_text: z.string(),

@@ -6,10 +6,12 @@ import { useTranslations } from "next-intl";
 import { Mail, ArrowRight, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useToast } from "@/hooks/useToast";
+import { useDeleteAccount } from "@/hooks/useDeleteAccount";
 import { ProfileSetupBasicData } from "@/components/profile-setup/ProfileSetupBasicData";
 import { ProfileSetupPreferences } from "@/components/profile-setup/ProfileSetupPreferences";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { TagOut } from "@/types/api";
-import { updateProfileAction, deleteAccountAction } from "./actions";
+import { authApi } from "@/lib/api/authApi";
 
 export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
   const { user, loading, refreshUser } = useAuth();
@@ -29,6 +31,7 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [isPending, startTransition] = useTransition();
+  const deleteAccount = useDeleteAccount();
 
   useEffect(() => {
     if (!loading && user === null) {
@@ -51,11 +54,7 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
         if (user.boulder_level.flash) setBoulderLevelFlash(user.boulder_level.flash);
       }
       if (user.route_preferences) {
-        setSelectedTags(
-          user.route_preferences.map((t) =>
-            typeof t === "string" ? t : (t as any).id || (t as any)._id
-          )
-        );
+        setSelectedTags(user.route_preferences);
       }
     }
   }, [user]);
@@ -89,43 +88,31 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
     setErrors({});
 
     startTransition(async () => {
-      const res = await updateProfileAction(null, {
-        height: height ? parseInt(height) : null,
-        birth_year: birthYear ? parseInt(birthYear) : null,
-        gender: gender || null,
-        sport_level: {
-          os: sportLevelOs || null,
-          rp: sportLevelRp || null,
-          flash: sportLevelFlash || null,
-        },
-        boulder_level: {
-          rp: boulderLevelRp || null,
-          flash: boulderLevelFlash || null,
-        },
-        route_preferences: selectedTags,
-        is_profile_completed: true,
-      });
+      try {
+        await authApi.updateProfile({
+          height: height ? parseInt(height) : null,
+          birth_year: birthYear ? parseInt(birthYear) : null,
+          gender: gender || null,
+          sport_level: {
+            os: sportLevelOs || null,
+            rp: sportLevelRp || null,
+            flash: sportLevelFlash || null,
+          },
+          boulder_level: {
+            rp: boulderLevelRp || null,
+            flash: boulderLevelFlash || null,
+          },
+          route_preferences: selectedTags,
+          is_profile_completed: true,
+        });
 
-      if (res.success) {
         toast.success(tProfile("save_profile_success"));
         await refreshUser();
         router.push("/");
-      } else {
-        toast.error(res.error || tProfile("save_profile_error"));
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : tProfile("save_profile_error"));
       }
     });
-  };
-
-  const handleDeleteAccount = async () => {
-    if (!window.confirm(tProfile("delete_account_confirm"))) return;
-    if (!window.confirm(tProfile("delete_account_confirm_secondary"))) return;
-    const res = await deleteAccountAction();
-    if (res.success) {
-      toast.success(tProfile("account_deleted"));
-      window.location.href = "/";
-    } else {
-      toast.error(res.error || tProfile("delete_account_error"));
-    }
   };
 
   if (loading) return null;
@@ -194,7 +181,8 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
 
             <button
               type="button"
-              onClick={handleDeleteAccount}
+              onClick={deleteAccount.requestDelete}
+              disabled={deleteAccount.isDeletingAccount}
               className="w-full text-red-500/60 hover:text-red-500 hover:bg-red-500/10 py-4 rounded-xl font-bold transition-all text-sm"
             >
               {tProfile("delete_account")}
@@ -202,6 +190,16 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
           </div>
         </form>
       </div>
+
+      <ConfirmModal
+        isOpen={deleteAccount.isConfirmOpen}
+        title={deleteAccount.confirmTitle}
+        message={deleteAccount.confirmMessage}
+        confirmLabel={deleteAccount.confirmLabel}
+        cancelLabel={deleteAccount.cancelLabel}
+        onConfirm={deleteAccount.confirmDelete}
+        onCancel={deleteAccount.cancelDelete}
+      />
     </div>
   );
 }

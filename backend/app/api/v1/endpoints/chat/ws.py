@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import redis.asyncio as redis
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
 from beanie import PydanticObjectId
@@ -8,6 +9,8 @@ from app.auth.auth_config import get_jwt_strategy
 from app.services.chat_service import ChatService
 from app.core.config import get_settings
 from typing import Dict, Set
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -44,7 +47,7 @@ class ConnectionManager:
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            print(f"Redis listen error: {e}")
+            logger.error("Redis listen error: %s", e, exc_info=e)
 
     async def _handle_redis_message(self, data: dict):
         action = data.get("action")
@@ -150,9 +153,9 @@ async def websocket_endpoint(
         return
 
     user_id_str = str(user.id)
-    await manager.connect(user_id_str, websocket)
-
+    
     try:
+        await manager.connect(user_id_str, websocket)
         while True:
             data = await websocket.receive_json()
             msg_type = data.get("type")
@@ -160,12 +163,12 @@ async def websocket_endpoint(
             try:
                 if msg_type == "chat_message":
                     conv_id = PydanticObjectId(data.get("conversation_id"))
-                    recipient_id_str = data.get("recipient_id")
                     content = data.get("content", "")
 
                     if not content or not isinstance(content, str) or len(content) > 2000:
                         continue
 
+                    recipient_id_str = str(await ChatService.resolve_counterpart(conv_id, user.id))
                     saved_msg = await ChatService.save_message(conv_id, user.id, content)
 
                     msg_dict = {
@@ -184,44 +187,41 @@ async def websocket_endpoint(
                     if recipient_id_str != user_id_str:
                         await manager.send_personal_message(msg_dict, user_id_str)
 
-                elif msg_type == "typing_start":
+                elif msg_type in ("typing_start", "typing_stop"):
+                    conv_id = PydanticObjectId(data.get("conversation_id"))
+                    recipient_id_str = str(await ChatService.resolve_counterpart(conv_id, user.id))
                     await manager.send_personal_message({
                         "type": "typing",
                         "user_id": user_id_str,
-                        "is_typing": True
-                    }, data.get("recipient_id"))
-
-                elif msg_type == "typing_stop":
-                    await manager.send_personal_message({
-                        "type": "typing",
-                        "user_id": user_id_str,
-                        "is_typing": False
-                    }, data.get("recipient_id"))
+                        "is_typing": msg_type == "typing_start"
+                    }, recipient_id_str)
 
                 elif msg_type == "messages_read":
                     conv_id = PydanticObjectId(data.get("conversation_id"))
+                    recipient_id_str = str(await ChatService.resolve_counterpart(conv_id, user.id))
                     await ChatService.mark_messages_as_read(conv_id, user.id)
 
                     await manager.send_personal_message({
                         "type": "messages_read",
                         "conversation_id": str(conv_id),
                         "user_id": user_id_str
-                    }, data.get("recipient_id"))
+                    }, recipient_id_str)
 
                 elif msg_type == "delete_message":
                     message_id = PydanticObjectId(data.get("message_id"))
                     msg = await ChatService.soft_delete_message(message_id, user)
+                    recipient_id_str = str(await ChatService.resolve_counterpart(msg.conversation_id, user.id))
                     ws_msg = {
                         "type": "message_deleted",
                         "message_id": str(msg.id),
                         "conversation_id": str(msg.conversation_id)
                     }
-                    await manager.send_personal_message(ws_msg, data.get("recipient_id"))
-                    if data.get("recipient_id") != user_id_str:
+                    await manager.send_personal_message(ws_msg, recipient_id_str)
+                    if recipient_id_str != user_id_str:
                         await manager.send_personal_message(ws_msg, user_id_str)
 
             except Exception as e:
-                print(f"WS message handling error for user {user_id_str}: {e}")
+                logger.warning("WS message handling error for user %s: %s", user_id_str, e)
 
     except WebSocketDisconnect:
         pass

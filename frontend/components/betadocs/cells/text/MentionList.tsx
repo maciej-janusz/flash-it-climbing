@@ -1,6 +1,15 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import type { HoldSuggestionProps, SuggestionListHandle } from './suggestion';
 
-export const MentionList = forwardRef((props: any, ref) => {
+export interface MentionListProps extends HoldSuggestionProps {
+  tNoHolds: string;
+  tHand: string;
+  tFoot: string;
+  tLine: string;
+  tNoItems: string;
+}
+
+export const MentionList = forwardRef<SuggestionListHandle, MentionListProps>((props, ref) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const selectItem = (index: number) => {
@@ -25,7 +34,7 @@ export const MentionList = forwardRef((props: any, ref) => {
   useEffect(() => setSelectedIndex(0), [props.items]);
 
   useImperativeHandle(ref, () => ({
-    onKeyDown: ({ event }: any) => {
+    onKeyDown: ({ event }) => {
       if (event.key === 'ArrowUp') {
         upHandler();
         return true;
@@ -46,7 +55,7 @@ export const MentionList = forwardRef((props: any, ref) => {
   return (
     <div className="bg-flash-bg border border-flash-border rounded-lg shadow-xl overflow-hidden min-w-[150px] max-h-[300px] overflow-y-auto">
       {props.items.length ? (
-        props.items.map((item: any, index: number) => (
+        props.items.map((item, index) => (
           <button
             type="button"
             className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between ${index === selectedIndex ? 'bg-flash-primary/20 text-flash-primary' : 'text-flash-text hover:bg-flash-bg-secondary'}`}

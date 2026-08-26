@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 import { ReportButton } from "@/components/moderation/ReportButton";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 interface CragHeaderProps {
   crag: Crag;
@@ -20,6 +21,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
   const t = useTranslations('Crag');
   const { user } = useAuth();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(crag.name);
   const [editArea, setEditArea] = useState(crag.area);
@@ -29,7 +31,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
   const toast = useToast();
 
   const handleDelete = async () => {
-    if (!window.confirm(t("delete_confirm"))) return;
+    setDeletePending(false);
     setIsDeleting(true);
     try {
       await routebaseApi.deleteCrag(crag.id);
@@ -81,7 +83,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
             <Pencil className="w-5 h-5" />
           </button>
           <button
-            onClick={handleDelete}
+            onClick={() => setDeletePending(true)}
             disabled={isDeleting}
             className="p-2 bg-black/50 hover:bg-red-500 text-white rounded-full disabled:opacity-50 shadow-lg backdrop-blur-sm"
             title="Delete Crag (Admin)"
@@ -179,6 +181,16 @@ export function CragHeader({ crag }: CragHeaderProps) {
       </div>
 
       <div className="absolute -right-24 -top-24 w-64 h-64 bg-flash-primary/10 rounded-full blur-3xl" />
+
+      <ConfirmModal
+        isOpen={deletePending}
+        title={t("delete_title")}
+        message={t("delete_confirm")}
+        confirmLabel={t("confirm_delete")}
+        cancelLabel={t("cancel")}
+        onConfirm={handleDelete}
+        onCancel={() => setDeletePending(false)}
+      />
     </div>
   );
 }

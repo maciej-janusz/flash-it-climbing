@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, MouseEvent as ReactMouseEvent } from "react";
-import { TopoLine, TopoPoint, TopoScheme } from "@/types/topo";
-import { useTranslations } from "next-intl";
-import { Check } from "lucide-react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import { TopoPoint, TopoScheme } from "@/types/topo";
 
 type TopoVectorCanvasProps = {
   scheme: TopoScheme;
@@ -12,10 +10,16 @@ type TopoVectorCanvasProps = {
   onFinishDrawing: () => void;
 };
 
-export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinishDrawing }: TopoVectorCanvasProps) {
-  const t = useTranslations("Topo");
+export type TopoVectorCanvasHandle = {
+  undoLastPoint: () => void;
+};
+
+export const TopoVectorCanvas = forwardRef<TopoVectorCanvasHandle, TopoVectorCanvasProps>(function TopoVectorCanvas(
+  { scheme, activeRouteId, onUpdateLine, onFinishDrawing },
+  ref
+) {
   const containerRef = useRef<HTMLDivElement>(null);
-  
+
   const [mousePos, setMousePos] = useState<TopoPoint | null>(null);
   const [draggedPointIndex, setDraggedPointIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -37,6 +41,17 @@ export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinish
     }
   }, [activeLine, activeRouteId, draggedPointIndex, tempPoints]);
 
+  const undoLastPoint = useCallback(() => {
+    if (!activeRouteId) return;
+    const currentPoints = currentPointsRef.current;
+    if (currentPoints.length === 0) return;
+    const newPoints = currentPoints.slice(0, -1);
+    setTempPoints(newPoints);
+    onUpdateLine(activeRouteId, newPoints);
+  }, [activeRouteId, onUpdateLine]);
+
+  useImperativeHandle(ref, () => ({ undoLastPoint }), [undoLastPoint]);
+
   useEffect(() => {
     if (!activeRouteId) return;
 
@@ -49,66 +64,33 @@ export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinish
         onFinishDrawing();
       } else if (e.key === "Backspace" || e.key === "Delete") {
         e.preventDefault();
-        const currentPoints = currentPointsRef.current;
-        if (currentPoints.length > 0) {
-          const newPoints = currentPoints.slice(0, -1);
-          setTempPoints(newPoints);
-          onUpdateLine(activeRouteId, newPoints);
-        }
+        undoLastPoint();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeRouteId, onFinishDrawing, onUpdateLine]);
+  }, [activeRouteId, onFinishDrawing, undoLastPoint]);
 
-  const handleMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+  // Hover / next-segment preview only — dragging an existing point is handled by that
+  // point's own pointer-captured handlers below, so this bails out while a drag is live.
+  const handleContainerPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!activeRouteId || !activeLine) {
       if (mousePos) setMousePos(null);
       return;
     }
-    
+    if (draggedPointIndex !== null) return;
+
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
       setMousePos({ x, y });
-
-      if (draggedPointIndex !== null && tempPoints) {
-        setIsDragging(true);
-        const newPoints = [...tempPoints];
-        newPoints[draggedPointIndex] = { x, y };
-        setTempPoints(newPoints);
-      }
     }
   };
 
-  const handleMouseUp = (e: ReactMouseEvent) => {
-    if (draggedPointIndex !== null && activeRouteId) {
-      if (isDragging && tempPoints) {
-        onUpdateLine(activeRouteId, tempPoints);
-      }
-      setDraggedPointIndex(null);
-      
-      // Delay resetting isDragging to prevent triggering a click immediately
-      setTimeout(() => {
-        setIsDragging(false);
-      }, 0);
-    }
-  };
-
-  const handleMouseLeave = (e: ReactMouseEvent) => {
+  const handleContainerPointerLeave = () => {
     setMousePos(null);
-    if (draggedPointIndex !== null) {
-      handleMouseUp(e);
-    }
-  };
-
-  const handleMouseDownOnPoint = (e: ReactMouseEvent, index: number) => {
-    if (e.button !== 0) return; // Only left click
-    e.stopPropagation();
-    setDraggedPointIndex(index);
-    setIsDragging(false);
   };
 
   const handleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
@@ -119,7 +101,7 @@ export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinish
       const rect = containerRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
-      
+
       const currentPoints = tempPoints ?? activeLine.points;
       const newPoints = [...currentPoints, { x, y }];
       setTempPoints(newPoints);
@@ -130,21 +112,60 @@ export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinish
   const handleContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (!activeRouteId || !activeLine) return;
     e.preventDefault();
-    const currentPoints = tempPoints ?? activeLine.points;
-    if (currentPoints.length === 0) return;
-    
-    const newPoints = currentPoints.slice(0, -1);
+    undoLastPoint();
+  };
+
+  // Pointer capture keeps move/up targeted at the point that started the drag, wherever
+  // the finger/cursor physically goes — same technique as useDragAndDrop's grip handle,
+  // and required for touch since a dragging finger isn't guaranteed to stay over this
+  // circle on every move event.
+  const handlePointerDownOnPoint = (e: ReactPointerEvent<SVGCircleElement>, index: number) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDraggedPointIndex(index);
+    setIsDragging(false);
+  };
+
+  const handlePointDrag = (e: ReactPointerEvent<SVGCircleElement>) => {
+    if (draggedPointIndex === null || !tempPoints || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+
+    setIsDragging(true);
+    setMousePos({ x, y });
+    const newPoints = [...tempPoints];
+    newPoints[draggedPointIndex] = { x, y };
     setTempPoints(newPoints);
-    onUpdateLine(activeRouteId, newPoints);
+  };
+
+  const handlePointDragEnd = () => {
+    if (draggedPointIndex !== null && activeRouteId) {
+      if (isDragging && tempPoints) {
+        onUpdateLine(activeRouteId, tempPoints);
+      }
+      setDraggedPointIndex(null);
+
+      // Delay resetting isDragging to prevent triggering a click immediately
+      setTimeout(() => {
+        setIsDragging(false);
+      }, 0);
+    }
+  };
+
+  const handlePointDragCancel = () => {
+    setDraggedPointIndex(null);
+    setIsDragging(false);
   };
 
   return (
-    <div 
+    <div
       ref={containerRef}
       className={`absolute inset-0 w-full h-full z-10 ${activeRouteId ? (draggedPointIndex !== null ? 'cursor-grabbing' : 'cursor-crosshair') : 'cursor-default'}`}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseLeave}
+      style={{ touchAction: activeRouteId ? 'none' : 'auto' }}
+      onPointerMove={handleContainerPointerMove}
+      onPointerLeave={handleContainerPointerLeave}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
     >
@@ -203,17 +224,20 @@ export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinish
                   stroke={color}
                   strokeWidth={2}
                   className="cursor-grab hover:scale-125 transition-transform origin-center"
-                  style={{ pointerEvents: 'auto', transformOrigin: `${p.x * 100}% ${p.y * 100}%` }}
-                  onMouseDown={(e) => handleMouseDownOnPoint(e, i)}
+                  style={{ pointerEvents: 'auto', touchAction: 'none', transformOrigin: `${p.x * 100}% ${p.y * 100}%` }}
+                  onPointerDown={(e) => handlePointerDownOnPoint(e, i)}
+                  onPointerMove={handlePointDrag}
+                  onPointerUp={handlePointDragEnd}
+                  onPointerCancel={handlePointDragCancel}
                   onClick={(e) => e.stopPropagation()} // Prevent adding new point when clicking circle
                 />
               ))}
 
               {/* Label drawn ON the first point */}
               {renderPoints.length > 0 && (
-                <svg 
-                  x={`${renderPoints[0].x * 100}%`} 
-                  y={`${renderPoints[0].y * 100}%`} 
+                <svg
+                  x={`${renderPoints[0].x * 100}%`}
+                  y={`${renderPoints[0].y * 100}%`}
                   style={{ overflow: 'visible', pointerEvents: 'none' }}
                 >
                   {/* Label Rect */}
@@ -260,4 +284,4 @@ export function TopoVectorCanvas({ scheme, activeRouteId, onUpdateLine, onFinish
       </svg>
     </div>
   );
-}
+});

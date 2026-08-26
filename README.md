@@ -2,6 +2,12 @@
 
 ### Uruchomienie w Dockerze
 
+1. Skopiuj `.env.example` do `.env` (docker-compose.yml podstawia stamtąd zmienne, np. `MONGO_USER`/`MONGO_PASSWORD`/`MONGO_PORT` — bez tego pliku stack nie wstanie poprawnie):
+
+```bash
+cp .env.example .env
+```
+
 1. Zbuduj i odpal cały stack:
 
 ```bash

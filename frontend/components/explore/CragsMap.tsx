@@ -1,6 +1,7 @@
 "use client";
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import type { Crag } from "@/types/api";
@@ -18,6 +19,48 @@ const icon = L.icon({
   shadowSize: [41, 41]
 });
 
+// A small blue dot, distinct from the crag pins, marking where the browser thinks the
+// user is — not a real Leaflet marker icon since it needs no shadow/anchor fuss.
+const userLocationIcon = L.divIcon({
+  className: "",
+  html: '<div style="width:16px;height:16px;border-radius:50%;background:#3b82f6;border:3px solid white;box-shadow:0 0 0 2px rgba(59,130,246,0.5)"></div>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
+// The zoom level a fresh MapContainer mounts with can't be changed via its `center`/
+// `zoom` props after the fact (react-leaflet only reads those once, on mount) — moving
+// the view once geolocation resolves needs the imperative map instance from useMap().
+function LocateUser() {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return;
+
+    let cancelled = false;
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (cancelled) return;
+        const coords: [number, number] = [position.coords.latitude, position.coords.longitude];
+        map.flyTo(coords, 10);
+        L.marker(coords, { icon: userLocationIcon, interactive: false, keyboard: false }).addTo(map);
+      },
+      () => {
+        // Denied, unavailable, or timed out — the map just stays on its existing
+        // default view. This is a routine, expected outcome (not every visitor wants
+        // to share their location), so it's not worth an error toast.
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 10 * 60 * 1000 }
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [map]);
+
+  return null;
+}
+
 interface CragsMapProps {
   crags: Crag[];
 }
@@ -26,24 +69,26 @@ export default function CragsMap({ crags }: CragsMapProps) {
   const t = useTranslations("Explore");
   const cragsWithLocation = crags.filter(c => c.location && c.location.coordinates.length === 2);
 
-  // Default center: Europe
+  // Default center: Europe. Overridden by LocateUser once the browser reports where the
+  // visitor actually is — this is just what renders before/without that.
   const defaultCenter: [number, number] = [50.0, 15.0];
-  const center: [number, number] = cragsWithLocation.length > 0 
+  const center: [number, number] = cragsWithLocation.length > 0
     ? [cragsWithLocation[0].location!.coordinates[1], cragsWithLocation[0].location!.coordinates[0]]
     : defaultCenter;
 
   return (
     <div className="w-full h-full min-h-[500px] rounded-3xl overflow-hidden shadow-lg border border-white/10 relative z-0">
-      <MapContainer 
-        center={center} 
-        zoom={5} 
-        scrollWheelZoom={true} 
+      <MapContainer
+        center={center}
+        zoom={5}
+        scrollWheelZoom={true}
         className="w-full h-full"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <LocateUser />
         {cragsWithLocation.map((crag) => {
           const lat = crag.location!.coordinates[1];
           const lng = crag.location!.coordinates[0];

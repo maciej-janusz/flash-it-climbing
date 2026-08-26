@@ -35,14 +35,14 @@ export default function VerifyEmailPage() {
           const redirectUrl = localStorage.getItem("post_verify_redirect");
           if (redirectUrl) {
             localStorage.removeItem("post_verify_redirect");
-            router.push(redirectUrl as any);
+            router.push(redirectUrl);
           } else if (user && user.is_profile_completed) {
             router.push("/profile");
           } else {
             router.push("/profile-setup");
           }
         }, 2000);
-      } catch (err: unknown) {
+      } catch {
         // If the error is 400 Bad Request, it might mean the token was already used or expired.
         // If the user's account is already verified (e.g. from the first StrictMode request),
         // we can check if they are already verified and set success.
@@ -52,7 +52,7 @@ export default function VerifyEmailPage() {
             const redirectUrl = localStorage.getItem("post_verify_redirect");
             if (redirectUrl) {
               localStorage.removeItem("post_verify_redirect");
-              router.push(redirectUrl as any);
+              router.push(redirectUrl);
             } else if (user.is_profile_completed) {
               router.push("/profile");
             } else {

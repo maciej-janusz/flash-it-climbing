@@ -99,9 +99,19 @@ async def test_delete_beta_atomic_cleanup(test_user, test_route):
     beta_data = await BetaDocsCoreService.create_beta(payload, test_user)
     beta_id_str = str(beta_data["id"])
     
-    scheme_item = RouteScheme(image_url="http://s3/scheme.png", canvas_url="http://s3/canvas.png", height=100, width=200, holds=[])
+    scheme_item = RouteScheme(image_url="", canvas_url=None, height=0, width=0, holds=[])
     await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(order=-1, data=scheme_item), test_user)
-    
+
+    # insert_section deliberately refuses client-supplied storage URLs, so stand in for
+    # the upload endpoints and attach the URLs the way they really get set.
+    db_beta = await BetaDocument.get(beta_data["id"])
+    db_beta.items[0].image_url = "http://s3/scheme.png"
+    db_beta.items[0].canvas_url = "http://s3/canvas.png"
+    db_beta.items[0].width = 200
+    db_beta.items[0].height = 100
+    await db_beta.save()
+
+
     with patch("app.services.betadocs.core.StorageService.delete_file") as mock_delete:
         await BetaDocsCoreService.delete_beta(beta_id_str, test_user)
         

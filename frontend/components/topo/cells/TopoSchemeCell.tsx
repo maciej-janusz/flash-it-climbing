@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { Undo2 } from "lucide-react";
 import { TopoPoint, TopoScheme } from "@/types/topo";
 import { TopoRouteTable } from "./scheme/TopoRouteTable";
-import { TopoVectorCanvas } from "./scheme/TopoVectorCanvas";
+import { TopoVectorCanvas, TopoVectorCanvasHandle } from "./scheme/TopoVectorCanvas";
 import { topoApi } from "@/lib/api/topoApi";
 import { showToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
-import { UploadCloud, Image as ImageIcon, Loader2, Layers, Plus } from "lucide-react";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { SchemeImageUpload } from "@/components/ui/SchemeImageUpload";
 
@@ -27,6 +27,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
   const isFirstRender = useRef(true);
   const onChangeRef = useRef(onChange);
+  const vectorCanvasRef = useRef<TopoVectorCanvasHandle>(null);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -159,12 +160,20 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
                     })}
                   </span>
                 </div>
-                <button 
-                  onClick={() => setActiveRouteId(null)}
-                  className="btn-primary px-5 py-2 rounded-lg shadow-[0_0_15px_rgba(242,92,5,0.3)] uppercase tracking-wider text-xs"
-                >
-                  {t("scheme_finish_drawing")}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => vectorCanvasRef.current?.undoLastPoint()}
+                    className="btn-secondary flex items-center gap-1.5 px-4 py-2 rounded-lg uppercase tracking-wider text-xs"
+                  >
+                    <Undo2 className="w-3.5 h-3.5" /> {t("scheme_undo_point")}
+                  </button>
+                  <button
+                    onClick={() => setActiveRouteId(null)}
+                    className="btn-primary px-5 py-2 rounded-lg shadow-[0_0_15px_rgba(242,92,5,0.3)] uppercase tracking-wider text-xs"
+                  >
+                    {t("scheme_finish_drawing")}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -181,9 +190,10 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
                   className="w-full h-full object-cover pointer-events-none block"
                 />
                 
-                <TopoVectorCanvas 
-                  scheme={scheme} 
-                  activeRouteId={activeRouteId} 
+                <TopoVectorCanvas
+                  ref={vectorCanvasRef}
+                  scheme={scheme}
+                  activeRouteId={activeRouteId}
                   onUpdateLine={handleUpdateLine}
                   onFinishDrawing={() => setActiveRouteId(null)}
                 />

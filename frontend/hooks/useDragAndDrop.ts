@@ -1,14 +1,15 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 
 export function useDragAndDrop<T>(
-  items: T[], 
-  setItems: (items: T[]) => void, 
+  items: T[],
+  setItems: (items: T[]) => void,
   onReorder: (oldIndex: number, newIndex: number) => Promise<void>
 ) {
   const [draggedIndex, setDraggedIndexState] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  
+  const [dragOverIndex, setDragOverIndexState] = useState<number | null>(null);
+
   const draggedIndexRef = useRef<number | null>(null);
+  const dragOverIndexRef = useRef<number | null>(null);
   const itemsRef = useRef<T[]>(items);
 
   useEffect(() => {
@@ -20,36 +21,32 @@ export function useDragAndDrop<T>(
     setDraggedIndexState(index);
   };
 
-  const handleDragStart = (e: React.DragEvent, index: number, onFocus?: () => void) => {
+  const setDragOverIndex = (index: number | null) => {
+    dragOverIndexRef.current = index;
+    setDragOverIndexState(index);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent, index: number, onFocus?: () => void) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     setDraggedIndex(index);
     if (onFocus) onFocus();
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', index.toString());
   };
 
-  const handleDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
+  const handlePointerMove = (e: React.PointerEvent) => {
     if (draggedIndexRef.current === null) return;
-    if (draggedIndexRef.current !== index) {
-      setDragOverIndex(index);
-    }
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = hit?.closest<HTMLElement>('[data-drop-index]');
+    if (!cell) return;
+    const overIndex = Number(cell.dataset.dropIndex);
+    setDragOverIndex(overIndex === draggedIndexRef.current ? null : overIndex);
   };
 
-  const handleDrop = async (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    if (draggedIndexRef.current === null || draggedIndexRef.current === index) return;
-
-    const oldIndex = draggedIndexRef.current;
-    const newIndex = index;
-
+  const commitDrop = useCallback(async (oldIndex: number, newIndex: number) => {
     const newItems = [...itemsRef.current];
     const [draggedItem] = newItems.splice(oldIndex, 1);
     newItems.splice(newIndex, 0, draggedItem);
-
     setItems(newItems);
-    setDraggedIndex(null);
-    setDragOverIndex(null);
 
     try {
       await onReorder(oldIndex, newIndex);
@@ -58,9 +55,18 @@ export function useDragAndDrop<T>(
       // Revert if failed
       setItems(itemsRef.current);
     }
+  }, [onReorder, setItems]);
+
+  const handlePointerUp = () => {
+    const oldIndex = draggedIndexRef.current;
+    const newIndex = dragOverIndexRef.current;
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+    if (oldIndex === null || newIndex === null || oldIndex === newIndex) return;
+    commitDrop(oldIndex, newIndex);
   };
 
-  const handleDragEnd = () => {
+  const handlePointerCancel = () => {
     setDraggedIndex(null);
     setDragOverIndex(null);
   };
@@ -68,9 +74,9 @@ export function useDragAndDrop<T>(
   return {
     draggedIndex,
     dragOverIndex,
-    handleDragStart,
-    handleDragOver,
-    handleDrop,
-    handleDragEnd,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel,
   };
 }

@@ -3,6 +3,7 @@
 import { PublicUser, TagOut } from "@/types/api";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { metadataApi } from "@/lib/api/metadataApi";
 
 interface ProfileStatsProps {
   user: PublicUser;
@@ -14,14 +15,7 @@ export function ProfileStats({ user }: ProfileStatsProps) {
   const [tags, setTags] = useState<TagOut[]>([]);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
-      headers: { "Accept-Language": locale }
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setTags(data);
-      })
-      .catch(console.error);
+    metadataApi.getTags(locale).then(setTags);
   }, [locale]);
 
   return (

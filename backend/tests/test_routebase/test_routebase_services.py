@@ -104,16 +104,145 @@ async def test_batch_add_routes_and_crags(db, test_user):
         CragCreate(name="Ceuse", area="Hautes-Alpes", country_id=country.id),
         CragCreate(name="Fontainebleau", area="Paris", country_id=country.id)
     ]
-    crags = await RoutebaseService.add_crags(crag_payloads, test_user)
-    assert len(crags) == 2
-    assert crags[0].name == "Ceuse"
-    assert crags[1].name == "Fontainebleau"
+    crag_result = await RoutebaseService.add_crags(crag_payloads, test_user)
+    assert crag_result.skipped == []
+    crags = crag_result.created
+    assert [c.name for c in crags] == ["Ceuse", "Fontainebleau"]
     
     route_payloads = [
         RouteCreate(name="Biographie", grade="9a+", crag_id=crags[0].id, type=RouteType.LEAD),
         RouteCreate(name="La Marie-Rose", grade="6a", crag_id=crags[1].id, type=RouteType.BOULDER)
     ]
-    routes = await RoutebaseService.add_routes(route_payloads, test_user)
-    assert len(routes) == 2
-    assert routes[0].name == "Biographie"
-    assert routes[1].name == "La Marie-Rose"
+    result = await RoutebaseService.add_routes(route_payloads, test_user)
+    assert result.skipped == []
+    assert [r.name for r in result.created] == ["Biographie", "La Marie-Rose"]
+
+
+async def test_batch_add_routes_reports_each_row(db, test_user):
+    """A guidebook paste always contains routes that already exist.
+
+    The rows around them still have to land, and the caller has to be told which ones
+    did not — failing the whole request used to lose the entire batch over one name.
+    """
+    from beanie import PydanticObjectId
+    from app.schemas.routebase import BatchSkipReason
+
+    country = CountryDocument(name="Spain", flag="ES")
+    await country.insert()
+    crag = (await RoutebaseService.add_crags(
+        [CragCreate(name="Siurana", area="Tarragona", country_id=country.id)], test_user)).created[0]
+
+    await RoutebaseService.add_routes(
+        [RouteCreate(name="La Rambla", grade="9a+", crag_id=crag.id, type=RouteType.LEAD)], test_user)
+
+    result = await RoutebaseService.add_routes([
+        RouteCreate(name="Fresh One", grade="7a", crag_id=crag.id, type=RouteType.LEAD),
+        RouteCreate(name="La Rambla", grade="9a+", crag_id=crag.id, type=RouteType.LEAD),   # already there
+        RouteCreate(name="Fresh Two", grade="7b", crag_id=crag.id, type=RouteType.LEAD),
+        RouteCreate(name="Homeless", grade="6a", crag_id=PydanticObjectId(), type=RouteType.LEAD),
+    ], test_user)
+
+    assert [r.name for r in result.created] == ["Fresh One", "Fresh Two"]
+    assert [(s.index, s.name, s.reason) for s in result.skipped] == [
+        (1, "La Rambla", BatchSkipReason.DUPLICATE),
+        (3, "Homeless", BatchSkipReason.UNKNOWN_PARENT),
+    ]
+
+    # the crag counter must only count what actually landed
+    refreshed = await CragDocument.get(crag.id)
+    assert refreshed.routes_cnt == 3
+
+
+async def test_batch_add_routes_handles_an_all_duplicate_paste(db, test_user):
+    country = CountryDocument(name="Italy", flag="IT")
+    await country.insert()
+    crag = (await RoutebaseService.add_crags(
+        [CragCreate(name="Arco", area="Trentino", country_id=country.id)], test_user)).created[0]
+
+    payload = [RouteCreate(name="Zanzara", grade="6c", crag_id=crag.id, type=RouteType.LEAD)]
+    await RoutebaseService.add_routes(payload, test_user)
+    result = await RoutebaseService.add_routes(payload, test_user)
+
+    assert result.created == []
+    assert len(result.skipped) == 1
+
+
+async def test_batch_add_crags_reports_each_entry(db, test_user):
+    """Crags follow the same contract as routes."""
+    from beanie import PydanticObjectId
+    from app.schemas.routebase import BatchSkipReason
+
+    country = CountryDocument(name="Norway", flag="NO")
+    await country.insert()
+
+    first = await RoutebaseService.add_crags(
+        [CragCreate(name="Flatanger", area="Trondelag", country_id=country.id)], test_user)
+    assert len(first.created) == 1
+
+    result = await RoutebaseService.add_crags([
+        CragCreate(name="Hanshelleren", area="Trondelag", country_id=country.id),
+        CragCreate(name="Flatanger", area="Trondelag", country_id=country.id),   # already there
+        CragCreate(name="Nowhere", area="Nowhere", country_id=PydanticObjectId()),
+    ], test_user)
+
+    assert [c.name for c in result.created] == ["Hanshelleren"]
+    assert [(s.index, s.name, s.reason) for s in result.skipped] == [
+        (1, "Flatanger", BatchSkipReason.DUPLICATE),
+        (2, "Nowhere", BatchSkipReason.UNKNOWN_PARENT),
+    ]
+
+
+async def test_batch_reports_malformed_entries_instead_of_rejecting_the_paste(db, test_user):
+    """One unusable entry must not cost the caller the other 199.
+
+    The endpoints take raw objects and validate each one here for exactly this reason:
+    handing the list to FastAPI would answer a single bad grade with a 422 for the whole
+    request, and without a position the caller cannot tell which entry to fix.
+    """
+    from app.schemas.routebase import BatchSkipReason
+
+    country = CountryDocument(name="Austria", flag="AT")
+    await country.insert()
+    crag = (await RoutebaseService.add_crags(
+        [{"name": "Schleierwasserfall", "area": "Tirol", "country_id": str(country.id)}], test_user)).created[0]
+
+    result = await RoutebaseService.add_routes([
+        {"name": "Weisse Rose", "grade": "8b", "crag_id": str(crag.id), "type": "lead"},
+        {"name": "Bad Grade", "grade": "ZZZ", "crag_id": str(crag.id), "type": "lead"},
+        {"grade": "7a", "crag_id": str(crag.id), "type": "lead"},               # no name at all
+        {"name": "Bad Crag Id", "grade": "7a", "crag_id": "not-an-id", "type": "lead"},
+        {"name": "Fine Too", "grade": "7c", "crag_id": str(crag.id), "type": "lead"},
+    ], test_user)
+
+    assert [r.name for r in result.created] == ["Weisse Rose", "Fine Too"]
+    assert [(s.index, s.name, s.reason) for s in result.skipped] == [
+        (1, "Bad Grade", BatchSkipReason.INVALID),
+        (2, "(unnamed)", BatchSkipReason.INVALID),
+        (3, "Bad Crag Id", BatchSkipReason.INVALID),
+    ]
+    # the caller is told which field to fix, not just that something was wrong
+    assert result.skipped[0].message.startswith("grade:")
+    assert result.skipped[1].message.startswith("name:")
+    assert result.skipped[2].message.startswith("crag_id:")
+
+    refreshed = await CragDocument.get(crag.id)
+    assert refreshed.routes_cnt == 2
+
+
+async def test_batch_add_crags_reports_malformed_entries(db, test_user):
+    from app.schemas.routebase import BatchSkipReason
+
+    country = CountryDocument(name="Switzerland", flag="CH")
+    await country.insert()
+
+    result = await RoutebaseService.add_crags([
+        {"name": "Magic Wood", "area": "Graubunden", "country_id": str(country.id)},
+        {"name": "X", "area": "Graubunden", "country_id": str(country.id)},     # name too short
+        "not an object at all",
+    ], test_user)
+
+    assert [c.name for c in result.created] == ["Magic Wood"]
+    assert [(s.index, s.name, s.reason) for s in result.skipped] == [
+        (1, "X", BatchSkipReason.INVALID),
+        (2, "(unnamed)", BatchSkipReason.INVALID),
+    ]

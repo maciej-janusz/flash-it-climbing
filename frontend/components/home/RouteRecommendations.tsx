@@ -5,7 +5,7 @@ import { Route } from "@/types/api";
 import { routebaseApi } from "@/lib/api/routebaseApi";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { MapPin, TrendingUp, Sparkles, Navigation } from "lucide-react";
+import { MapPin, TrendingUp, Sparkles } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 
 export function RouteRecommendations() {

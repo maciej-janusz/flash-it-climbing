@@ -3,30 +3,11 @@ import uuid
 from enum import Enum
 from pydantic import Field
 from typing import Literal, Optional, Union, Annotated, List
-from app.schemas.utils import BasicModel, IndexedModel, PyObjectId
+from app.schemas.utils import BasicModel, IndexedModel, PyObjectId, TagSlug, MAX_TAGS_PER_FIELD
 
-class FormationType(str, Enum):
-    OVERHANG = "overhang"
-    ROOF = "roof"
-    VERTICAL = "vertical"
-    SLAB = "slab"
-    DIHEDRAL = "dihedral"
-    CRACK = "crack"
-    CHIMNEY = "chimney"
-
-class StyleType(str, Enum):
-    CRIMPY = "crimpy"
-    SLOPERY = "slopery"
-    PINCHY = "pinchy"
-    POCKETY = "pockety"
-    JUGGY = "juggy"
-    POWERFUL = "powerful"
-    TECHNICAL = "technical"
-    DYNAMIC = "dynamic"
-    STATIC = "static"
-    ENDURANCE = "endurance"
-    BALANCE = "balance"
-    SHOULDERY = "shouldery"
+# A scheme is stored inline in its parent document, so its overlay has to stay bounded.
+MAX_LINES_PER_SCHEME = 200
+MAX_POINTS_PER_LINE = 100
 
 class ItemType(str, Enum):
     DESC = "desc"
@@ -68,15 +49,15 @@ class TopoPoint(BasicModel):
 class TopoRouteMetadata(BasicModel):
     length: Optional[int] = Field(None, ge=0, description="Length [m]")
     safety: Optional[str] = Field(None, description="Route safety")
-    formations: List[PyObjectId] = Field(default_factory=list, description="Formation")
-    styles: List[PyObjectId] = Field(default_factory=list, description="Climbing style")
+    formations: List[TagSlug] = Field(default_factory=list, max_length=MAX_TAGS_PER_FIELD, description="Formation tag slugs")
+    styles: List[TagSlug] = Field(default_factory=list, max_length=MAX_TAGS_PER_FIELD, description="Climbing style tag slugs")
     bolts_count: Optional[int] = Field(None, ge=0, description="Liczba wpinek podana przez autora")
 
 class TopoLine(BasicModel):
     id: str = Field(default_factory=lambda: uuid.uuid4().hex[:8], description="Unique ID of the line")
     route_id: Optional[PyObjectId] = Field(None, description="ID of the associated route")
     number: Optional[int] = Field(None, description="Number of the route on the topo")
-    points: List[TopoPoint] = Field([], description="Vector points making up the polyline")
+    points: List[TopoPoint] = Field([], max_length=MAX_POINTS_PER_LINE, description="Vector points making up the polyline")
     metadata: TopoRouteMetadata = Field(default_factory=TopoRouteMetadata)
 
 class TopoScheme(BasicModel):
@@ -86,9 +67,69 @@ class TopoScheme(BasicModel):
     thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
     height: int = Field(..., description="height of image")
     width: int = Field(..., description="width of image")
-    lines: List[TopoLine] = Field([], description="Vector lines representing routes")
+    lines: List[TopoLine] = Field([], max_length=MAX_LINES_PER_SCHEME, description="Vector lines representing routes")
 
 TopoItem = Annotated[Union[TopoMedia, TopoDesc, TopoScheme], Field(discriminator="item_type")]
+
+
+class TopoDescCreate(BasicModel):
+    item_type: Literal[ItemType.DESC] = ItemType.DESC
+    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
+    description: str = Field("", max_length=20000)
+
+    def to_item(self) -> TopoDesc:
+        return TopoDesc(ref_id=self.ref_id, description=self.description)
+
+
+class ImageMediaCreate(BasicModel):
+    """An image section is created empty; the file arrives via the media upload endpoint."""
+    media_type: Literal[MediaType.IMAGE] = MediaType.IMAGE
+    alt_text: str = Field("", max_length=512, description="Alternative text for the image")
+
+    def to_content(self) -> ImageMedia:
+        return ImageMedia(url="", thumbnail_url=None, width=0, height=0, alt_text=self.alt_text)
+
+
+class VideoMediaCreate(BasicModel):
+    """Only the platform URL; thumbnail and duration are resolved from the provider."""
+    media_type: Literal[MediaType.VIDEO] = MediaType.VIDEO
+    video_url: str = Field(..., max_length=2048, description="YouTube or Vimeo URL")
+
+    def to_content(self) -> VideoMedia:
+        return VideoMedia(video_url=self.video_url, thumbnail_url="", duration_seconds=0)
+
+
+class TopoMediaCreate(BasicModel):
+    item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
+    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
+    content: Annotated[Union[ImageMediaCreate, VideoMediaCreate], Field(discriminator="media_type")]
+
+    def to_item(self) -> TopoMedia:
+        return TopoMedia(ref_id=self.ref_id, content=self.content.to_content())
+
+
+class TopoSchemeCreate(BasicModel):
+    """A scheme is created without a background; the image arrives from an upload."""
+    item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
+    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
+    lines: List[TopoLine] = Field([], max_length=MAX_LINES_PER_SCHEME, description="Vector lines representing routes")
+
+    def to_item(self) -> TopoScheme:
+        return TopoScheme(
+            ref_id=self.ref_id,
+            image_url="",
+            thumbnail_url=None,
+            width=0,
+            height=0,
+            lines=self.lines,
+        )
+
+
+TopoItemCreate = Annotated[
+    Union[TopoMediaCreate, TopoDescCreate, TopoSchemeCreate],
+    Field(discriminator="item_type"),
+]
+
 
 class TopoSetName(BasicModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the topo")
@@ -98,7 +139,7 @@ class TopoCreate(BasicModel):
 
 class SectionInsert(BasicModel):
     order: int = Field(-1, ge=-1, description="Order of the element. -1 means at the end")
-    data: TopoItem = Field(..., description="Data of the topo item")
+    data: TopoItemCreate = Field(..., description="Data of the topo item")
 
 class SectionDelete(BasicModel):
     order: int = Field(..., ge=0, description="Order of the element")

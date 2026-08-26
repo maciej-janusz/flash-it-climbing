@@ -78,7 +78,7 @@ export async function api(path: string, options?: RequestInit) {
   return res;
 }
 
-export function normalizeId<T extends Record<string, any>>(item: T): T & { id: string } {
+export function normalizeId<T extends Record<string, unknown>>(item: T): T & { id: string } {
   if (!item) return item as T & { id: string };
   return { ...item, id: (item.id ?? item._id ?? "").toString() };
 }

@@ -1,8 +1,9 @@
 from functools import lru_cache
-from typing import Optional
-from pydantic import Field
+from typing import List, Optional
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from fastapi_users import fastapi_users
+
+INSECURE_DEFAULTS = {"secretkey", "generate_your_own_secret_key_here", "", "changeme"}
 
 
 class Settings(BaseSettings):
@@ -24,6 +25,9 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://redis:6379", description="Redis connection URL")
 
     auth_secret: str = Field(default="secretkey", description="Auth secret")
+    session_lifetime_seconds: int = Field(
+        default=604800, ge=300, description="How long a login lasts, in seconds (default 7 days)"
+    )
     
     google_client_id: str = Field(default="mock_google_client_id", description="Google OAuth Client ID")
     google_client_secret: str = Field(default="mock_google_client_secret", description="Google OAuth Client Secret")
@@ -51,11 +55,48 @@ class Settings(BaseSettings):
         return "production" if self.api_base_url.startswith("https://") else "development"
 
     @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @property
+    def cors_origins(self) -> List[str]:
+        """Origins allowed to send credentialed requests.
+        """
+        if self.is_production:
+            return [self.frontend_url]
+        return list(
+            dict.fromkeys([self.frontend_url, "http://localhost:3000", "http://127.0.0.1:3000"])
+        )
+
+    @property
     def mongo_uri(self) -> str:
         return (
             f"mongodb://{self.mongo_user}:{self.mongo_password}"
             f"@{self.mongo_host}:{self.mongo_port}/?authSource=admin"
         )
+
+    @model_validator(mode="after")
+    def reject_insecure_production_config(self) -> "Settings":
+        """Fail fast rather than booting a production instance with dev placeholders."""
+        if not self.is_production:
+            return self
+
+        problems = []
+        if self.auth_secret in INSECURE_DEFAULTS:
+            problems.append("AUTH_SECRET is unset or still the example value")
+        if not self.frontend_url.startswith("https://"):
+            problems.append("FRONTEND_URL must be an https:// URL in production")
+        if self.mongo_password in INSECURE_DEFAULTS or self.mongo_password == "flashitpassword":
+            problems.append("MONGO_PASSWORD is still a default value")
+        if self.s3_secret_key in INSECURE_DEFAULTS or self.s3_secret_key == "flashit_password":
+            problems.append("S3_SECRET_KEY is still a default value")
+
+        if problems:
+            raise ValueError(
+                "Refusing to start with an insecure production configuration: "
+                + "; ".join(problems)
+            )
+        return self
 
 
 @lru_cache

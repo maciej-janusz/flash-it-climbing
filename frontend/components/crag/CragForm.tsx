@@ -54,7 +54,11 @@ export function CragForm({ countries, value, onChange }: CragFormProps) {
             placeholder={t('crag_name_placeholder')}
             value={value.name}
             onChange={(e) => handleChange("name", e.target.value)}
-            error={value.name && value.name.trim().length < 2 ? t('min_2_chars') : undefined}
+            error={
+              value.name === "" ? t('name_required') :
+              value.name.trim().length < 2 ? t('min_2_chars') :
+              undefined
+            }
           />
         </div>
 
@@ -65,7 +69,11 @@ export function CragForm({ countries, value, onChange }: CragFormProps) {
             placeholder={t('crag_area_placeholder')}
             value={value.area}
             onChange={(e) => handleChange("area", e.target.value)}
-            error={value.area && value.area.trim().length < 2 ? t('min_2_chars') : undefined}
+            error={
+              value.area === "" ? t('area_required') :
+              value.area.trim().length < 2 ? t('min_2_chars') :
+              undefined
+            }
           />
         </div>
 

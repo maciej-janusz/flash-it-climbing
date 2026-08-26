@@ -11,7 +11,7 @@ interface TopoEditorCellRendererProps {
   topoId: string;
   cragId: string;
   isFocused: boolean;
-  updateSectionData: (id: string, partialData: any) => void;
+  updateSectionData: (id: string, partialData: Partial<TopoItem>) => void;
   handleStatusChange: (id: string, status: {title: string, hint: string} | null) => void;
   withSaveState: <T>(fn: () => Promise<T>) => Promise<T>;
   allSections: { id: string; type: string; data: TopoItem }[];
@@ -29,16 +29,16 @@ export function TopoEditorCellRenderer({
   allSections
 }: TopoEditorCellRendererProps) {
   
-  switch (section.type) {
-    case 'text':
+  switch (section.data.item_type) {
+    case 'desc':
       return (
         <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px] cursor-text">
           <TextCell 
-            initialContent={(section.data as any).description} 
+            initialContent={section.data.description} 
             onChange={(description) => updateSectionData(section.id, { description })}
             isFocused={isFocused} 
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
-            allSections={allSections as any}
+            allSections={allSections}
           />
         </div>
       );
@@ -46,7 +46,7 @@ export function TopoEditorCellRenderer({
       return (
         <div className="w-full">
           <MediaCell 
-            initialData={{ item_type: "media", content: (section.data as any).content } as any}
+            initialData={{ item_type: "media", content: section.data.content }}
             onChange={(data) => updateSectionData(section.id, { content: data.content })}
             isFocused={isFocused} 
             onStatusChange={(status) => handleStatusChange(section.id, status)} 
@@ -81,7 +81,7 @@ export function TopoEditorCellRenderer({
             topoId={topoId}
             sectionIndex={index}
             cragId={cragId}
-            initialScheme={section.data as any}
+            initialScheme={section.data}
             onChange={(newSchemeData) => updateSectionData(section.id, newSchemeData)}
           />
         </div>

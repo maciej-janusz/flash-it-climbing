@@ -7,8 +7,9 @@ from app.services.recommendations import RecommendationService
 from app.schemas.routebase import RouteOut
 from app.auth.auth_config import fastapi_users
 from app.models.users import UserDocument
+from app.schemas.utils import Limit
 
-router = APIRouter(prefix="/v1/recommendations", tags=["Recommendations"])
+router = APIRouter(tags=["Recommendations"])
 
 current_active_user_optional = fastapi_users.current_user(active=True, optional=True)
 
@@ -30,7 +31,7 @@ def user_key_builder(
 @cache(expire=3600, key_builder=user_key_builder)
 async def get_recommended_routes(
     request: Request,
-    limit: int = 20,
+    limit: Limit = 20,
     user: Optional[UserDocument] = Depends(current_active_user_optional)
 ):
     """

@@ -9,16 +9,19 @@ import { Link } from "@/i18n/routing";
 import { useToast } from "@/hooks/useToast";
 import { ProfileEditor } from "./ProfileEditor";
 import { ProfileDetails } from "./ProfileDetails";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import type { User as UserProfile } from "@/types/user";
 
 interface ProfileCardProps {
-  user: any;
-  refreshUser: () => Promise<void>;
+  user: UserProfile;
+  refreshUser: () => Promise<unknown>;
 }
 
 export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
   const t = useTranslations("Profile");
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [deleteAvatarPending, setDeleteAvatarPending] = useState(false);
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -48,13 +51,13 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
   };
 
   const handleDeleteAvatar = async () => {
-    if (!window.confirm(t("delete_avatar_confirm"))) return;
+    setDeleteAvatarPending(false);
     try {
       setIsSaving(true);
       await authApi.deleteAvatar();
       toast.success(t("avatar_deleted"));
       await refreshUser();
-    } catch (err) {
+    } catch {
       toast.error(t("delete_avatar_error"));
     } finally {
       setIsSaving(false);
@@ -93,6 +96,7 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
                 src={user.picture}
                 alt="Avatar"
                 fill
+                sizes="96px"
                 className="object-cover"
               />
             ) : (
@@ -109,7 +113,7 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
           </div>
           {isEditing && user?.picture && (
             <button
-              onClick={handleDeleteAvatar}
+              onClick={() => setDeleteAvatarPending(true)}
               disabled={isSaving}
               className="absolute -top-1 -right-1 bg-red-500 hover:bg-red-600 text-white p-1.5 rounded-full z-30 transition-colors shadow-lg disabled:opacity-50"
               title={t("delete_avatar")}
@@ -139,6 +143,16 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
           )}
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={deleteAvatarPending}
+        title={t("delete_avatar_title")}
+        message={t("delete_avatar_confirm")}
+        confirmLabel={t("confirm_delete")}
+        cancelLabel={t("cancel")}
+        onConfirm={handleDeleteAvatar}
+        onCancel={() => setDeleteAvatarPending(false)}
+      />
     </div>
   );
 }

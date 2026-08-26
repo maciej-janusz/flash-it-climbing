@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef, useActionState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useTranslations } from "next-intl";
 import { LoginRequestSchema, RegisterRequestSchema } from "@/types/api";
 import { useToast } from "@/hooks/useToast";
-import { loginAction, registerAction } from "@/components/auth/actions";
 import { authService } from "@/lib/auth";
 import { authApi } from "@/lib/api/authApi";
 import { useRouter, Link } from "@/i18n/routing";
@@ -30,7 +29,7 @@ export function AuthModalForm({
   onRegisteredSuccessChange,
   onForgotPasswordChange,
 }: AuthModalFormProps) {
-  const { refreshUser } = useAuth();
+  const { login, register } = useAuth();
   const t = useTranslations("Auth");
   const toast = useToast();
   const router = useRouter();
@@ -44,9 +43,7 @@ export function AuthModalForm({
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSubmitted, setForgotSubmitted] = useState(false);
   const [isForgotPending, setIsForgotPending] = useState(false);
-
-  const handledRegisterStateRef = useRef<any>(null);
-  const handledLoginStateRef = useRef<any>(null);
+  const [isPending, setIsPending] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
@@ -57,8 +54,6 @@ export function AuthModalForm({
       setShowForgotPassword(false);
       setForgotEmail("");
       setForgotSubmitted(false);
-      handledRegisterStateRef.current = null;
-      handledLoginStateRef.current = null;
       onRegisteredSuccessChange?.(false);
       onForgotPasswordChange?.(false);
     }
@@ -94,41 +89,51 @@ export function AuthModalForm({
   const isNameValid = (name: string) => name.trim().length >= 2;
   const isEmailValid = (emailStr: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr);
 
-  const [loginState, loginFormAction, isLoginPending] = useActionState(loginAction, null);
-  const [registerState, registerFormAction, isRegisterPending] = useActionState(registerAction, null);
-
-  const isPending = isLoginPending || isRegisterPending;
-
-  useEffect(() => {
-    if (!loginState || handledLoginStateRef.current === loginState) return;
-    handledLoginStateRef.current = loginState;
-
-    if (loginState.success) {
-      refreshUser().then(async () => {
+  const handleSubmit = async () => {
+    if (mode === "login") {
+      const parseRes = LoginRequestSchema.safeParse({ username: email, password });
+      if (!parseRes.success) {
+        toast.error(parseRes.error.errors[0].message || t("login_error"));
+        return;
+      }
+      setIsPending(true);
+      try {
+        // login() already refreshes the user and toasts success/error internally.
+        await login(parseRes.data);
         onClose();
-        toast.success(t("login_success"));
         const currentUser = await authService.getCurrentUser();
         if (currentUser && !currentUser.is_profile_completed) {
           router.push("/profile-setup");
         }
+      } catch {
+        // already toasted by login()
+      } finally {
+        setIsPending(false);
+      }
+    } else {
+      const parseRes = RegisterRequestSchema.safeParse({
+        email,
+        password,
+        full_name: fullName,
       });
-    } else if (!loginState.success) {
-      toast.error(loginState.error || t("login_error"));
+      if (!parseRes.success) {
+        toast.error(parseRes.error.errors[0].message || t("register_error"));
+        return;
+      }
+      setIsPending(true);
+      try {
+        // register() already toasts on error internally.
+        await register(parseRes.data);
+        setPassword("");
+        setIsRegisteredSuccess(true);
+        onRegisteredSuccessChange?.(true);
+      } catch {
+        // already toasted by register()
+      } finally {
+        setIsPending(false);
+      }
     }
-  }, [loginState, refreshUser, onClose, t, toast, router]);
-
-  useEffect(() => {
-    if (!registerState || handledRegisterStateRef.current === registerState) return;
-    handledRegisterStateRef.current = registerState;
-
-    if (registerState.success) {
-      setPassword("");
-      setIsRegisteredSuccess(true);
-      onRegisteredSuccessChange?.(true);
-    } else if (!registerState.success) {
-      toast.error(registerState.error || t("register_error"));
-    }
-  }, [registerState, t, toast, onRegisteredSuccessChange]);
+  };
 
   const canSubmit =
     mode === "login"
@@ -228,27 +233,7 @@ export function AuthModalForm({
 
   return (
     <form
-      action={() => {
-        if (mode === "login") {
-          const parseRes = LoginRequestSchema.safeParse({ username: email, password });
-          if (!parseRes.success) {
-            toast.error(parseRes.error.errors[0].message || t("login_error"));
-            return;
-          }
-          loginFormAction(parseRes.data);
-        } else {
-          const parseRes = RegisterRequestSchema.safeParse({
-            email,
-            password,
-            full_name: fullName,
-          });
-          if (!parseRes.success) {
-            toast.error(parseRes.error.errors[0].message || t("register_error"));
-            return;
-          }
-          registerFormAction(parseRes.data);
-        }
-      }}
+      action={() => handleSubmit()}
       className="space-y-4"
     >
       {mode === "register" && (

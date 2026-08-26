@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Image, Loader2 } from "lucide-react";
+import { Image as ImageIcon, Loader2 } from "lucide-react";
 import { BetaCard } from "./BetaCard";
 import { CreateBetaButton } from "./CreateBetaButton";
 import { CreateBetaEmptyState } from "./CreateBetaEmptyState";
@@ -76,7 +76,7 @@ export function BetaListSection({ route, initialBetas, hasMore: initialHasMore }
       ) : (
         <div className="glass-card p-12 md:p-20 rounded-[3rem] text-center border-dashed border-2 border-white/10 flex flex-col items-center justify-center bg-black/20">
           <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center mb-6">
-            <Image className="w-10 h-10 text-flash-text-disabled" />
+            <ImageIcon aria-hidden className="w-10 h-10 text-flash-text-disabled" />
           </div>
           <h3 className="text-2xl font-black text-white mb-3">{t("no_videos_title")}</h3>
           <p className="text-flash-text-muted text-lg max-w-lg mb-8 leading-relaxed">

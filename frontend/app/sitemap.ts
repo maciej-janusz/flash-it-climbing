@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { routebaseApi } from "@/lib/api/routebaseApi";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
 const locales = ["pl", "en"] as const;
@@ -10,7 +9,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   try {
-    const res = await fetch(`${process.env.INTERNAL_API_URL || "http://localhost:8000"}/api/v1/sitemap`, { cache: 'no-store' });
+    const res = await fetch(
+      `${process.env.INTERNAL_API_URL || "http://localhost:8000"}/v1/sitemap`,
+      { next: { revalidate: 3600 } },
+    );
     if (res.ok) {
       sitemapIds = await res.json();
     } else {

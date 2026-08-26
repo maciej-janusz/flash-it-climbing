@@ -41,3 +41,12 @@ CLAUDE.md
 .coverage
 htmlcov/
 
+
+# TypeScript incremental build cache
+*.tsbuildinfo
+
+# TypeScript incremental build cache — machine-local, changes on every build
+frontend/tsconfig.tsbuildinfo
+
+# Database dumps and media snapshots — every user record in the database lives here
+backups/

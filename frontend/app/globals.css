@@ -24,6 +24,13 @@
   --flash-bg: #050505;
   --flash-primary: #F25C05;
   --flash-text: #FFFFFF;
+
+  /* The single definition of how tall the sticky header is. It sets the header's own
+     height, and everything that has to sit below it — the mobile menu overlay, the
+     mobile search panel, the scheme editor toolbars — is positioned from the same
+     value. Change it here and the whole set moves together; nothing repeats the
+     number, so nothing can drift out of sync with it. */
+  --header-height: 96px;
 }
 
 body {
@@ -34,9 +41,31 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* iOS Safari zooms the whole page when a focused field's text is under 16px, and
+   never zooms back out — which is what makes a form feel like it "breaks" the layout
+   on an iPhone. Enforce the threshold on touch-primary devices; pointer-precise
+   screens keep the designed sizes. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 100%);
+  }
+}
+
 @layer utilities {
   .glass {
     @apply bg-flash-bg/60 backdrop-blur-xl border-flash-border/50;
+  }
+
+  /* Horizontal card rails scroll by swipe; the scrollbar is chrome, not affordance. */
+  .hide-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
   }
   
   .glass-card {

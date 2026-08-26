@@ -20,7 +20,7 @@ export function GoogleLoginButton({ onClose }: GoogleLoginButtonProps) {
       const returnUrl = search ? `${pathname}?${search}` : pathname;
       await googleLogin(returnUrl);
       onClose();
-    } catch (err) {
+    } catch {
       // handled inside googleLogin
     }
   };

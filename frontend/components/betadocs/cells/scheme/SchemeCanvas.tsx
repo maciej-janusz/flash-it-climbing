@@ -1,7 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { RouteScheme, Hold as BackendHold, HoldType } from '@/types/betadocs';
+import { Hold as BackendHold, HoldType } from '@/types/betadocs';
 import { Mode } from './SchemeToolMenu';
-import { cn } from "@/lib/utils/utils";
 
 interface Point { x: number; y: number }
 
@@ -40,12 +39,9 @@ interface SchemeCanvasProps {
   setCurrentHoldType: React.Dispatch<React.SetStateAction<HoldType>>;
   autoSwap: boolean;
   radius: number;
-  setRadius: React.Dispatch<React.SetStateAction<number>>;
   drawColor: string;
   drawSize: number;
-  setDrawSize: React.Dispatch<React.SetStateAction<number>>;
   eraserSize: number;
-  setEraserSize: React.Dispatch<React.SetStateAction<number>>;
   selectedHoldId: string | null;
   setSelectedHoldId: React.Dispatch<React.SetStateAction<string | null>>;
   onCanvasInit: (width: number, height: number) => void;
@@ -61,8 +57,8 @@ const generateId = () => Math.random().toString(36).substring(2, 9);
 
 export function SchemeCanvas({
   bgImage, savedCanvasUrl, holds, setHolds, strokes, setStrokes, rects, setRects, eraserStrokes, setEraserStrokes,
-  mode, currentHoldType, setCurrentHoldType, autoSwap, radius, setRadius, drawColor, drawSize, setDrawSize,
-  eraserSize, setEraserSize, selectedHoldId, setSelectedHoldId, onCanvasInit, emitChange, isFocused, containerRef, exportCanvasRef
+  mode, currentHoldType, setCurrentHoldType, autoSwap, radius, drawColor, drawSize,
+  eraserSize, selectedHoldId, setSelectedHoldId, onCanvasInit, emitChange, isFocused, containerRef, exportCanvasRef
 }: SchemeCanvasProps) {
 
   // Canvas Refs

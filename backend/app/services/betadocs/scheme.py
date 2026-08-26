@@ -1,7 +1,10 @@
 from typing import Optional
 from fastapi import HTTPException, UploadFile
 from app.models.users import UserDocument
-from app.schemas.betadocs import RouteScheme, SchemeUpdateResponse, CanvasUpdateResponse, AddHold, UpdateHold, UpdateAllHolds
+from app.schemas.betadocs import (
+    MAX_HOLDS_PER_SCHEME,
+    RouteScheme, SchemeUpdateResponse, CanvasUpdateResponse, AddHold, UpdateHold, UpdateAllHolds,
+)
 from app.services.storage import StorageService
 from .base import BetaDocsBaseService
 
@@ -76,7 +79,13 @@ class BetaDocsSchemeService(BetaDocsBaseService):
     async def add_hold(beta_id: str, section_id: int, payload: AddHold, user: UserDocument) -> None:
         beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
         item = BetaDocsSchemeService.get_section(beta, section_id, RouteScheme)
-        
+
+        if len(item.holds) >= MAX_HOLDS_PER_SCHEME:
+            raise HTTPException(
+                status_code=400,
+                detail=f"A scheme cannot have more than {MAX_HOLDS_PER_SCHEME} holds",
+            )
+
         if payload.order == -1:
             item.holds.append(payload.hold)
         else:

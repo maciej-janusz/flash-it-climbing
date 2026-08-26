@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Crag, GeoPoint } from "@/types/api";
 import { parseCoordinates } from "@/lib/utils/geo";
 import { useTranslations } from "next-intl";
-import { MapPin, Check, Loader2, Edit2, ExternalLink, X } from "lucide-react";
+import { MapPin, Loader2, Edit2, ExternalLink } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useToast } from "@/hooks/useToast";
 
@@ -53,8 +53,9 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
 
   if (isEditing) {
     return (
-      <div className="flex flex-col sm:flex-row items-center gap-4 w-full max-w-2xl animate-fade-in">
-        <div className="flex items-center bg-black/30 border border-white/10 rounded-xl px-4 py-2 flex-1 shadow-inner">
+      <div className="w-full max-w-2xl animate-fade-in">
+        <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="flex items-center bg-black/30 border border-white/10 rounded-xl px-4 py-2 flex-1 shadow-inner min-w-0">
           <MapPin className="w-4 h-4 text-flash-text-muted mr-3" />
           <input
             type="text"
@@ -82,6 +83,12 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
             {t('cancel') || "Anuluj"}
           </button>
         </div>
+        </div>
+        {error && (
+          <p role="alert" className="mt-2 text-xs font-bold text-red-400 sm:ml-1">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

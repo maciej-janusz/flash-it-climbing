@@ -1,6 +1,13 @@
 import { ReactRenderer } from '@tiptap/react';
 import tippy, { Instance as TippyInstance } from 'tippy.js';
 import { HashtagList } from './HashtagList';
+import {
+  toReferenceRect,
+  type SuggestionListHandle,
+  type TagMentionItem,
+  type TagSuggestionProps,
+} from './suggestion';
+import type { SuggestionKeyDownProps } from '@tiptap/suggestion';
 
 import { TagOut } from '@/types/api';
 
@@ -8,7 +15,7 @@ export default function getHashtagSuggestion(getAvailableTags: () => TagOut[]) {
   return {
     char: '#',
     items: ({ query }: { query: string }) => {
-      const allTags = getAvailableTags().map(tag => ({
+      const allTags: TagMentionItem[] = getAvailableTags().map(tag => ({
         id: tag.id,
         label: tag.name
       }));
@@ -17,11 +24,11 @@ export default function getHashtagSuggestion(getAvailableTags: () => TagOut[]) {
     },
 
     render: () => {
-      let component: ReactRenderer;
+      let component: ReactRenderer<SuggestionListHandle, TagSuggestionProps>;
       let popup: TippyInstance[];
 
       return {
-        onStart: (props: any) => {
+        onStart: (props: TagSuggestionProps) => {
           component = new ReactRenderer(HashtagList, {
             props,
             editor: props.editor,
@@ -32,7 +39,7 @@ export default function getHashtagSuggestion(getAvailableTags: () => TagOut[]) {
           }
 
           popup = tippy('body', {
-            getReferenceClientRect: props.clientRect,
+            getReferenceClientRect: toReferenceRect(props.clientRect),
             appendTo: () => document.body,
             content: component.element,
             showOnCreate: true,
@@ -42,7 +49,7 @@ export default function getHashtagSuggestion(getAvailableTags: () => TagOut[]) {
           });
         },
 
-        onUpdate(props: any) {
+        onUpdate(props: TagSuggestionProps) {
           component.updateProps(props);
 
           if (!props.clientRect) {
@@ -50,7 +57,7 @@ export default function getHashtagSuggestion(getAvailableTags: () => TagOut[]) {
           }
 
           popup[0].setProps({
-            getReferenceClientRect: props.clientRect,
+            getReferenceClientRect: toReferenceRect(props.clientRect),
           });
 
           // Auto-insert if there's exactly one match and it matches the query completely
@@ -61,12 +68,12 @@ export default function getHashtagSuggestion(getAvailableTags: () => TagOut[]) {
           }
         },
 
-        onKeyDown(props: any) {
+        onKeyDown(props: SuggestionKeyDownProps) {
           if (props.event.key === 'Escape') {
             popup[0].hide();
             return true;
           }
-          return (component.ref as any)?.onKeyDown(props);
+          return component.ref?.onKeyDown(props) ?? false;
         },
 
         onExit() {

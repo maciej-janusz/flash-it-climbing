@@ -42,7 +42,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
 
   if (authLoading || (!authLoading && !user) || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-flash-bg text-white">
+      <div className="min-h-dvh flex items-center justify-center bg-flash-bg text-white">
         <Loader2 className="w-10 h-10 animate-spin text-flash-primary" />
       </div>
     );

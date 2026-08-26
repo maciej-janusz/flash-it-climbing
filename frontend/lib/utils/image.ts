@@ -1,3 +1,7 @@
+// Client-side conversion is a bandwidth optimisation, not a guarantee: canvas.toBlob
+// silently falls back to PNG on browsers that cannot encode the requested type, and the
+// code below honestly labels whatever it gets back. The backend re-encodes every upload
+// to WebP regardless, so a fallback here costs upload bandwidth but never storage.
 export const IMAGE_LIMITS = {
   AVATAR: {
     maxWidth: 500,

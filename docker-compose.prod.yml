@@ -1,9 +1,24 @@
+# Docker's default json-file driver grows without bound. On a single VPS a chatty
+# service — nginx logs a line per asset, uvicorn one per request — is a realistic way
+# to fill the disk and take the whole box down with it. Every service gets the same
+# ceiling: at most 30 MB each, oldest rotated out.
+# Every image below is pinned. A floating tag means a rebuild months from now can pull
+# a new major — a Mongo that will not start on these data files, a MinIO with a changed
+# on-disk layout — and the first sign of it is a stack that no longer comes up. These
+# versions are the ones the application has actually been run against.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mongodb:
-    image: mongo:latest
+    image: mongo:8.2
     container_name: flashit-mongodb
+    logging: *default-logging
     restart: unless-stopped
-    command: mongod --quiet --logpath /dev/null
+    command: mongod --quiet
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
@@ -19,6 +34,7 @@ services:
     build:
       context: ./backend
     container_name: flashit-backend
+    logging: *default-logging
     restart: unless-stopped
     # --proxy-headers: trust X-Forwarded-For/X-Forwarded-Proto from nginx, so
     # request.client.host is the real visitor IP (used by slowapi's per-IP rate
@@ -46,24 +62,40 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
+      # Baked into the build, not read at container start, so changing any of these
+      # needs `--build` rather than a restart. The first three use the `:?` form: left
+      # unset they would produce an image that looks fine and sends every visitor's API
+      # call to their own machine, so the build stops instead. The rest are optional
+      # integrations and are allowed to be empty.
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:?required — it is inlined into the browser bundle}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?required — used for canonical URLs and the sitemap}
+        MEDIA_URL: ${MEDIA_URL:?required — sets the image optimizer's allowed hosts}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+        SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN:-}
+        SENTRY_ORG: ${SENTRY_ORG:-}
+        SENTRY_PROJECT: ${SENTRY_PROJECT:-}
     container_name: flashit-frontend
+    logging: *default-logging
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
-      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      # Read at runtime by server components / server actions only.
       INTERNAL_API_URL: ${INTERNAL_API_URL}
-      NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN}
-      NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID}
-      SENTRY_AUTH_TOKEN: ${SENTRY_AUTH_TOKEN}
-      SENTRY_ORG: ${SENTRY_ORG}
-      SENTRY_PROJECT: ${SENTRY_PROJECT}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+    volumes:
+      # Optimized image variants are written here on first request. Keeping them out of
+      # the container's writable layer means a redeploy reuses the existing encodes
+      # instead of re-encoding every image the next time someone views it.
+      - image_cache:/app/.next/cache/images
     depends_on:
       backend:
         condition: service_healthy
 
   minio:
-    image: minio/minio:latest
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     container_name: flashit-minio
+    logging: *default-logging
     restart: unless-stopped
     volumes:
       - minio_data:/data
@@ -78,8 +110,9 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     container_name: flashit-redis
+    logging: *default-logging
     restart: unless-stopped
     volumes:
       - redis_data:/data
@@ -90,8 +123,9 @@ services:
       retries: 5
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1.31-alpine
     container_name: flashit-nginx
+    logging: *default-logging
     restart: unless-stopped
     # Periodic self-reload so renewed certificates (written to disk by the certbot
     # service) actually get picked up — nginx only reads cert files at startup/reload.
@@ -115,8 +149,9 @@ services:
       - ./certbot/www:/var/www/certbot
 
   certbot:
-    image: certbot/certbot
+    image: certbot/certbot:v5.7.0
     container_name: flashit-certbot
+    logging: *default-logging
     volumes:
       - ./certbot/conf:/etc/letsencrypt
       - ./certbot/www:/var/www/certbot
@@ -127,3 +162,4 @@ volumes:
   mongodb_data:
   minio_data:
   redis_data:
+  image_cache:

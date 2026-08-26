@@ -111,7 +111,7 @@ async def test_api_batch_post(auth_client: AsyncClient, test_user):
     ]
     response = await auth_client.post("/v1/routebase/crags", json=crags_payload)
     assert response.status_code == 200
-    res_crags = response.json()
+    res_crags = response.json()["created"]
     assert len(res_crags) == 2
     
     routes_payload = [
@@ -120,7 +120,48 @@ async def test_api_batch_post(auth_client: AsyncClient, test_user):
     ]
     response = await auth_client.post("/v1/routebase/routes", json=routes_payload)
     assert response.status_code == 200
-    assert len(response.json()) == 2
+    assert len(response.json()["created"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_api_batch_post_answers_200_with_a_bad_entry(auth_client: AsyncClient, test_user):
+    """A malformed entry comes back as a skip, not as a 422 for the whole paste."""
+    test_user.is_superuser = True
+    await test_user.save()
+
+    country = CountryDocument(name="Turkey", flag="TR")
+    await country.insert()
+    response = await auth_client.post("/v1/routebase/crags", json=[
+        {"name": "Geyikbayiri", "area": "Antalya", "country_id": str(country.id)},
+    ])
+    crag_id = response.json()["created"][0]["_id"]
+
+    response = await auth_client.post("/v1/routebase/routes", json=[
+        {"name": "Sarkit", "grade": "6b", "crag_id": crag_id, "type": "lead"},
+        {"name": "Nonsense", "grade": "ZZZ", "crag_id": crag_id, "type": "lead"},
+    ])
+    assert response.status_code == 200
+    body = response.json()
+    assert [r["name"] for r in body["created"]] == ["Sarkit"]
+    assert body["skipped"] == [
+        {"index": 1, "name": "Nonsense", "reason": "invalid",
+         "message": "grade: String should match pattern '^[4-9][a-cA-C]\\+?$'"},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_api_batch_post_is_bounded(auth_client: AsyncClient, test_user):
+    """A batch is a pasted page, not an import channel."""
+    from beanie import PydanticObjectId
+    from app.schemas.routebase import MAX_BATCH_SIZE
+
+    test_user.is_superuser = True
+    await test_user.save()
+
+    oversized = [{"name": f"Crag {i}", "area": "Area", "country_id": str(PydanticObjectId())}
+                 for i in range(MAX_BATCH_SIZE + 1)]
+    response = await auth_client.post("/v1/routebase/crags", json=oversized)
+    assert response.status_code == 422
 
 async def test_api_searches(client, test_user):
     country = CountryDocument(name="Italy", flag="IT")

@@ -2,7 +2,7 @@
 
 import { TopoDocument } from "@/types/topo";
 import { TopoCard } from "./TopoCard";
-import { Plus, Map as MapIcon, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Plus, Map as MapIcon, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/routing";
 import { useSearchParams } from "next/navigation";
@@ -86,7 +86,7 @@ export function TopoList({ topos, cragId }: TopoListProps) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {topos.map((topo) => (
-            <TopoCard key={topo.id} topo={topo as any} />
+            <TopoCard key={topo.id} topo={topo} />
           ))}
         </div>
       )}

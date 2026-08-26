@@ -2,18 +2,18 @@
 import { betaApi } from "@/lib/api/betaApi";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { GripVertical, Trash2, Type, Image as ImageIcon, Map, Check, Edit2, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Type, Image as ImageIcon, Map, Loader2 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { BetaEditorCellRenderer } from './BetaEditorCellRenderer';
 import { EditorHeader } from './editor/EditorHeader';
 import { SortableBetaSection } from './editor/SortableBetaSection';
-import { BetaItem, RouteDesc, RouteMedia, RouteScheme, BetaDocument } from '@/types/betadocs';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { BetaItem, Hold, RouteScheme, BetaDocument } from '@/types/betadocs';
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useSaveState } from '@/hooks/useSaveState';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
 
-import { processImage } from "@/lib/utils/image";
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useRouter } from "@/i18n/routing";
@@ -39,7 +39,7 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
   const betaId = initialData.id;
   const authorId = initialData.author_id;
   const toast = useToast();
-  const { user, loading: userLoading } = useAuth();
+  const { user, loading: userLoading, refreshUser, openAuthModal } = useAuth();
   const router = useRouter();
   const t = useTranslations('BetaDocs');
 
@@ -70,7 +70,28 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
     }))
   );
 
-  const { saveState, setSaveState, withSaveState, retryFailedTasks } = useSaveState();
+  const { saveState, withSaveState, retryFailedTasks } = useSaveState();
+
+  // Content autosave (text/holds/canvas) only surfaces failures through the small
+  // header badge — toast once per failure so a dead session (401) isn't silent while
+  // the user keeps typing. Edge-triggered on the idle/saved -> error transition so it
+  // doesn't re-fire on every 5s auto-retry attempt. Re-checks auth fresh (rather than
+  // guessing "you may be logged out") so the message is accurate, and offers logging
+  // back in as a click-to-open action on the toast itself rather than a modal forced
+  // open over whatever the user is doing.
+  const prevSaveStateRef = useRef(saveState);
+  useEffect(() => {
+    if (saveState === 'error' && prevSaveStateRef.current !== 'error') {
+      refreshUser().then((currentUser) => {
+        if (!currentUser) {
+          toast.error(t('content_save_failed_logged_out'), () => openAuthModal('login'));
+        } else {
+          toast.error(t('content_save_failed'));
+        }
+      });
+    }
+    prevSaveStateRef.current = saveState;
+  }, [saveState, t, toast, refreshUser, openAuthModal]);
 
   const lastSavedName = useRef(initialData.name);
 
@@ -78,8 +99,8 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
     try {
       await withSaveState(() => betaApi.updateBetaName(betaId, name));
       lastSavedName.current = name;
-    } catch (err: any) {
-      if (err.message && err.message.includes("exists")) {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message.includes("exists")) {
         toast.error(t('name_exists'));
         setDocumentName(lastSavedName.current);
       } else {
@@ -113,10 +134,10 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
   const {
     draggedIndex,
     dragOverIndex,
-    handleDragStart,
-    handleDragOver,
-    handleDrop,
-    handleDragEnd
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel
   } = useDragAndDrop(
     sections,
     setSections,
@@ -128,7 +149,7 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
   const addSection = async (type: SectionType) => {
     let newData: BetaItem;
     if (type === 'text') newData = { item_type: 'desc', description: '' };
-    else if (type === 'media') newData = { item_type: 'media', content: { media_type: 'image', url: '', width: 0, height: 0, alt_text: '' } };
+    else if (type === 'media') newData = { item_type: 'media', content: { media_type: 'image', url: '', thumbnail_url: null, width: 0, height: 0, alt_text: '' } };
     else newData = { item_type: 'scheme', image_url: '', height: 0, width: 0, holds: [], canvas_url: null };
     
     try {
@@ -149,7 +170,7 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
     }
   }, 1000);
 
-  const debouncedHoldsSave = useDebouncedCallback((id: string, holds: any[]) => {
+  const debouncedHoldsSave = useDebouncedCallback((id: string, holds: Hold[]) => {
     const sectionIndex = sectionsRef.current.findIndex(s => s.id === id);
     if (sectionIndex !== -1) {
       withSaveState(() => betaApi.updateBetaHolds(betaId, sectionIndex, holds)).catch(console.error);
@@ -182,39 +203,49 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
     }
   }, 1000);
 
-  const updateSectionData = useCallback((id: string, partialData: any) => {
+  const updateSectionData = useCallback((id: string, partialData: Partial<BetaItem>) => {
     setSections(prev => {
       const index = prev.findIndex(s => s.id === id);
       if (index === -1) return prev;
       
       const newSections = [...prev];
-      newSections[index] = { 
-        ...newSections[index], 
-        data: { ...newSections[index].data, ...partialData } 
+      newSections[index] = {
+        ...newSections[index],
+        // updateSectionData is only ever called by the cell rendering this section, so
+        // the patch always belongs to the section's own variant. The spread cannot prove
+        // that, and without the assertion it widens item_type across the union.
+        data: { ...newSections[index].data, ...partialData } as BetaItem,
       };
       return newSections;
     });
 
-    if (partialData.description !== undefined) {
+    if ('description' in partialData && partialData.description !== undefined) {
       debouncedTextSave(id, partialData.description);
-    } else if (partialData.holds !== undefined) {
+    } else if ('holds' in partialData && partialData.holds !== undefined) {
       debouncedHoldsSave(id, partialData.holds);
     }
   }, [debouncedTextSave, debouncedHoldsSave]);
 
-  const removeSection = async (e: React.MouseEvent, id: string) => {
+  const [pendingDeleteSectionId, setPendingDeleteSectionId] = useState<string | null>(null);
+
+  const removeSection = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (window.confirm(t('section_delete_confirm'))) {
-      const index = sections.findIndex(s => s.id === id);
-      if (index === -1) return;
-      try {
-        await withSaveState(() => betaApi.deleteBetaSection(betaId, index));
-        setSections(sections.filter(s => s.id !== id));
-        if (focusedId === id) setFocusedId(null);
-      } catch (err) {
-        console.error("Failed to delete section:", err);
-        toast.error(t('section_delete_failed'));
-      }
+    setPendingDeleteSectionId(id);
+  };
+
+  const confirmRemoveSection = async () => {
+    const id = pendingDeleteSectionId;
+    setPendingDeleteSectionId(null);
+    if (!id) return;
+    const index = sections.findIndex(s => s.id === id);
+    if (index === -1) return;
+    try {
+      await withSaveState(() => betaApi.deleteBetaSection(betaId, index));
+      setSections(sections.filter(s => s.id !== id));
+      if (focusedId === id) setFocusedId(null);
+    } catch (err) {
+      console.error("Failed to delete section:", err);
+      toast.error(t('section_delete_failed'));
     }
   };
 
@@ -239,13 +270,15 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
   const focusedSection = sections.find(s => s.id === focusedId);
   const isSchemeFocusedWithImage = focusedSection?.type === 'scheme' && !!(focusedSection.data as RouteScheme).image_url;
 
-  const handleDeleteBeta = async () => {
-    if (!window.confirm(t('beta_delete_confirm'))) return;
+  const [betaDeletePending, setBetaDeletePending] = useState(false);
+
+  const confirmDeleteBeta = async () => {
+    setBetaDeletePending(false);
     try {
       await betaApi.deleteBeta(betaId);
       toast.success(t('beta_deleted'));
       router.push("/profile");
-    } catch (err) {
+    } catch {
       toast.error(t('beta_delete_failed'));
     }
   };
@@ -268,7 +301,7 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
         handleNameChange={handleNameChange}
         saveState={saveState}
         retryFailedTasks={retryFailedTasks}
-        onDelete={handleDeleteBeta}
+        onDelete={() => setBetaDeletePending(true)}
       />
 
       <div className="space-y-4 md:space-y-6">
@@ -283,16 +316,16 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
               sectionId={section.id}
               sectionType={section.type}
               index={index}
-              refId={(section.data as any).ref_id}
+              refId={section.data.ref_id}
               isFocused={isFocused}
               isDragging={isDragging}
               isOver={isOver}
               cellStatus={cellStatuses[section.id] || null}
               onFocus={() => setFocusedId(section.id)}
-              onDragStart={(e, idx) => handleDragStart(e, idx, () => setFocusedId(section.id))}
-              onDragEnd={handleDragEnd}
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
+              onPointerDown={(e, idx) => handlePointerDown(e, idx, () => setFocusedId(section.id))}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerCancel}
               onRemove={removeSection}
             >
                 <BetaEditorCellRenderer
@@ -337,6 +370,25 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
           <div className="h-px bg-gradient-to-r from-flash-border via-flash-border to-transparent flex-grow"></div>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={pendingDeleteSectionId !== null}
+        title={t('section_delete_title')}
+        message={t('section_delete_confirm')}
+        confirmLabel={t('confirm_delete')}
+        cancelLabel={t('confirm_cancel')}
+        onConfirm={confirmRemoveSection}
+        onCancel={() => setPendingDeleteSectionId(null)}
+      />
+      <ConfirmModal
+        isOpen={betaDeletePending}
+        title={t('beta_delete_title')}
+        message={t('beta_delete_confirm')}
+        confirmLabel={t('confirm_delete')}
+        cancelLabel={t('confirm_cancel')}
+        onConfirm={confirmDeleteBeta}
+        onCancel={() => setBetaDeletePending(false)}
+      />
     </div>
   );
 }

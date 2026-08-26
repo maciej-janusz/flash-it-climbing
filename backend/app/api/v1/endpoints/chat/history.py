@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from typing import List
 from beanie import PydanticObjectId
 from app.auth.auth_router import current_active_user
 from app.models.users import UserDocument
 from app.schemas.chat import ConversationOut, ConversationCreate, MessageOut
+from app.schemas.utils import Limit, PyObjectId
 from app.services.chat_service import ChatService
 
 router = APIRouter()
@@ -21,7 +22,7 @@ async def get_user_conversations(
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationOut)
 async def get_conversation(
-    conversation_id: PydanticObjectId,
+    conversation_id: PyObjectId,
     user: UserDocument = Depends(current_active_user)
 ):
     return await ChatService.get_conversation(conversation_id, user.id)
@@ -36,16 +37,16 @@ async def create_conversation(
 
 @router.get("/conversations/{conversation_id}/messages", response_model=List[MessageOut])
 async def get_conversation_messages(
-    conversation_id: PydanticObjectId,
-    skip: int = 0,
-    limit: int = 50,
+    conversation_id: PyObjectId,
+    skip: int = Query(0, ge=0),
+    limit: Limit = 50,
     user: UserDocument = Depends(current_active_user)
 ):
     return await ChatService.get_conversation_messages(conversation_id, user.id, limit, skip)
 
 @router.delete("/messages/{message_id}", response_model=MessageOut)
 async def delete_message(
-    message_id: PydanticObjectId,
+    message_id: PyObjectId,
     user: UserDocument = Depends(current_active_user)
 ):
     return await ChatService.soft_delete_message(message_id, user)

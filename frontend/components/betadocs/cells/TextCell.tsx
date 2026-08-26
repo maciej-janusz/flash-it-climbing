@@ -1,19 +1,28 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo } from 'lucide-react';
+import { Bold, Italic, Strikethrough, List, ListOrdered, Quote, Undo, Redo, AtSign, Hash } from 'lucide-react';
 import { useTranslations, useLocale } from "next-intl";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
-import Mention from '@tiptap/extension-mention';
+import Mention, { type MentionOptions } from '@tiptap/extension-mention';
 import getSuggestion from './text/mentionSuggestion';
 import getHashtagSuggestion from './text/hashtagSuggestion';
-import { HoldTagExtension } from './text/HoldTagExtension';
+import { HoldTagExtension, type SectionsListener } from './text/HoldTagExtension';
+import type {
+  HoldMentionItem,
+  HoldMentionSelection,
+  SectionSummary,
+  TagMentionItem,
+} from './text/suggestion';
 import { TagOut } from '@/types/api';
+import { metadataApi } from "@/lib/api/metadataApi";
 
-const Hashtag = Mention.extend({
+const HoldMention = Mention.extend<MentionOptions<HoldMentionItem, HoldMentionSelection>>();
+
+const Hashtag = Mention.extend<MentionOptions<TagMentionItem, TagMentionItem>>({
   name: 'hashtag',
 });
 
@@ -23,13 +32,11 @@ interface TextCellProps {
   onChange?: (content: string) => void;
   isFocused: boolean;
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
-  allSections?: { id: string; type: string; data: any }[];
+  allSections?: SectionSummary[];
 }
 
 export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange, isFocused, onStatusChange, allSections }: TextCellProps) {
-  const [content, setContent] = useState(initialContent);
-  const t = useTranslations(namespace as any);
-  const tTags = useTranslations('Tags');
+  const t = useTranslations(namespace);
   const locale = useLocale();
   
   const debouncedOnChange = useDebouncedCallback((html: string) => {
@@ -37,22 +44,14 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
   }, 400);
 
   const allSectionsRef = useRef(allSections);
-  const listenersRef = useRef<Set<Function>>(new Set());
+  const listenersRef = useRef<Set<SectionsListener>>(new Set());
   const tagsRef = useRef<TagOut[]>([]);
 
   useEffect(() => {
-    // Fetch tags from backend
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/v1/metadata/tags`, {
-      headers: { "Accept-Language": locale }
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          tagsRef.current = data;
-        }
-      })
-      .catch(err => console.error("Failed to fetch tags", err));
-  }, []);
+    metadataApi.getTags(locale).then((data) => {
+      tagsRef.current = data;
+    });
+  }, [locale]);
 
   useEffect(() => {
     allSectionsRef.current = allSections;
@@ -91,12 +90,12 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
       }),
       HoldTagExtension.configure({
         getAllSections: () => allSectionsRef.current || [],
-        subscribeToSections: (cb: Function) => {
+        subscribeToSections: (cb: SectionsListener) => {
           listenersRef.current.add(cb);
           return () => listenersRef.current.delete(cb);
         }
       }),
-      Mention.configure({
+      HoldMention.configure({
         HTMLAttributes: {
           class: 'mention font-bold text-flash-primary bg-flash-primary/10 px-1.5 py-0.5 rounded cursor-pointer hover:bg-flash-primary/20 transition-colors',
         },
@@ -118,9 +117,7 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
     ],
     content: initialContent,
     onUpdate: ({ editor }) => {
-      const html = editor.getHTML();
-      setContent(html);
-      debouncedOnChange(html);
+      debouncedOnChange(editor.getHTML());
     },
     editorProps: {
       attributes: {
@@ -180,15 +177,26 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
             icon={<ListOrdered className="w-4 h-4" />} 
             title={t('format_ordered')}
           />
-          <ToolbarButton 
-            onClick={() => editor.chain().focus().toggleBlockquote().run()} 
-            isActive={editor.isActive('blockquote')} 
-            icon={<Quote className="w-4 h-4" />} 
+          <ToolbarButton
+            onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            isActive={editor.isActive('blockquote')}
+            icon={<Quote className="w-4 h-4" />}
             title={t('format_quote')}
           />
           <div className="w-px h-5 bg-flash-border mx-1"></div>
-          <ToolbarButton 
-            onClick={() => editor.chain().focus().undo().run()} 
+          <ToolbarButton
+            onClick={() => editor.chain().focus().insertContent('@').run()}
+            icon={<AtSign className="w-4 h-4" />}
+            title={t('insert_mention')}
+          />
+          <ToolbarButton
+            onClick={() => editor.chain().focus().insertContent('#').run()}
+            icon={<Hash className="w-4 h-4" />}
+            title={t('insert_hashtag')}
+          />
+          <div className="w-px h-5 bg-flash-border mx-1"></div>
+          <ToolbarButton
+            onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
             icon={<Undo className="w-4 h-4" />} 
             title={t('format_undo')}

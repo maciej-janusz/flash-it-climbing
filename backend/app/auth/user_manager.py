@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from app.core.time import utcnow
 from fastapi import Depends, Request, HTTPException, status
 from fastapi_users import BaseUserManager
 from fastapi_users_db_beanie import BeanieUserDatabase
@@ -65,7 +66,7 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
         full_name_changed = new_full_name is not None and new_full_name != user.full_name
 
         if full_name_changed:
-            cutoff = datetime.utcnow() - timedelta(days=30)
+            cutoff = utcnow() - timedelta(days=30)
             recent_changes = await UserNameHistory.find(
                 UserNameHistory.user_id == user.id,
                 UserNameHistory.changed_at >= cutoff
@@ -95,7 +96,7 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
                 user_id=user.id,
                 old_full_name=old_full_name,
                 new_full_name=user.full_name,
-                changed_at=datetime.utcnow()
+                changed_at=utcnow()
             ).insert()
 
         if "full_name" in update_dict or "picture" in update_dict:
@@ -205,7 +206,7 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
                 "picture": None,
                 "oauth_accounts": [],
                 "is_active": False,
-                "deleted_at": datetime.utcnow(),
+                "deleted_at": utcnow(),
             }
         })
         

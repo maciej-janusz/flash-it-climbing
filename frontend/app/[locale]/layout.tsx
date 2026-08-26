@@ -64,7 +64,7 @@ export default async function RootLayout({ children, params }: { children: React
 
   return (
     <html lang={locale} className={outfit.variable} suppressHydrationWarning>
-      <body className="min-h-screen flex flex-col bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
+      <body className="min-h-dvh flex flex-col bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
         <NextIntlClientProvider messages={messages}>
           <AuthProvider>
             <Header />

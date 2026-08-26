@@ -1,17 +1,17 @@
 from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 from typing import List, Optional
-from beanie import PydanticObjectId
+from app.schemas.utils import PyObjectId
 from pydantic import model_validator
 
 class MessageCreate(BaseModel):
     content: str
-    recipient_id: PydanticObjectId
+    recipient_id: PyObjectId
 
 class MessageOut(BaseModel):
-    id: PydanticObjectId
-    conversation_id: PydanticObjectId
-    sender_id: PydanticObjectId
+    id: PyObjectId
+    conversation_id: PyObjectId
+    sender_id: PyObjectId
     content: Optional[str] = None
     created_at: datetime
     is_read: bool
@@ -26,7 +26,7 @@ class MessageOut(BaseModel):
         return self
 
 class ConversationCreate(BaseModel):
-    participant_id: PydanticObjectId
+    participant_id: PyObjectId
 
 class ParticipantDetails(BaseModel):
     id: str
@@ -34,8 +34,8 @@ class ParticipantDetails(BaseModel):
     picture: Optional[str] = None
 
 class ConversationOut(BaseModel):
-    id: PydanticObjectId
-    participants: List[PydanticObjectId]
+    id: PyObjectId
+    participants: List[PyObjectId]
     participant_details: List[ParticipantDetails] = Field(default_factory=list)
     updated_at: datetime
     last_message_preview: Optional[str] = None

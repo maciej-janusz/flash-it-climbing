@@ -8,14 +8,15 @@ from app.schemas.topos import (
     TopoSetName, TopoItem, TopoOut
 )
 from app.models.users import UserDocument
+from app.schemas.utils import Limit, Page
 from .deps import current_active_verified_user, current_active_user_optional, current_active_user
 
 router = APIRouter()
 
 @router.get("/crag/{crag_id}", response_model=List[TopoOut])
-async def get_crag_topos(crag_id: str, user = Depends(current_active_user_optional)):
-    """Get all topos for a crag"""
-    return await ToposCoreService.get_crag_topos(crag_id, user)
+async def get_crag_topos(crag_id: str, page: Page = 1, limit: Limit = 20, user = Depends(current_active_user_optional)):
+    """Fetch topos by crag id."""
+    return await ToposCoreService.get_crag_topos(crag_id, user, page=page, limit=limit)
 
 @router.get("/{topo_id}", response_model=TopoOut)
 async def get_topo(topo_id: str, user = Depends(current_active_user_optional)):
@@ -68,16 +69,16 @@ async def unlike_topo(topo_id: str, user: UserDocument = Depends(current_active_
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get("/my/liked", response_model=List[TopoOut])
-async def get_my_liked_topos(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
+async def get_my_liked_topos(page: Page = 1, limit: Limit = 20, user: UserDocument = Depends(current_active_user)):
     """Fetch topos liked by the logged in user"""
     return await ToposLikesService.get_user_liked_topos(user, page, limit)
 
 @router.get("/my/topos", response_model=List[TopoOut])
-async def get_my_topos(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
+async def get_my_topos(page: Page = 1, limit: Limit = 20, user: UserDocument = Depends(current_active_user)):
     """Fetch topos created by the logged in user"""
     return await ToposCoreService.get_my_topos(user, page, limit)
 
 @router.get("/user/{user_id}", response_model=List[TopoOut])
-async def get_user_topos(user_id: str, page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user_optional)):
+async def get_user_topos(user_id: str, page: Page = 1, limit: Limit = 20, user: UserDocument = Depends(current_active_user_optional)):
     """Fetch topos created by a specific user"""
     return await ToposCoreService.get_user_topos(user_id, user, page, limit)

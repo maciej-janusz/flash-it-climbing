@@ -1,5 +1,5 @@
 import React from 'react';
-import { Edit2, Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2 } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2 } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
@@ -33,12 +33,13 @@ export function EditorHeader({
         >
           <ArrowLeft className="w-6 h-6 text-flash-primary" />
         </button>
-        <div className="flex-1 relative">
-          <input 
-            type="text" 
+        <div className="flex-1 min-w-0 relative">
+          <input
+            type="text"
             value={documentName}
             onChange={(e) => handleNameChange(e.target.value)}
-            className="text-2xl md:text-4xl font-light tracking-tight bg-transparent border border-transparent hover:border-flash-border focus:border-flash-primary rounded-md px-3 py-1 outline-none text-flash-text w-full transition-all"
+            title={documentName}
+            className="text-xl sm:text-2xl md:text-4xl font-light tracking-tight bg-transparent border border-transparent hover:border-flash-border focus:border-flash-primary rounded-md px-3 py-1 outline-none text-flash-text w-full min-w-0 truncate transition-all"
             placeholder={t('header_doc_name')}
           />
         </div>

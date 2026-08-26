@@ -12,6 +12,7 @@ import { useDocsPagination } from "./tabs/useDocsPagination";
 import { useMessages } from "./tabs/useMessages";
 import { DocsTabContent } from "./tabs/DocsTabContent";
 import { MessagesTabContent } from "./tabs/MessagesTabContent";
+import { useUnreadCount } from "@/hooks/useUnreadCount";
 
 interface ProfileBetasTabsProps {
   currentUserId?: string;
@@ -48,7 +49,7 @@ export function ProfileBetasTabs({ currentUserId = "" }: ProfileBetasTabsProps) 
 
   const messagesState = useMessages(activeTab === "messages");
 
-  const totalUnreadCount = messagesState.conversations.reduce((acc: number, conv: any) => acc + (conv.unread_count || 0), 0);
+  const totalUnreadCount = useUnreadCount(currentUserId || null);
   const hasAnyUnread = totalUnreadCount > 0;
 
   return (

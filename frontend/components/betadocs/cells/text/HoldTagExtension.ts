@@ -1,8 +1,22 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { HoldTagNodeView } from './HoldTagNodeView';
+import type { SectionSummary } from './suggestion';
 
-export const HoldTagExtension = Node.create({
+export type SectionsListener = (sections: SectionSummary[] | undefined) => void;
+
+/**
+ * The node view needs to know which holds still exist, so a tag whose hold was deleted
+ * can render struck through rather than silently pointing at nothing. Sections live in
+ * the cell above the editor, hence the accessor plus a subscription for later edits.
+ */
+export interface HoldTagOptions {
+  HTMLAttributes: Record<string, unknown>;
+  getAllSections: () => SectionSummary[];
+  subscribeToSections: (cb: SectionsListener) => () => void;
+}
+
+export const HoldTagExtension = Node.create<HoldTagOptions>({
   name: 'holdTag',
 
   group: 'inline',
@@ -12,8 +26,8 @@ export const HoldTagExtension = Node.create({
   addOptions() {
     return {
       HTMLAttributes: {},
-      getAllSections: (): any[] => [],
-      subscribeToSections: (cb: any) => () => {},
+      getAllSections: () => [],
+      subscribeToSections: () => () => {},
     };
   },
 

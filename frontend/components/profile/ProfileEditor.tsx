@@ -1,27 +1,26 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
-import { updateProfileAction, deleteAccountAction } from "@/app/[locale]/profile-setup/actions";
+import { authApi } from "@/lib/api/authApi";
 import { Loader2, Save, X } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { useToast } from "@/hooks/useToast";
+import { useDeleteAccount } from "@/hooks/useDeleteAccount";
 import { CLIMBING_GRADES } from "@/lib/utils/grades";
-import { useAuth } from "@/components/providers/AuthContext";
-import { useRouter } from "@/i18n/routing";
 import { TagOut } from "@/types/api";
+import { metadataApi } from "@/lib/api/metadataApi";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import type { User } from "@/types/user";
 
 interface ProfileEditorProps {
-  user: any;
+  user: User;
   setIsEditing: (val: boolean) => void;
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<unknown>;
 }
 
 export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditorProps) {
   const t = useTranslations("Profile");
-  const tTags = useTranslations("Tags");
   const tSetup = useTranslations("ProfileSetup");
   const toast = useToast();
-  const { logout } = useAuth();
-  const router = useRouter();
   const locale = useLocale();
 
   const [fullName, setFullName] = useState("");
@@ -37,6 +36,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   const [availableTags, setAvailableTags] = useState<TagOut[]>([]);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const deleteAccount = useDeleteAccount();
 
   useEffect(() => {
     if (user) {
@@ -54,15 +54,8 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
   }, [user]);
 
   useEffect(() => {
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
-      headers: { "Accept-Language": locale }
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setAvailableTags(data);
-      })
-      .catch((err) => console.error("Failed to fetch tags", err));
-  }, []);
+    metadataApi.getTags(locale).then(setAvailableTags);
+  }, [locale]);
 
   const tagsByCategory = availableTags.reduce((acc, tag) => {
     if (!acc[tag.category]) acc[tag.category] = [];
@@ -70,7 +63,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
     return acc;
   }, {} as Record<string, TagOut[]>);
 
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   const handleSaveProfile = () => {
     const newErrors: Record<string, boolean> = {};
@@ -87,45 +80,29 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
 
     startTransition(async () => {
       setIsSaving(true);
-      const state = await updateProfileAction(null, {
-        full_name: fullName,
-        height: height ? parseInt(height) : null,
-        birth_year: birthYear ? parseInt(birthYear) : null,
-        gender: gender || null,
-        sport_level: {
-          os: sportLevelOs || null,
-          rp: sportLevelRp || null,
-          flash: sportLevelFlash || null,
-        },
-        boulder_level: {
-          rp: boulderLevelRp || null,
-          flash: boulderLevelFlash || null,
-        },
-        route_preferences: routePreferences,
-      });
+      try {
+        await authApi.updateProfile({
+          full_name: fullName,
+          height: height ? parseInt(height) : null,
+          birth_year: birthYear ? parseInt(birthYear) : null,
+          gender: gender || null,
+          sport_level: {
+            os: sportLevelOs || null,
+            rp: sportLevelRp || null,
+            flash: sportLevelFlash || null,
+          },
+          boulder_level: {
+            rp: boulderLevelRp || null,
+            flash: boulderLevelFlash || null,
+          },
+          route_preferences: routePreferences,
+        });
 
-      if (state.success) {
         toast.success(t("save_profile_success"));
         setIsEditing(false);
         await refreshUser();
-      } else {
-        toast.error(state.error || t("save_profile_error"));
-      }
-      setIsSaving(false);
-    });
-  };
-
-  const handleDeleteAccount = () => {
-    if (!window.confirm(t("delete_account_confirm"))) return;
-    if (!window.confirm(t("delete_account_confirm_secondary"))) return;
-    startTransition(async () => {
-      setIsSaving(true);
-      const res = await deleteAccountAction();
-      if (res.success) {
-        toast.success(t("account_deleted"));
-        window.location.href = "/";
-      } else {
-        toast.error(res.error || t("delete_account_error"));
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : t("save_profile_error"));
       }
       setIsSaving(false);
     });
@@ -340,13 +317,23 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
       <div className="flex items-center justify-between pt-6 mt-4 border-t border-white/10">
         <button
           type="button"
-          onClick={handleDeleteAccount}
-          disabled={isSaving}
+          onClick={deleteAccount.requestDelete}
+          disabled={isSaving || deleteAccount.isDeletingAccount}
           className="text-red-500 hover:text-red-400 text-sm font-bold transition-colors"
         >
           {t("delete_account")}
         </button>
       </div>
+
+      <ConfirmModal
+        isOpen={deleteAccount.isConfirmOpen}
+        title={deleteAccount.confirmTitle}
+        message={deleteAccount.confirmMessage}
+        confirmLabel={deleteAccount.confirmLabel}
+        cancelLabel={deleteAccount.cancelLabel}
+        onConfirm={deleteAccount.confirmDelete}
+        onCancel={deleteAccount.cancelDelete}
+      />
     </div>
   );
 }

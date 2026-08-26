@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { Menu, X, LogIn, User as UserIcon, LogOut, ArrowRight, ShieldAlert } from "lucide-react";
 import { SearchBar } from "./SearchBar";
 import { useAuth } from "@/components/providers/AuthContext";
-import { AuthModal } from "@/components/auth/AuthModal";
 import { Button } from "@/components/ui/Button";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useUnreadCount } from "@/hooks/useUnreadCount";
@@ -17,22 +16,43 @@ export function Header() {
   const { user, logout, openAuthModal } = useAuth();
   const t = useTranslations('Header');
   const unreadCount = useUnreadCount(user?.id);
+  // The menu is a full-screen fixed overlay. Without locking the page underneath, a
+  // swipe over it scrolls the content behind the menu instead of doing nothing.
+  // The lock goes on <html>: that is this document's scrolling element, so setting
+  // overflow on <body> alone has no effect.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previous;
+    };
+  }, [isMobileMenuOpen]);
 
   return (
     <>
-      <header className="sticky top-0 z-50 glass border-b border-white/5 shadow-sm">
-        <div className="relative z-50 mx-auto flex max-w-6xl items-center justify-between px-6 py-4 bg-transparent">
+      {/* Height comes from --header-height so that everything which has to sit below the
+          header — the mobile menu overlay, the mobile search panel, the scheme editor
+          toolbars — reads the same single value instead of repeating the number. */}
+      <header className="sticky top-0 z-50 h-[var(--header-height)] glass border-b border-white/5 shadow-sm">
+        <div className="relative z-50 mx-auto flex h-full max-w-7xl items-center justify-between px-4 md:px-8 bg-transparent">
         <Link
           href="/"
-          className="h-full max-h-12 flex items-center gap-3 transition-transform hover:scale-[1.02] active:scale-[0.98]"
+          className="flex items-center gap-3 transition-transform hover:scale-[1.02] active:scale-[0.98]"
           onClick={() => setIsMobileMenuOpen(false)}
         >
-          <Image 
-            src="/logo.svg" 
-            alt="Flash It" 
+          {/* Sized on the image itself. `h-full` here resolved against a parent whose
+              own height came from this image, so it fell back to the SVG's intrinsic
+              200x100 and spilled out of the header on every page. */}
+          <Image
+            src="/logo.svg"
+            alt="Flash It"
             width={120}
-            height={48} 
-            className="h-full w-auto object-contain" 
+            height={48}
+            priority
+            unoptimized
+            className="h-10 md:h-12 w-auto object-contain"
           />
         </Link>
         
@@ -45,8 +65,11 @@ export function Header() {
             {t('explore')}
           </Link>
           <LocaleSwitcher />
+          {/* The logout control is a sibling of the profile link, not a child of it: a
+              <button> nested inside an <a> is invalid HTML and leaves the two controls
+              fighting over the same click. */}
           {user ? (
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
               {user.is_superuser && (
                 <Link
                   href="/admin/reports"
@@ -60,7 +83,7 @@ export function Header() {
                 <div className="relative">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 border border-flash-primary/20 flex items-center justify-center text-flash-primary group-hover:scale-110 transition-transform duration-300 overflow-hidden relative">
                     {user.picture && user.picture.startsWith("http") ? (
-                      <Image src={user.picture} alt="Avatar" fill className="object-cover" />
+                      <Image src={user.picture} alt="Avatar" fill sizes="32px" className="object-cover" />
                     ) : (
                       <UserIcon className="w-4 h-4" />
                     )}
@@ -74,18 +97,15 @@ export function Header() {
                 <div className="hidden lg:block">
                   <p className="text-sm font-black text-white">{user.full_name?.split(" ")[0]}</p>
                 </div>
-                <button 
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    logout();
-                  }}
-                  className="p-2 text-flash-text-muted hover:text-red-400 transition-colors ml-2"
-                  title={t('logout')}
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
               </Link>
+              <button
+                onClick={() => logout()}
+                className="p-2 text-flash-text-muted hover:text-red-400 transition-colors"
+                title={t('logout')}
+                aria-label={t('logout')}
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           ) : (
             <Button 
@@ -116,7 +136,7 @@ export function Header() {
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-40 bg-black/95 backdrop-blur-3xl animate-fade-in flex flex-col pt-[81px]">
+        <div className="md:hidden fixed inset-0 z-40 bg-black/95 backdrop-blur-3xl animate-fade-in flex flex-col pt-[var(--header-height)]">
           <div className="p-6 flex flex-col flex-1 overflow-y-auto gap-8">
             
             <nav className="flex flex-col gap-6 flex-1">
@@ -147,7 +167,7 @@ export function Header() {
                     <div className="relative">
                       <div className="w-14 h-14 rounded-full bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 flex items-center justify-center text-flash-primary shadow-lg overflow-hidden border border-flash-primary/20 relative">
                         {user.picture && user.picture.startsWith("http") ? (
-                          <Image src={user.picture} alt="Avatar" fill className="object-cover" />
+                          <Image src={user.picture} alt="Avatar" fill sizes="56px" className="object-cover" />
                         ) : (
                           <UserIcon className="w-7 h-7" />
                         )}

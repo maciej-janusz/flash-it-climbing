@@ -5,6 +5,7 @@ from typing import List
 from app.schemas.betadocs import BetaOut, BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, BetaItem
 from .deps import current_active_user, current_active_user_optional, current_active_verified_user
 from app.models.users import UserDocument
+from app.schemas.utils import Limit, Page
 
 router = APIRouter()
 
@@ -60,20 +61,20 @@ async def reorder_section(beta_id: str, payload: SectionReorder, user = Depends(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get("/route/{route_id}", response_model=List[BetaOut])
-async def get_route_betas(route_id: str, page: int = 1, limit: int = 0, user: UserDocument = Depends(current_active_user_optional)):
-    """Fetch betas by route id with optional pagination."""
+async def get_route_betas(route_id: str, page: Page = 1, limit: Limit = 20, user: UserDocument = Depends(current_active_user_optional)):
+    """Fetch betas by route id."""
     return await BetaDocsCoreService.get_route_betas(route_id, user, page=page, limit=limit)
 
 @router.get("/my/list", response_model=List[BetaOut])
-async def get_my_betas(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
+async def get_my_betas(page: Page = 1, limit: Limit = 20, user: UserDocument = Depends(current_active_user)):
     """Fetch betas created by the logged in user"""
     return await BetaDocsCoreService.get_my_betas(user, page, limit)
 
 @router.get("/my/liked", response_model=List[BetaOut])
-async def get_my_liked_betas(page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user)):
+async def get_my_liked_betas(page: Page = 1, limit: Limit = 20, user: UserDocument = Depends(current_active_user)):
     return await BetaDocsLikesService.get_user_liked_betas(user, page, limit)
 
 @router.get("/user/{user_id}", response_model=List[BetaOut])
-async def get_user_betas(user_id: str, page: int = 1, limit: int = 20, user: UserDocument = Depends(current_active_user_optional)):
+async def get_user_betas(user_id: str, page: Page = 1, limit: Limit = 20, user: UserDocument = Depends(current_active_user_optional)):
     """Fetch betas created by a specific user"""
     return await BetaDocsCoreService.get_user_betas(user_id, user, page, limit)

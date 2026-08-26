@@ -9,14 +9,15 @@ export interface Toast {
   id: string;
   message: string;
   type: ToastType;
+  onClick?: () => void;
 }
 
 let toastListeners: ((toasts: Toast[]) => void)[] = [];
 let toasts: Toast[] = [];
 
-export const showToast = (message: string, type: ToastType = "info") => {
+export const showToast = (message: string, type: ToastType = "info", onClick?: () => void) => {
   const id = Math.random().toString(36).substring(2, 9);
-  toasts = [...toasts, { id, message, type }];
+  toasts = [...toasts, { id, message, type, onClick }];
   toastListeners.forEach((listener) => listener(toasts));
   
   setTimeout(() => {
@@ -37,11 +38,17 @@ export function ToastContainer() {
   }, []);
 
   return (
-    <div className="fixed bottom-8 right-8 z-[999999] flex flex-col gap-3 pointer-events-none">
+    // Pinned to both edges on phones: anchoring only to the right with a 300px
+    // minimum pushed the toast off the left of a 320px screen.
+    <div className="fixed bottom-4 inset-x-4 sm:bottom-8 sm:right-8 sm:left-auto sm:inset-x-auto z-[999999] flex flex-col gap-3 pointer-events-none">
       {activeToasts.map((toast) => (
         <div
           key={toast.id}
-          className={`px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border flex items-center gap-3 animate-slide-up pointer-events-auto min-w-[300px] max-w-md ${
+          onClick={toast.onClick}
+          role={toast.onClick ? "button" : "status"}
+          className={`px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border flex items-center gap-3 animate-slide-up pointer-events-auto w-full sm:w-auto sm:min-w-[300px] sm:max-w-md ${
+            toast.onClick ? "cursor-pointer hover:brightness-125" : ""
+          } ${
             toast.type === "success"
               ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
               : toast.type === "error"
@@ -58,7 +65,10 @@ export function ToastContainer() {
               <Info className="w-5 h-5" />
             )}
           </span>
-          <p className="font-bold text-sm tracking-wide">{toast.message}</p>
+          <p className="font-bold text-sm tracking-wide min-w-0 break-words">
+            {toast.message}
+            {toast.onClick && <span className="underline ml-1">↗</span>}
+          </p>
         </div>
       ))}
     </div>

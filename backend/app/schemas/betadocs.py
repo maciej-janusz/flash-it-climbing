@@ -6,6 +6,9 @@ from pydantic import Field, ConfigDict
 from typing import Literal, Optional, Union, Annotated, List
 from app.schemas.utils import BasicModel, IndexedModel, PyObjectId
 
+# A scheme is stored inline in its parent document, so its overlay has to stay bounded.
+MAX_HOLDS_PER_SCHEME = 200
+
 class ItemType(str, Enum):
     DESC = "desc"
     MEDIA = "media"
@@ -73,10 +76,71 @@ class RouteScheme(BasicModel):
     thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
     height: int = Field(..., description="height of image")
     width: int = Field(..., description="width of image")
-    holds: List[Hold] = Field([], description="List of holds on the route")
+    holds: List[Hold] = Field([], max_length=MAX_HOLDS_PER_SCHEME, description="List of holds on the route")
     canvas_url: Optional[str] = Field(None, description="URL of the canvas image for the route scheme")
 
 BetaItem = Annotated[Union[RouteMedia, RouteDesc, RouteScheme], Field(discriminator="item_type")]
+
+class RouteDescCreate(BasicModel):
+    item_type: Literal[ItemType.DESC] = ItemType.DESC
+    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
+    description: str = Field("", max_length=20000, description="Description of the route")
+
+    def to_item(self) -> RouteDesc:
+        return RouteDesc(ref_id=self.ref_id, description=self.description)
+
+
+class ImageMediaCreate(BasicModel):
+    """An image section is created empty; the file arrives via the media upload endpoint."""
+    media_type: Literal[MediaType.IMAGE] = MediaType.IMAGE
+    alt_text: str = Field("", max_length=512, description="Alternative text for the image")
+
+    def to_content(self) -> ImageMedia:
+        return ImageMedia(url="", thumbnail_url=None, width=0, height=0, alt_text=self.alt_text)
+
+
+class VideoMediaCreate(BasicModel):
+    """Only the platform URL; thumbnail and duration are resolved from the provider."""
+    media_type: Literal[MediaType.VIDEO] = MediaType.VIDEO
+    video_url: str = Field(..., max_length=2048, description="YouTube or Vimeo URL")
+
+    def to_content(self) -> VideoMedia:
+        return VideoMedia(video_url=self.video_url, thumbnail_url="", duration_seconds=0)
+
+
+class RouteMediaCreate(BasicModel):
+    item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
+    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
+    content: Annotated[Union[ImageMediaCreate, VideoMediaCreate], Field(discriminator="media_type")]
+
+    def to_item(self) -> RouteMedia:
+        return RouteMedia(ref_id=self.ref_id, content=self.content.to_content())
+
+
+class RouteSchemeCreate(BasicModel):
+    """A scheme is created without a background; image, thumbnail and canvas all arrive
+    from upload endpoints."""
+    item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
+    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
+    holds: List[Hold] = Field([], max_length=MAX_HOLDS_PER_SCHEME, description="List of holds on the route")
+
+    def to_item(self) -> RouteScheme:
+        return RouteScheme(
+            ref_id=self.ref_id,
+            image_url="",
+            thumbnail_url=None,
+            width=0,
+            height=0,
+            holds=self.holds,
+            canvas_url=None,
+        )
+
+
+BetaItemCreate = Annotated[
+    Union[RouteMediaCreate, RouteDescCreate, RouteSchemeCreate],
+    Field(discriminator="item_type"),
+]
+
 
 class BetaSetName(BasicModel):
     name: str = Field(..., min_length=2, max_length=64, description="Name of the beta")
@@ -86,7 +150,7 @@ class BetaCreate(BasicModel):
 
 class SectionInsert(BasicModel):
     order: int = Field(-1, ge=-1, description="Order of the element. -1 means at the end")
-    data: BetaItem = Field(..., description="Data of the beta item")
+    data: BetaItemCreate = Field(..., description="Data of the beta item")
     
 
 class SectionDelete(BasicModel):
@@ -104,7 +168,7 @@ class UpdateHold(BasicModel):
     hold: Hold
 
 class UpdateAllHolds(BasicModel):
-    holds: List[Hold]
+    holds: List[Hold] = Field(..., max_length=MAX_HOLDS_PER_SCHEME)
 
 class UpdateText(BasicModel):
     description: str = Field(..., min_length=0, max_length=20000, description="New text for the section")

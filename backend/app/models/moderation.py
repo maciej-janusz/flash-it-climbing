@@ -1,4 +1,5 @@
 from datetime import datetime
+from app.core.time import utcnow
 from enum import Enum
 from typing import Optional
 
@@ -43,7 +44,7 @@ class ReportDocument(Document):
     description: Optional[str] = Field(default=None, max_length=1000)
     status: ReportStatus = Field(default=ReportStatus.PENDING)
     content_snapshot: dict = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
     resolved_at: Optional[datetime] = None
     resolved_by: Optional[PydanticObjectId] = None
     resolution_action: Optional[ReportResolutionAction] = None

@@ -1,21 +1,35 @@
+from typing import Dict, List
+
+from beanie import Document
 from fastapi import APIRouter
-from app.models.routebase import RouteDocument, CragDocument
+from fastapi_cache.decorator import cache
+
 from app.models.betadocs import BetaDocument
+from app.models.routebase import CragDocument, RouteDocument
 from app.models.topos import TopoDocument
-from typing import List, Dict, Any
 
 router = APIRouter()
 
+MAX_IDS_PER_COLLECTION = 10_000
+
+
+async def _collect_ids(model: type[Document]) -> List[str]:
+    """Newest documents first, so the cap drops the least interesting ids."""
+    docs = await (
+        model.get_motor_collection()
+        .find({}, {"_id": 1})
+        .sort("_id", -1)
+        .to_list(length=MAX_IDS_PER_COLLECTION)
+    )
+    return [str(doc["_id"]) for doc in docs]
+
+
 @router.get("", response_model=Dict[str, List[str]])
+@cache(expire=3600)
 async def get_sitemap_ids():
-    routes = await RouteDocument.get_motor_collection().find({}, {"_id": 1}).to_list(length=None)
-    crags = await CragDocument.get_motor_collection().find({}, {"_id": 1}).to_list(length=None)
-    betas = await BetaDocument.get_motor_collection().find({}, {"_id": 1}).to_list(length=None)
-    topos = await TopoDocument.get_motor_collection().find({}, {"_id": 1}).to_list(length=None)
-    
     return {
-        "routes": [str(r["_id"]) for r in routes],
-        "crags": [str(c["_id"]) for c in crags],
-        "betas": [str(b["_id"]) for b in betas],
-        "topos": [str(t["_id"]) for t in topos],
+        "routes": await _collect_ids(RouteDocument),
+        "crags": await _collect_ids(CragDocument),
+        "betas": await _collect_ids(BetaDocument),
+        "topos": await _collect_ids(TopoDocument),
     }

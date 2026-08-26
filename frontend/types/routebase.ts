@@ -74,3 +74,33 @@ export const CountrySchema = z.object({
   name: z.string(),
 });
 export type Country = z.infer<typeof CountrySchema>;
+
+/**
+ * What `/v1/routebase/countries` actually sends. The backend serialises document ids
+ * under Mongo's `_id` alias, so the raw payload does not match `Country` — both pages
+ * that read this endpoint used to paper over the difference with a cast.
+ */
+export interface RawCountry {
+  _id?: string;
+  id?: string;
+  name: string;
+}
+
+export function toCountry(raw: RawCountry): Country {
+  return { id: String(raw.id ?? raw._id ?? ""), name: raw.name };
+}
+
+export const BatchSkipSchema = z.object({
+  index: z.number(),
+  name: z.string(),
+  reason: z.enum(["duplicate", "unknown_parent", "invalid"]),
+  /** Which field was wrong — set only when the entry failed validation. */
+  message: z.string().nullish(),
+});
+export type BatchSkip = z.infer<typeof BatchSkipSchema>;
+
+/** Both batch endpoints answer with the same shape; only the entity differs. */
+export interface BatchResult {
+  created: { id: string; name: string }[];
+  skipped: BatchSkip[];
+}

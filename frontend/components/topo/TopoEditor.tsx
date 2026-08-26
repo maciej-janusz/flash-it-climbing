@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { EditorHeader } from "@/components/betadocs/editor/EditorHeader";
 import { SortableBetaSection } from "@/components/betadocs/editor/SortableBetaSection";
 import { TopoEditorCellRenderer } from "./TopoEditorCellRenderer";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { useSaveState } from "@/hooks/useSaveState";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
@@ -31,7 +32,7 @@ interface TopoSection {
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
 export function TopoEditor({ initialData }: TopoEditorProps) {
-  const { user, loading: userLoading } = useAuth();
+  const { user, loading: userLoading, refreshUser, openAuthModal } = useAuth();
   const t = useTranslations("Topo");
   const router = useRouter();
   const toast = useToast();
@@ -47,8 +48,29 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
     }))
   );
 
-  const { saveState, setSaveState, withSaveState, retryFailedTasks } = useSaveState();
+  const { saveState, withSaveState, retryFailedTasks } = useSaveState();
   const lastSavedName = useRef(initialData.name);
+
+  // Content autosave (text) only surfaces failures through the small header badge —
+  // toast once per failure so a dead session (401) isn't silent while the user keeps
+  // typing. Edge-triggered on the idle/saved -> error transition so it doesn't re-fire
+  // on every 5s auto-retry attempt. Re-checks auth fresh (rather than guessing "you may
+  // be logged out") so the message is accurate, and offers logging back in as a
+  // click-to-open action on the toast itself rather than a modal forced open over
+  // whatever the user is doing.
+  const prevSaveStateRef = useRef(saveState);
+  useEffect(() => {
+    if (saveState === 'error' && prevSaveStateRef.current !== 'error') {
+      refreshUser().then((currentUser) => {
+        if (!currentUser) {
+          toast.error(t('content_save_failed_logged_out'), () => openAuthModal('login'));
+        } else {
+          toast.error(t('content_save_failed'));
+        }
+      });
+    }
+    prevSaveStateRef.current = saveState;
+  }, [saveState, t, toast, refreshUser, openAuthModal]);
 
   useEffect(() => {
     if (!userLoading) {
@@ -70,7 +92,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
     try {
       await withSaveState(() => topoApi.updateTopoName(initialData.id, name));
       lastSavedName.current = name;
-    } catch (err: any) {
+    } catch {
       toast.error(t("name_update_failed"));
       setDocumentName(lastSavedName.current);
     }
@@ -99,10 +121,10 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
   const {
     draggedIndex,
     dragOverIndex,
-    handleDragStart,
-    handleDragOver,
-    handleDrop,
-    handleDragEnd
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel
   } = useDragAndDrop(
     sections,
     setSections,
@@ -112,10 +134,12 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
   );
 
   const addSection = async (type: SectionType) => {
-    let newData: any = { item_type: type === "text" ? "desc" : type, ref_id: "" };
-    if (type === "text") newData.description = "";
-    if (type === "media") newData.content = { media_type: "image", url: "", thumbnail_url: null, width: 0, height: 0, alt_text: "" };
-    if (type === "scheme") newData = { item_type: "scheme", ref_id: "", image_url: "", thumbnail_url: null, width: 0, height: 0, lines: [] };
+    const newData: TopoItem =
+      type === "text"
+        ? { item_type: "desc", ref_id: "", description: "" }
+        : type === "media"
+        ? { item_type: "media", ref_id: "", content: { media_type: "image", url: "", thumbnail_url: null, width: 0, height: 0, alt_text: "" } }
+        : { item_type: "scheme", ref_id: "", image_url: "", thumbnail_url: null, width: 0, height: 0, lines: [] };
 
     try {
       const addedItem = await withSaveState(() => topoApi.addTopoSection(initialData.id, -1, newData));
@@ -134,31 +158,42 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
     }
   }, 1000);
 
-  const updateSectionData = useCallback((id: string, partialData: any) => {
+  const updateSectionData = useCallback((id: string, partialData: Partial<TopoItem>) => {
     setSections(prev => {
       const index = prev.findIndex(s => s.id === id);
       if (index === -1) return prev;
       
       const newSections = [...prev];
-      newSections[index] = { 
-        ...newSections[index], 
-        data: { ...newSections[index].data, ...partialData } 
+      newSections[index] = {
+        ...newSections[index],
+        // updateSectionData is only ever called by the cell rendering this section, so
+        // the patch always belongs to the section's own variant. The spread cannot prove
+        // that, and without the assertion it widens item_type across the union.
+        data: { ...newSections[index].data, ...partialData } as TopoItem,
       };
       return newSections;
     });
 
-    if (partialData.description !== undefined) {
+    if ('description' in partialData && partialData.description !== undefined) {
       debouncedTextSave(id, partialData.description);
     }
   }, [debouncedTextSave]);
 
-  const removeSection = async (e: React.MouseEvent, id: string) => {
+  const [pendingDeleteSectionId, setPendingDeleteSectionId] = useState<string | null>(null);
+
+  const removeSection = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (!confirm(t("section_delete_confirm"))) return;
-    
+    setPendingDeleteSectionId(id);
+  };
+
+  const confirmRemoveSection = async () => {
+    const id = pendingDeleteSectionId;
+    setPendingDeleteSectionId(null);
+    if (!id) return;
+
     const index = sections.findIndex(s => s.id === id);
     if (index === -1) return;
-    
+
     try {
       await withSaveState(() => topoApi.deleteTopoSection(initialData.id, index));
       setSections(sections.filter(s => s.id !== id));
@@ -168,13 +203,15 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
     }
   };
 
-  const handleDeleteTopo = async () => {
-    if (!confirm(t('topo_delete_confirm'))) return;
+  const [topoDeletePending, setTopoDeletePending] = useState(false);
+
+  const confirmDeleteTopo = async () => {
+    setTopoDeletePending(false);
     try {
       await topoApi.deleteTopo(initialData.id);
       toast.success(t('topo_deleted'));
       router.push(`/crag/${initialData.crag_id}`);
-    } catch (err) {
+    } catch {
       toast.error(t('topo_delete_failed'));
     }
   };
@@ -193,7 +230,8 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
   }, []);
 
   const focusedSection = sections.find(s => s.id === focusedId);
-  const isSchemeFocusedWithImage = focusedSection?.type === 'scheme' && !!(focusedSection.data as any).image_url;
+  const isSchemeFocusedWithImage =
+    focusedSection?.data.item_type === 'scheme' && !!focusedSection.data.image_url;
 
   if (!isAuthorized) {
     return (
@@ -213,7 +251,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
         handleNameChange={handleNameChange}
         saveState={saveState}
         retryFailedTasks={retryFailedTasks}
-        onDelete={handleDeleteTopo}
+        onDelete={() => setTopoDeletePending(true)}
       />
 
       <div className="space-y-4 md:space-y-6">
@@ -226,7 +264,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
             <SortableBetaSection namespace="Topo"
               key={section.id}
               sectionId={section.id}
-              sectionType={section.type as any}
+              sectionType={section.type}
               index={index}
               refId={section.data.ref_id}
               isFocused={isFocused}
@@ -234,10 +272,10 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
               isOver={isOver}
               cellStatus={cellStatuses[section.id] || null}
               onFocus={() => setFocusedId(section.id)}
-              onDragStart={(e, idx) => handleDragStart(e, idx, () => setFocusedId(section.id))}
-              onDragEnd={handleDragEnd}
-              onDragOver={handleDragOver}
-              onDrop={handleDrop}
+              onPointerDown={(e, idx) => handlePointerDown(e, idx, () => setFocusedId(section.id))}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerCancel}
               onRemove={removeSection}
             >
               <TopoEditorCellRenderer
@@ -249,7 +287,7 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
                 updateSectionData={updateSectionData}
                 handleStatusChange={handleStatusChange}
                 withSaveState={withSaveState}
-                allSections={sections as any}
+                allSections={sections}
               />
             </SortableBetaSection>
           );
@@ -286,6 +324,25 @@ export function TopoEditor({ initialData }: TopoEditorProps) {
           <div className="h-px bg-gradient-to-r from-flash-border via-flash-border to-transparent flex-grow"></div>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={pendingDeleteSectionId !== null}
+        title={t('section_delete_title')}
+        message={t('section_delete_confirm')}
+        confirmLabel={t('confirm_delete')}
+        cancelLabel={t('confirm_cancel')}
+        onConfirm={confirmRemoveSection}
+        onCancel={() => setPendingDeleteSectionId(null)}
+      />
+      <ConfirmModal
+        isOpen={topoDeletePending}
+        title={t('topo_delete_title')}
+        message={t('topo_delete_confirm')}
+        confirmLabel={t('confirm_delete')}
+        cancelLabel={t('confirm_cancel')}
+        onConfirm={confirmDeleteTopo}
+        onCancel={() => setTopoDeletePending(false)}
+      />
     </div>
   );
 }

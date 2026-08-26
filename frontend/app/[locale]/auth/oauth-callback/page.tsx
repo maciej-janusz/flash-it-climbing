@@ -49,7 +49,7 @@ function CallbackContent() {
   }, [searchParams, router, refreshUser, toast, t]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-flash-bg relative overflow-hidden">
+    <div className="flex flex-col items-center justify-center min-h-dvh bg-flash-bg relative overflow-hidden">
       {/* Background Orbs */}
       <div className="absolute top-1/4 -left-20 w-96 h-96 bg-flash-primary/20 rounded-full blur-[120px] animate-pulse" />
       <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] animate-pulse delay-700" />
@@ -77,7 +77,7 @@ function CallbackContent() {
 export default function OAuthCallback() {
   return (
     <Suspense fallback={
-      <div className="flex flex-col items-center justify-center min-h-screen bg-flash-bg">
+      <div className="flex flex-col items-center justify-center min-h-dvh bg-flash-bg">
         <div className="w-16 h-16 border-4 border-flash-primary/20 border-t-flash-primary rounded-full animate-spin" />
       </div>
     }>

@@ -7,9 +7,11 @@ import { Route, TagOut } from "@/types/api";
 import { routebaseApi } from "@/lib/api/routebaseApi";
 import { topoApi } from "@/lib/api/topoApi";
 import { useTranslations, useLocale } from "next-intl";
-import { Plus, Trash2, PenTool, Layers, Search, ChevronDown, Check, X, Loader2 } from "lucide-react";
+import { Plus, Trash2, PenTool, Layers, Search, X, Loader2 } from "lucide-react";
 import { showToast } from "@/components/ui/Toast";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { CLIMBING_GRADES } from "@/lib/utils/grades";
+import { metadataApi } from "@/lib/api/metadataApi";
 
 type TopoRouteTableProps = {
   topoId: string;
@@ -33,10 +35,8 @@ export function TopoRouteTable({
   onSchemeUpdated 
 }: TopoRouteTableProps) {
   const t = useTranslations("Topo");
-  const tTags = useTranslations("Tags");
   const locale = useLocale();
   const [cragRoutes, setCragRoutes] = useState<Route[]>([]);
-  const [isLoadingRoutes, setIsLoadingRoutes] = useState(true);
   const [formations, setFormations] = useState<TagOut[]>([]);
   const [styles, setStyles] = useState<TagOut[]>([]);
 
@@ -47,11 +47,11 @@ export function TopoRouteTable({
   const [fastAddType, setFastAddType] = useState<"lead" | "boulder">("lead");
 
   // Selection state
-  const [selectedCragRouteId, setSelectedCragRouteId] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [routeSearchQuery, setRouteSearchQuery] = useState("");
   const [isMounted, setIsMounted] = useState(false);
   const [openTagsPopover, setOpenTagsPopover] = useState<{lineId: string, type: "formations" | "styles", top: number, left: number} | null>(null);
+  const [pendingRemoveLineId, setPendingRemoveLineId] = useState<string | null>(null);
 
   const handleOpenTags = (e: React.MouseEvent, lineId: string, type: "formations" | "styles") => {
     if (openTagsPopover?.lineId === lineId && openTagsPopover?.type === type) {
@@ -77,20 +77,13 @@ export function TopoRouteTable({
     routebaseApi.getRoutesByCrag(cragId)
       .then(setCragRoutes)
       .catch(console.error)
-      .finally(() => setIsLoadingRoutes(false));
+;
       
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/v1/metadata/tags`, {
-      headers: { "Accept-Language": locale }
-    })
-      .then((res) => res.json())
-      .then((data: TagOut[]) => {
-        if (Array.isArray(data)) {
-          setFormations(data.filter(t => t.category === "formation"));
-          setStyles(data.filter(t => t.category === "style"));
-        }
-      })
-      .catch(console.error);
-  }, [cragId]);
+    metadataApi.getTags(locale).then((data) => {
+      setFormations(data.filter(t => t.category === "formation"));
+      setStyles(data.filter(t => t.category === "style"));
+    });
+  }, [cragId, locale]);
 
   const addLine = async (routeId: string) => {
     // Check if route is already in the scheme
@@ -158,22 +151,24 @@ export function TopoRouteTable({
         throw new Error(result.error || "Failed to create route");
       }
 
-      const newRouteItem = {
+      // Optimistic: createRoute answers with an id, not the whole route. Every entry in
+      // this list belongs to the crag being edited, so the name can come from its peers.
+      const newRouteItem: Route = {
         id: result.id,
         name: fastAddName.trim(),
         grade: finalGrade,
         type: fastAddType,
         crag_id: cragId,
-        metadata: {}
+        crag_name: cragRoutes[0]?.crag_name ?? "",
       };
 
-      setCragRoutes(prev => [...prev, newRouteItem as any]);
+      setCragRoutes(prev => [...prev, newRouteItem]);
       setFastAddName("");
       await addLine(result.id);
       showToast(t("scheme_success_added"), "success");
       setIsAddModalOpen(false);
-    } catch (err: any) {
-      if (err.message && err.message.includes("exists")) {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message.includes("exists")) {
         showToast(t("scheme_err_route_exists"), "error");
       } else {
         showToast(t("scheme_err_add"), "error");
@@ -184,7 +179,7 @@ export function TopoRouteTable({
   };
 
   const removeLine = async (lineId: string) => {
-    if (!confirm(t("scheme_confirm_delete"))) return;
+    setPendingRemoveLineId(null);
     const newLines = scheme.lines.filter(l => l.id !== lineId);
     
     newLines.forEach((l, idx) => { l.number = idx + 1; });
@@ -268,7 +263,6 @@ export function TopoRouteTable({
     r.name.toLowerCase().includes(routeSearchQuery.toLowerCase()) || 
     r.grade.toLowerCase().includes(routeSearchQuery.toLowerCase())
   );
-  const selectedRoute = cragRoutes.find(r => r.id === selectedCragRouteId);
 
   return (
     <div className="bg-flash-background rounded-2xl border border-flash-border/50 overflow-hidden shadow-xl w-full flex flex-col">
@@ -414,8 +408,8 @@ export function TopoRouteTable({
                     />
                   </td>
                   <td className="px-4 py-3 text-right align-middle">
-                    <button 
-                      onClick={() => removeLine(line.id)}
+                    <button
+                      onClick={() => setPendingRemoveLineId(line.id)}
                       className="p-1.5 text-flash-text-muted hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -525,7 +519,7 @@ export function TopoRouteTable({
                       </select>
                       <select
                         value={fastAddType}
-                        onChange={(e) => setFastAddType(e.target.value as any)}
+                        onChange={(e) => setFastAddType(e.target.value === "boulder" ? "boulder" : "lead")}
                         className="w-1/2 sm:w-28 bg-black border border-flash-border/60 hover:border-flash-border rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-flash-primary transition-colors cursor-pointer"
                       >
                         <option value="lead">{t("scheme_type_lead")}</option>
@@ -591,6 +585,15 @@ export function TopoRouteTable({
         document.body
       )}
 
+      <ConfirmModal
+        isOpen={pendingRemoveLineId !== null}
+        title={t("scheme_confirm_delete_title")}
+        message={t("scheme_confirm_delete")}
+        confirmLabel={t("confirm_delete")}
+        cancelLabel={t("confirm_cancel")}
+        onConfirm={() => pendingRemoveLineId && removeLine(pendingRemoveLineId)}
+        onCancel={() => setPendingRemoveLineId(null)}
+      />
     </div>
   );
 }

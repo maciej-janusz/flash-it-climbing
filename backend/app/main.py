@@ -2,13 +2,14 @@ import logging
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
+import redis.asyncio as redis
 import sentry_sdk
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from fastapi_cache import FastAPICache
-from fastapi_cache.backends.inmemory import InMemoryBackend
+from fastapi_cache.backends.redis import RedisBackend
 
 from app.core.config import get_settings
 from app.core.logging import setup_logging
@@ -17,7 +18,7 @@ from app.core.middleware import setup_middlewares
 from app.api.router import api_router, apply_route_rate_limits
 
 from app.db.mongo import create_client, init_beanie_for_models
-from app.db.seeder import seed_countries
+from app.db.seeder import seed_countries, seed_tags
 from app.services.storage import StorageService
 from app.api.v1.endpoints.chat.ws import manager as chat_ws_manager
 
@@ -50,15 +51,22 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         ]
     )
     await seed_countries()
+    await seed_tags()
     await StorageService.initialize_bucket()
     await chat_ws_manager.startup()
-    FastAPICache.init(InMemoryBackend(), prefix="fastapi-cache")
+
+    # Cache in Redis rather than in-process: the recommendation cache is keyed per user,
+    # so an in-memory backend grows unboundedly inside each worker and every worker
+    # recomputes and stores its own copy.
+    cache_redis = redis.from_url(settings.redis_url, encoding="utf8", decode_responses=False)
+    FastAPICache.init(RedisBackend(cache_redis), prefix="fastapi-cache")
 
     try:
         yield
     finally:
         client.close()
         await chat_ws_manager.shutdown()
+        await cache_redis.aclose()
 
 settings = get_settings()
 
@@ -70,9 +78,27 @@ if settings.sentry_dsn:
         send_default_pii=False,
     )
 
-limiter = Limiter(key_func=get_remote_address, default_limits=["100/minute"])
+# Rate-limit counters live in Redis so the limits hold across workers and survive a
+# restart; an in-process store would give each worker its own full allowance.
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=["100/minute"],
+    storage_uri=settings.redis_url,
+    # If Redis is unreachable, keep enforcing the limits from process memory rather
+    # than failing every request — and never let a storage hiccup turn into a 500.
+    in_memory_fallback_enabled=True,
+    swallow_errors=True,
+)
 
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app = FastAPI(
+    title=settings.app_name,
+    lifespan=lifespan,
+    # The interactive docs enumerate every endpoint and schema; keep them off the
+    # public deployment and available locally.
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
+)
 
 # Setup core modules
 setup_middlewares(app, settings, limiter)

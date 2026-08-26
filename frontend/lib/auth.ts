@@ -19,6 +19,7 @@ export const authService = {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: formData,
+      credentials: "include",
     });
 
     if (!res.ok) {
@@ -38,6 +39,7 @@ export const authService = {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(data),
+      credentials: "include",
     });
 
     if (!res.ok) {
@@ -67,7 +69,7 @@ export const authService = {
 
       const data = await res.json();
       return normalizeId<User>(data);
-    } catch (error: unknown) {
+    } catch {
       return null;
     }
   },

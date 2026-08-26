@@ -10,7 +10,7 @@ interface MessagesTabContentProps {
   loading: boolean;
   currentUserId: string;
   currentUrl: string;
-  tChat: any;
+  tChat: (key: string) => string;
 }
 
 export function MessagesTabContent({ 
@@ -38,9 +38,9 @@ export function MessagesTabContent({
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {conversations.map((conv: any) => {
+      {conversations.map((conv) => {
         const recipientId = conv.participants.find((id: string) => id !== currentUserId) || "unknown";
-        const recipientDetails = conv.participant_details?.find((p: any) => p.id === recipientId);
+        const recipientDetails = conv.participant_details?.find((p) => p.id === recipientId);
         const displayName = recipientDetails?.full_name ?? `User ${recipientId.slice(-4)}`;
         const isUnread = conv.has_unread;
 

@@ -123,10 +123,10 @@ async def test_api_scheme_image_and_canvas(auth_client, test_route):
 
     # Verify updates in DB
     db_beta = await BetaDocument.get(beta_id)
-    assert db_beta.items[0].image_url.endswith(".png")
+    assert db_beta.items[0].image_url.endswith(".webp")
     assert db_beta.items[0].height == 300
     assert db_beta.items[0].width == 400
-    assert db_beta.items[0].canvas_url.endswith(".png")
+    assert db_beta.items[0].canvas_url.endswith(".webp")
     
     # 3. Clear canvas by omitting file
     response = await auth_client.put(f"/v1/betadocs/{beta_id}/section/0/canvas")

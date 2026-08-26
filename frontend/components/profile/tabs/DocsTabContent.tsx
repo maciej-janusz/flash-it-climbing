@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, type LucideIcon } from "lucide-react";
 import { BetaCard } from "@/components/route/BetaCard";
 import { TopoCard } from "@/components/topo/TopoCard";
 import type { DocWithType } from "./types";
@@ -12,10 +12,10 @@ interface DocsTabContentProps {
   hasMore: boolean;
   loadingMore: boolean;
   loadMore: () => void;
-  emptyIcon: any;
+  emptyIcon: LucideIcon;
   emptyTitle: string;
   emptyDesc: string;
-  t: any;
+  t: (key: string) => string;
 }
 
 export function DocsTabContent({ 
@@ -47,8 +47,8 @@ export function DocsTabContent({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {docs.map((doc) => (
           doc.docType === 'topo' ? 
-          <TopoCard key={`topo-${doc.id}`} topo={doc as any} /> :
-          <BetaCard key={`beta-${doc.id}`} beta={doc as any} />
+          <TopoCard key={`topo-${doc.id}`} topo={doc} /> :
+          <BetaCard key={`beta-${doc.id}`} beta={doc} />
         ))}
       </div>
       {hasMore && (

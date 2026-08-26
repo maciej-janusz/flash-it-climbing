@@ -4,6 +4,7 @@ from typing import Optional
 from app.models.topos import TopoDocument
 from app.models.routebase import CragDocument
 from app.models.users import UserDocument
+from app.models.likes import TopoLike
 from app.schemas.topos import TopoCreate, SectionInsert, SectionDelete, SectionReorder, TopoSetName, TopoScheme, TopoMedia, ImageMedia, VideoMedia, TopoItem
 from app.services.storage import StorageService
 from app.services.utils import validate_id
@@ -13,7 +14,28 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Documents live in a single Mongo record, so section count has to stay bounded or a
+# client can grow one past the 16 MB BSON limit and make the document unreadable.
+MAX_SECTIONS_PER_DOCUMENT = 100
+
 class ToposCoreService(ToposBaseService):
+    @staticmethod
+    async def _liked_topo_ids(user_id: PydanticObjectId, topo_ids: list[PydanticObjectId]) -> set[PydanticObjectId]:
+        """Which of these topos the user has liked.
+
+        Goes straight through the motor collection with a projection instead of
+        TopoLike.find(...), same trick as the sitemap's _collect_ids — we only need the
+        topo_id field, so there's no reason to pay for hydrating full TopoLike documents.
+        """
+        if not topo_ids:
+            return set()
+        cursor = TopoLike.get_motor_collection().find(
+            {"user_id": user_id, "topo_id": {"$in": topo_ids}},
+            {"_id": 0, "topo_id": 1},
+        )
+        docs = await cursor.to_list(length=len(topo_ids))
+        return {doc["topo_id"] for doc in docs}
+
     @staticmethod
     async def get_topo(topo_id: str, user: Optional[UserDocument] = None) -> dict:
         topo_id = validate_id(topo_id)
@@ -27,7 +49,6 @@ class ToposCoreService(ToposBaseService):
             
         beta_dict["is_liked_by_me"] = False
         if user:
-            from app.models.likes import TopoLike
             liked = await TopoLike.find_one({"user_id": user.id, "topo_id": topo.id})
             if liked:
                 beta_dict["is_liked_by_me"] = True
@@ -87,30 +108,40 @@ class ToposCoreService(ToposBaseService):
     async def insert_section(topo_id: str, payload: SectionInsert, user: UserDocument) -> TopoItem:
         topo = await ToposCoreService.get_authorized_topo(topo_id, user)
 
-        if isinstance(payload.data, TopoMedia) and isinstance(payload.data.content, VideoMedia):
-            from app.services.streaming import StreamingService
-            metadata = await StreamingService.extract_video_metadata(payload.data.content.video_url)
-            payload.data.content.thumbnail_url = metadata.get("thumbnail_url") or ""
-            payload.data.content.duration_seconds = metadata.get("duration_seconds", 0)
+        if len(topo.items) >= MAX_SECTIONS_PER_DOCUMENT:
+            raise HTTPException(
+                status_code=400,
+                detail=f"A topo cannot have more than {MAX_SECTIONS_PER_DOCUMENT} sections",
+            )
 
-        if not payload.data.ref_id:
-            prefix = "S" if payload.data.item_type == "scheme" else "T" if payload.data.item_type == "desc" else "M"
+        # The payload carries only what a client is allowed to choose; everything the
+        # server owns — storage URLs, dimensions, video metadata — is filled in here.
+        new_item = payload.data.to_item()
+
+        if isinstance(new_item, TopoMedia) and isinstance(new_item.content, VideoMedia):
+            from app.services.streaming import StreamingService
+            metadata = await StreamingService.extract_video_metadata(new_item.content.video_url)
+            new_item.content.thumbnail_url = metadata.get("thumbnail_url") or ""
+            new_item.content.duration_seconds = metadata.get("duration_seconds", 0)
+
+        if not new_item.ref_id:
+            prefix = "S" if new_item.item_type == "scheme" else "T" if new_item.item_type == "desc" else "M"
             max_num = 0
             for item in topo.items:
-                if item.item_type == payload.data.item_type and getattr(item, "ref_id", "").startswith(prefix):
+                if item.item_type == new_item.item_type and getattr(item, "ref_id", "").startswith(prefix):
                     try:
                         num = int(item.ref_id[1:])
                         if num > max_num: max_num = num
                     except ValueError:
                         pass
-            payload.data.ref_id = f"{prefix}{max_num + 1}"
+            new_item.ref_id = f"{prefix}{max_num + 1}"
 
         if payload.order == -1:
-            topo.items.append(payload.data)
+            topo.items.append(new_item)
         else:
             if len(topo.items) < payload.order:
                 raise HTTPException(status_code=400, detail="Invalid order")
-            topo.items.insert(payload.order, payload.data)
+            topo.items.insert(payload.order, new_item)
 
         ToposCoreService.sync_thumbnail(topo)
         result = await TopoDocument.get_motor_collection().update_one(
@@ -119,7 +150,7 @@ class ToposCoreService(ToposBaseService):
         )
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
-        return payload.data
+        return new_item
 
     @staticmethod
     async def delete_topo(topo_id: str, user: UserDocument) -> None:
@@ -147,7 +178,6 @@ class ToposCoreService(ToposBaseService):
         await topo.delete()
         
         try:
-            from app.models.likes import TopoLike
             await TopoLike.find({"topo_id": topo.id}).delete()
         except Exception as e:
             logger.error(f"Failed to delete likes for topo {topo_id}: {e}", exc_info=True)
@@ -218,20 +248,26 @@ class ToposCoreService(ToposBaseService):
         return None
 
     @staticmethod
-    async def get_crag_topos(crag_id: str, user: Optional[UserDocument] = None) -> list[dict]:
+    async def get_crag_topos(
+        crag_id: str, user: Optional[UserDocument] = None, page: int = 1, limit: int = 20
+    ) -> list[dict]:
         try:
             crag_oid = PydanticObjectId(crag_id)
         except Exception as e:
             logger.error(f"Invalid crag_id '{crag_id}': {e}")
             raise HTTPException(status_code=400, detail="Invalid crag ID")
-        topos = await TopoDocument.find(TopoDocument.crag_id == crag_oid).to_list()
+
+        skip = (page - 1) * limit
+        topos = await (
+            TopoDocument.find(TopoDocument.crag_id == crag_oid)
+            .skip(skip)
+            .limit(limit)
+            .to_list()
+        )
         
         liked_topo_ids = set()
         if user and topos:
-            from app.models.likes import TopoLike
-            topo_ids = [t.id for t in topos]
-            likes = await TopoLike.find({"user_id": user.id, "topo_id": {"$in": topo_ids}}).to_list()
-            liked_topo_ids = {like.topo_id for like in likes}
+            liked_topo_ids = await ToposCoreService._liked_topo_ids(user.id, [t.id for t in topos])
         
         result = []
         for topo in topos:
@@ -253,10 +289,7 @@ class ToposCoreService(ToposBaseService):
         
         liked_topo_ids = set()
         if topos:
-            from app.models.likes import TopoLike
-            topo_ids = [t.id for t in topos]
-            likes = await TopoLike.find({"user_id": user.id, "topo_id": {"$in": topo_ids}}).to_list()
-            liked_topo_ids = {like.topo_id for like in likes}
+            liked_topo_ids = await ToposCoreService._liked_topo_ids(user.id, [t.id for t in topos])
         
         result = []
         for topo in topos:
@@ -281,10 +314,7 @@ class ToposCoreService(ToposBaseService):
         
         liked_topo_ids = set()
         if current_user and topos:
-            from app.models.likes import TopoLike
-            topo_ids = [t.id for t in topos]
-            likes = await TopoLike.find({"user_id": current_user.id, "topo_id": {"$in": topo_ids}}).to_list()
-            liked_topo_ids = {like.topo_id for like in likes}
+            liked_topo_ids = await ToposCoreService._liked_topo_ids(current_user.id, [t.id for t in topos])
         
         result = []
         for topo in topos:

@@ -11,6 +11,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/useToast";
 import { ReportButton } from "@/components/moderation/ReportButton";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 function buildGrades(type: string) {
   const digits = ["4","5","6","7","8","9"];
@@ -30,6 +31,7 @@ export function RouteHero({ route }: { route: Route }) {
   const t = useTranslations('Route');
   const { user } = useAuth();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(route.name);
   const [editGrade, setEditGrade] = useState(route.grade);
@@ -40,7 +42,7 @@ export function RouteHero({ route }: { route: Route }) {
   const grades = useMemo(() => buildGrades(editType), [editType]);
 
   const handleDelete = async () => {
-    if (!window.confirm(t("delete_confirm"))) return;
+    setDeletePending(false);
     setIsDeleting(true);
     try {
       await routebaseApi.deleteRoute(route.id);
@@ -91,7 +93,7 @@ export function RouteHero({ route }: { route: Route }) {
             <Pencil className="w-5 h-5" />
           </button>
           <button
-            onClick={handleDelete}
+            onClick={() => setDeletePending(true)}
             disabled={isDeleting}
             className="p-2 bg-black/50 hover:bg-red-500 text-white rounded-full disabled:opacity-50 shadow-lg backdrop-blur-sm"
             title="Delete Route (Admin)"
@@ -183,6 +185,16 @@ export function RouteHero({ route }: { route: Route }) {
 
       <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-flash-primary/10 rounded-full blur-3xl -z-10" />
       <div className="absolute -top-12 -right-12 w-64 h-64 bg-accent/10 rounded-full blur-3xl -z-10" />
+
+      <ConfirmModal
+        isOpen={deletePending}
+        title={t("delete_title")}
+        message={t("delete_confirm")}
+        confirmLabel={t("confirm_delete")}
+        cancelLabel={t("cancel")}
+        onConfirm={handleDelete}
+        onCancel={() => setDeletePending(false)}
+      />
     </div>
   );
 }

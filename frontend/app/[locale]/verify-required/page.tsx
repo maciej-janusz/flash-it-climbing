@@ -19,12 +19,10 @@ export default function VerifyRequiredPage() {
   }, [nextUrl]);
 
   useEffect(() => {
-    // If the user happens to verify their email in another tab, and this page is refreshed,
-    // or if they are already verified, redirect them back.
     if (!loading && user?.is_verified) {
       const redirect = localStorage.getItem("post_verify_redirect") || "/profile";
       localStorage.removeItem("post_verify_redirect");
-      router.push(redirect as any);
+      router.push(redirect);
     }
   }, [user, loading, router]);
 

@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 import type { BetaDocument } from "@/types/betadocs";
 
@@ -21,22 +22,26 @@ export function BetaCard({ beta }: BetaCardProps) {
   const betaId = beta.id;
   const isOwner = user && (beta.author_id === user.id || user.is_superuser);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
   const toast = useToast();
   const t = useTranslations('Route');
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
 
-  const handleDelete = async (e: React.MouseEvent) => {
+  const handleDeleteClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (!window.confirm(t('delete_confirm'))) return;
-    
+    setDeletePending(true);
+  };
+
+  const handleDelete = async () => {
+    setDeletePending(false);
     try {
       setIsDeleting(true);
       await betaApi.deleteBeta(betaId);
       toast.success(t('delete_success'));
       window.location.reload();
-    } catch (err) {
+    } catch {
       toast.error(t('delete_error'));
       setIsDeleting(false);
     }
@@ -46,7 +51,7 @@ export function BetaCard({ beta }: BetaCardProps) {
     <div className="glass-card p-6 rounded-3xl flex flex-col hover:bg-white/5 transition-all group relative overflow-hidden">
       {isOwner && (
         <button
-          onClick={handleDelete}
+          onClick={handleDeleteClick}
           disabled={isDeleting}
           className="absolute top-8 right-8 z-20 p-2 bg-black/50 hover:bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50 shadow-lg backdrop-blur-sm"
           title={t('delete_beta_title')}
@@ -59,7 +64,13 @@ export function BetaCard({ beta }: BetaCardProps) {
           <div className="absolute top-0 left-0 z-10 px-3 py-1 bg-flash-primary text-black text-xs font-black tracking-widest rounded-tl-xl rounded-br-xl shadow-[2px_2px_10px_rgba(0,0,0,0.3)] uppercase">
             BETA
           </div>
-          <Image src={beta.thumbnail_url} alt={beta.name} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
+          <Image
+            src={beta.thumbnail_url}
+            alt={beta.name}
+            fill
+            sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
+          />
         </div>
       ) : (
         <div className="w-full h-32 rounded-xl mb-4 bg-black/20 relative border border-white/5 overflow-hidden">
@@ -84,7 +95,7 @@ export function BetaCard({ beta }: BetaCardProps) {
         <div className="flex items-center gap-2">
           {beta.author_picture && beta.author_picture !== "string" && (
             <div className="w-5 h-5 relative rounded-full overflow-hidden border border-white/10">
-              <Image src={beta.author_picture} alt={beta.author_name} fill className="object-cover" />
+              <Image src={beta.author_picture} alt={beta.author_name} fill sizes="20px" className="object-cover" />
             </div>
           )}
           <p className="text-xs font-medium text-flash-primary/80 uppercase tracking-widest truncate">
@@ -105,6 +116,16 @@ export function BetaCard({ beta }: BetaCardProps) {
           {t('view')}
         </Link>
       </div>
+
+      <ConfirmModal
+        isOpen={deletePending}
+        title={t('delete_beta_title')}
+        message={t('beta_delete_confirm')}
+        confirmLabel={t('confirm_delete')}
+        cancelLabel={t('cancel')}
+        onConfirm={handleDelete}
+        onCancel={() => setDeletePending(false)}
+      />
     </div>
   );
 }

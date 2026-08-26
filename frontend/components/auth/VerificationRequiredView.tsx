@@ -20,7 +20,7 @@ export function VerificationRequiredView() {
     try {
       await authApi.resendVerificationEmail(user.email);
       toast.success(t("email_resent"));
-    } catch (error) {
+    } catch {
       toast.error(t("email_resend_error"));
     } finally {
       setResending(false);

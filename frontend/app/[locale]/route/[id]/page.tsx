@@ -1,7 +1,7 @@
 import { betaApi } from "@/lib/api/betaApi";
 import { routebaseApi } from "@/lib/api/routebaseApi";
 import { Link } from "@/i18n/routing";
-import { ArrowLeft, Mountain, TrendingUp } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { BetaListSection } from "@/components/route/BetaListSection";
 import { RouteHero } from "@/components/route/RouteHero";
 import { RouteInfoGrid } from "@/components/route/RouteInfoGrid";

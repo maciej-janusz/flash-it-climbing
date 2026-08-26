@@ -1,5 +1,5 @@
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from httpx import AsyncClient
 from app.models.users import UserDocument, UserNameHistory
 
@@ -41,7 +41,7 @@ async def test_name_change_limit_and_history(auth_client: AsyncClient, test_user
 @pytest.mark.asyncio
 async def test_name_change_limit_resets_after_30_days(auth_client: AsyncClient, test_user: UserDocument):
     # Insert 3 old history records (older than 30 days)
-    old_date = datetime.utcnow() - timedelta(days=31)
+    old_date = datetime.now(timezone.utc) - timedelta(days=31)
     for i in range(3):
         await UserNameHistory(
             user_id=test_user.id,

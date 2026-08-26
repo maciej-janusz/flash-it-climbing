@@ -1,7 +1,7 @@
 import { Link } from "@/i18n/routing";
 import type { Crag } from "@/types/api";
 import { useTranslations } from "next-intl";
-import { MapPin, Route, Video, Map } from "lucide-react";
+import { MapPin, Route, Video } from "lucide-react";
 import { useMemo } from "react";
 
 interface CragListProps {

@@ -49,10 +49,10 @@ async def test_update_scheme_image_and_canvas(test_user, test_route):
     
     db_beta = await BetaDocument.get(beta_data["id"])
     updated_scheme = db_beta.items[0]
-    assert updated_scheme.image_url.endswith(".png")
+    assert updated_scheme.image_url.endswith(".webp")
     assert updated_scheme.height == 300
     assert updated_scheme.width == 400
-    assert updated_scheme.canvas_url.endswith(".png")
+    assert updated_scheme.canvas_url.endswith(".webp")
     
     await BetaDocsSchemeService.update_scheme_canvas(beta_id_str, 0, None, test_user)
     db_beta = await BetaDocument.get(beta_data["id"])

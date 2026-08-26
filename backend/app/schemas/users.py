@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from pydantic import EmailStr, Field, field_validator
 from fastapi_users import schemas
-from app.schemas.utils import Hidden, BasicModel, PyObjectId
+from app.schemas.utils import Hidden, BasicModel, PyObjectId, TagSlug, MAX_TAGS_PER_FIELD
 import re
 
 class SportLevelDict(BasicModel):
@@ -44,7 +44,7 @@ class UserRead(schemas.BaseUser[PyObjectId], BaseUser):
     birth_year: Optional[int] = Field(None, description="Birth year")
     sport_level: Optional[SportLevelDict] = Field(default_factory=SportLevelDict)
     boulder_level: Optional[BoulderLevelDict] = Field(default_factory=BoulderLevelDict)
-    route_preferences: list[PyObjectId] = Field(default_factory=list)
+    route_preferences: list[TagSlug] = Field(default_factory=list)
     is_profile_completed: bool = Field(False)
 
 class UserPublicRead(BaseUser):
@@ -55,16 +55,15 @@ class UserPublicRead(BaseUser):
     birth_year: Optional[int] = Field(None, description="Birth year")
     sport_level: Optional[SportLevelDict] = Field(default_factory=SportLevelDict)
     boulder_level: Optional[BoulderLevelDict] = Field(default_factory=BoulderLevelDict)
-    route_preferences: list[PyObjectId] = Field(default_factory=list)
+    route_preferences: list[TagSlug] = Field(default_factory=list)
     created_at: Optional[datetime] = Field(None, description="Account creation date")
 
 class UserUpdate(schemas.BaseUserUpdate):
     full_name: Optional[str] = Field(None, min_length=2)
-    picture: Optional[str] = Field(None)
     height: Optional[int] = Field(None, ge=50, le=250, description="Height in cm")
     gender: Optional[str] = Field(None, pattern="^(male|female)$")
     birth_year: Optional[int] = Field(None, ge=1900, le=2100, description="Birth year")
     sport_level: Optional[SportLevelDict] = Field(None)
     boulder_level: Optional[BoulderLevelDict] = Field(None)
-    route_preferences: Optional[list[PyObjectId]] = Field(None)
+    route_preferences: Optional[list[TagSlug]] = Field(None, max_length=MAX_TAGS_PER_FIELD)
     is_profile_completed: Optional[bool] = Field(None)

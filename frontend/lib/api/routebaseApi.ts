@@ -1,5 +1,6 @@
 import { api, normalizeId } from "./api";
 import type { Route, Crag, CreateRouteRequest, CreateCragRequest, Country, GeoPoint } from "@/types/api";
+import type { BatchResult } from "@/types/routebase";
 
 export const routebaseApi = {
   getRoute: async (id: string): Promise<Route | null> => {
@@ -171,6 +172,26 @@ export const routebaseApi = {
     if (res.status !== 204) {
       throw new Error("Failed to delete crag");
     }
+  },
+
+  /**
+   * Batch-create crags or routes from the raw payload the API expects. Superuser only.
+   *
+   * Entries are independent server-side: names that already exist come back under
+   * `skipped` with their position in the submitted list, the rest are created.
+   */
+  batchCreate: async (entity: "crags" | "routes", payload: unknown[]): Promise<BatchResult> => {
+    const res = await api(`/v1/routebase/${entity}`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    return {
+      created: Array.isArray(data.created)
+        ? data.created.map((c: Record<string, unknown>) => normalizeId(c) as unknown as { id: string; name: string })
+        : [],
+      skipped: Array.isArray(data.skipped) ? data.skipped : [],
+    };
   },
 
   deleteRoute: async (route_id: string) => {

@@ -1,16 +1,12 @@
 import { cookies } from "next/headers";
 import { ApiError } from "./api";
 
-export type ActionState<T = null> = {
-  success: boolean;
-  data?: T;
-  errors?: { field?: string; message: string }[];
-  error?: string;
-};
-
+// Server-side reads only (SSR data for page.tsx components) — mutations go through
+// the client-side *Api modules (lib/api/*.ts) directly from the browser instead, so
+// this never has to relay a Set-Cookie response back to the browser.
 export async function serverApi(path: string, options?: RequestInit) {
-  let BASE = process.env.INTERNAL_API_URL ?? "http://backend:8000";
-  
+  const BASE = process.env.INTERNAL_API_URL ?? "http://backend:8000";
+
   const cookieStore = await cookies();
   const cookieHeader = cookieStore
     .getAll()
@@ -32,7 +28,7 @@ export async function serverApi(path: string, options?: RequestInit) {
     let errorMessage = "Unknown error";
     try {
       const errorData = await res.json();
-      
+
       if (typeof errorData.detail === "string") {
         errorMessage = errorData.detail;
       } else if (Array.isArray(errorData.detail)) {
@@ -55,33 +51,6 @@ export async function serverApi(path: string, options?: RequestInit) {
       errorMessage = res.statusText;
     }
     throw new ApiError(errorMessage, res.status);
-  }
-
-  // Proxy Set-Cookie headers to the browser
-  const setCookies = res.headers.getSetCookie();
-  if (setCookies && setCookies.length > 0) {
-    for (const cookieStr of setCookies) {
-      // Basic cookie parsing (for name, value and max-age/expires)
-      const parts = cookieStr.split(";").map(part => part.trim());
-      const [nameValue, ...options] = parts;
-      const [name, ...valueParts] = nameValue.split("=");
-      const value = valueParts.join("=");
-      
-      const cookieOptions: any = {};
-      for (const option of options) {
-        const [optName, optValue] = option.split("=");
-        const lowerOptName = optName.toLowerCase();
-        if (lowerOptName === "max-age") cookieOptions.maxAge = parseInt(optValue);
-        if (lowerOptName === "path") cookieOptions.path = optValue;
-        if (lowerOptName === "domain") cookieOptions.domain = optValue;
-        if (lowerOptName === "secure") cookieOptions.secure = true;
-        if (lowerOptName === "httponly") cookieOptions.httpOnly = true;
-        if (lowerOptName === "samesite") cookieOptions.sameSite = optValue.toLowerCase() as any;
-      }
-      
-      // In Next.js server actions, cookies().set() works
-      cookieStore.set({ name, value, ...cookieOptions });
-    }
   }
 
   return res;
