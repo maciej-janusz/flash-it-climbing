@@ -49,10 +49,24 @@ fi
 echo "### Downloading recommended TLS parameters ..."
 mkdir -p "$DATA_PATH/conf"
 if [ ! -e "$DATA_PATH/conf/options-ssl-nginx.conf" ]; then
-  curl -s https://raw.githubusercontent.com/certbot/certbot/master/certbot-nginx/certbot_nginx/_internal/tls_configs/options-ssl-nginx.conf > "$DATA_PATH/conf/options-ssl-nginx.conf"
+  curl -s https://raw.githubusercontent.com/certbot/certbot/main/certbot-nginx/certbot_nginx/_internal/tls_configs/options-ssl-nginx.conf > "$DATA_PATH/conf/options-ssl-nginx.conf"
 fi
+if [ ! -s "$DATA_PATH/conf/options-ssl-nginx.conf" ]; then
+  cat << 'EOF' > "$DATA_PATH/conf/options-ssl-nginx.conf"
+ssl_session_cache shared:le_nginx_SSL:10m;
+ssl_session_timeout 1440m;
+ssl_session_tickets off;
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384";
+ssl_prefer_server_ciphers off;
+EOF
+fi
+
 if [ ! -e "$DATA_PATH/conf/ssl-dhparams.pem" ]; then
-  curl -s https://raw.githubusercontent.com/certbot/certbot/master/certbot/certbot/ssl-dhparams.pem > "$DATA_PATH/conf/ssl-dhparams.pem"
+  curl -s https://raw.githubusercontent.com/certbot/certbot/main/certbot/certbot/ssl-dhparams.pem > "$DATA_PATH/conf/ssl-dhparams.pem"
+fi
+if [ ! -s "$DATA_PATH/conf/ssl-dhparams.pem" ]; then
+  openssl dhparam -out "$DATA_PATH/conf/ssl-dhparams.pem" 2048
 fi
 
 echo "### Creating a dummy certificate for $DOMAIN so nginx can start ..."
