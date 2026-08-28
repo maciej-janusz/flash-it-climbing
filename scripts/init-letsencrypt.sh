@@ -48,6 +48,7 @@ fi
 
 echo "### Downloading recommended TLS parameters ..."
 mkdir -p "$DATA_PATH/conf"
+mkdir -p "$DATA_PATH/www"
 if [ ! -e "$DATA_PATH/conf/options-ssl-nginx.conf" ]; then
   curl -s https://raw.githubusercontent.com/certbot/certbot/main/certbot-nginx/certbot_nginx/_internal/tls_configs/options-ssl-nginx.conf > "$DATA_PATH/conf/options-ssl-nginx.conf"
 fi
