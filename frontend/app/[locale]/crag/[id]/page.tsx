@@ -56,7 +56,7 @@ export default async function CragDetailPage(props: Props) {
   const [crag, routes, topos] = await Promise.all([
     routebaseApi.getCrag(id),
     routebaseApi.getRoutesByCrag(id).catch(() => []),
-    topoApi.getCragTopos(id).catch(() => [])
+    topoApi.getCragTopos(id, 1, 12).catch(() => [])
   ]);
 
   if (!crag) {
@@ -101,7 +101,7 @@ export default async function CragDetailPage(props: Props) {
       <div className="animate-fade-in space-y-12">
         <CragHeader crag={crag} />
 
-        <CragTabs routes={routes} topos={topos} cragId={id} />
+        <CragTabs routes={routes} topos={topos} cragId={id} hasMoreTopos={topos.length === 12} />
       </div>
     </div>
   );

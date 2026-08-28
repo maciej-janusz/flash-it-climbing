@@ -88,6 +88,24 @@ export const routebaseApi = {
     }
   },
 
+  getCragsInBounds: async (bounds: { swLat: number; swLng: number; neLat: number; neLng: number }, limit: number = 300): Promise<Crag[]> => {
+    try {
+      const params = new URLSearchParams({
+        sw_lat: String(bounds.swLat),
+        sw_lng: String(bounds.swLng),
+        ne_lat: String(bounds.neLat),
+        ne_lng: String(bounds.neLng),
+        limit: String(limit),
+      });
+      const res = await api(`/v1/routebase/crags/in-bounds?${params}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(item => normalizeId<Crag>(item)) : [];
+    } catch (err) {
+      console.error("Error fetching crags in bounds:", err);
+      return [];
+    }
+  },
+
   getPopularCrags: async (limit: number = 6): Promise<Crag[]> => {
     try {
       const res = await api(`/v1/routebase/crags/popular?limit=${limit}`);

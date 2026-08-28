@@ -1,5 +1,8 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Message, ChatWebSocketMessage } from "@/types/chat";
+import { chatApi } from "@/lib/api/chatApi";
+
+const PAGE_SIZE = 50;
 
 interface UseChatProps {
   conversationId: string;
@@ -10,6 +13,8 @@ interface UseChatProps {
 
 export function useChat({ conversationId, initialMessages, recipientId, currentUserId }: UseChatProps) {
   const [messages, setMessages] = useState<Message[]>([...initialMessages].reverse());
+  const [hasMoreOlder, setHasMoreOlder] = useState(initialMessages.length === PAGE_SIZE);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isRecipientTyping, setIsRecipientTyping] = useState(false);
   const [recipientStatus, setRecipientStatus] = useState<"online" | "offline">("offline");
@@ -157,8 +162,30 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
     }
   }, [conversationId]);
 
+  // Cursor on the oldest loaded message's timestamp rather than a skip count: a skip
+  // offset drifts as soon as a new message arrives mid-scroll (everything after it
+  // shifts by one), which can re-deliver a message as a duplicate or silently skip one.
+  // The cursor is anchored to a point in time instead, so concurrent inserts don't
+  // affect it. `messages` is oldest-first, so the cursor is always messages[0].
+  const loadOlderMessages = useCallback(async () => {
+    if (loadingOlder || !hasMoreOlder || messages.length === 0) return;
+    setLoadingOlder(true);
+    try {
+      const older = await chatApi.getMessages(conversationId, messages[0].created_at, PAGE_SIZE);
+      setMessages((prev) => [...older.reverse(), ...prev]);
+      setHasMoreOlder(older.length === PAGE_SIZE);
+    } catch (e) {
+      console.error("Failed to load older messages", e);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [conversationId, messages, loadingOlder, hasMoreOlder]);
+
   return {
     messages,
+    hasMoreOlder,
+    loadingOlder,
+    loadOlderMessages,
     isConnected,
     isRecipientTyping,
     recipientStatus,

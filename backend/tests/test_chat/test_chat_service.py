@@ -1,4 +1,5 @@
 import pytest
+from datetime import timedelta
 from app.services.chat_service import ChatService
 from app.models.chat import Conversation, Message
 from fastapi import HTTPException
@@ -38,6 +39,27 @@ async def test_save_and_get_messages(test_user, other_user):
     messages = await ChatService.get_conversation_messages(conv.id, test_user.id)
     assert len(messages) == 1
     assert messages[0].content == "Hello!"
+
+@pytest.mark.asyncio
+async def test_get_conversation_messages_before_cursor(test_user, other_user):
+    conv = await ChatService.get_or_create_conversation(test_user.id, other_user.id)
+
+    first = await ChatService.save_message(conv.id, test_user.id, "First")
+    second = await ChatService.save_message(conv.id, test_user.id, "Second")
+    # Two saves in the same test tick can land on the same timestamp, which makes
+    # "-created_at" order ambiguous — force them apart so the assertions below are
+    # deterministic regardless of how fast the two saves actually ran.
+    second.created_at = first.created_at + timedelta(seconds=1)
+    await second.save()
+
+    # No cursor: newest first, everything.
+    all_messages = await ChatService.get_conversation_messages(conv.id, test_user.id)
+    assert [m.content for m in all_messages] == ["Second", "First"]
+
+    # Cursor anchored at "Second"'s timestamp: only strictly older messages come back,
+    # same as the "load older" flow anchoring on the oldest message already loaded.
+    older = await ChatService.get_conversation_messages(conv.id, test_user.id, before=second.created_at)
+    assert [m.content for m in older] == ["First"]
 
 @pytest.mark.asyncio
 async def test_soft_delete_message(test_user, other_user):

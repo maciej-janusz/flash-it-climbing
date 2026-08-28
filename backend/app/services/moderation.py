@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 
 from app.models.betadocs import BetaDocument
 from app.models.chat import Message
+from app.models.comments import BetaComment, TopoComment
 from app.models.moderation import (
     ReportDocument,
     ReportReason,
@@ -68,6 +69,26 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
             "title": doc.content[:200],
             "author_id": str(doc.sender_id),
             "conversation_id": str(doc.conversation_id),
+        }
+
+    if target_type == ReportTargetType.BETA_COMMENT:
+        doc = await BetaComment.get(target_id)
+        if not doc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
+        return {
+            "title": doc.content[:200],
+            "author_id": str(doc.author_id),
+            "author_name": doc.author_name,
+        }
+
+    if target_type == ReportTargetType.TOPO_COMMENT:
+        doc = await TopoComment.get(target_id)
+        if not doc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
+        return {
+            "title": doc.content[:200],
+            "author_id": str(doc.author_id),
+            "author_name": doc.author_name,
         }
 
     if target_type == ReportTargetType.USER:

@@ -2,14 +2,14 @@
 import { authApi } from "@/lib/api/authApi";
 
 import { useState, useRef } from "react";
-import { User, Camera, Trash2, Edit3, ExternalLink } from "lucide-react";
-import Image from "next/image";
+import { Camera, Trash2, Edit3, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useToast } from "@/hooks/useToast";
 import { ProfileEditor } from "./ProfileEditor";
 import { ProfileDetails } from "./ProfileDetails";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { Avatar } from "@/components/ui/Avatar";
 import type { User as UserProfile } from "@/types/user";
 
 interface ProfileCardProps {
@@ -90,18 +90,12 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
       <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
         {/* Avatar Section */}
         <div className="relative group shrink-0">
-          <div className="w-24 h-24 bg-gradient-to-br from-flash-primary/30 to-flash-accent/30 rounded-full flex items-center justify-center text-flash-primary overflow-hidden border border-flash-primary/20 group-hover:border-flash-primary transition-all relative">
-            {user?.picture && user.picture !== "string" ? (
-              <Image
-                src={user.picture}
-                alt="Avatar"
-                fill
-                sizes="96px"
-                className="object-cover"
-              />
-            ) : (
-              <User className="w-12 h-12" />
-            )}
+          <Avatar
+            src={user?.picture}
+            name={user?.full_name}
+            sizeClassName="w-24 h-24"
+            className="border-flash-primary/20 group-hover:border-flash-primary transition-all"
+          >
             {isEditing && (
               <div
                 className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
@@ -110,7 +104,7 @@ export function ProfileCard({ user, refreshUser }: ProfileCardProps) {
                 <Camera className="w-6 h-6 text-white" />
               </div>
             )}
-          </div>
+          </Avatar>
           {isEditing && user?.picture && (
             <button
               onClick={() => setDeleteAvatarPending(true)}

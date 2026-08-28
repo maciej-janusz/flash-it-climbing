@@ -13,9 +13,10 @@ type CragTabsProps = {
   routes: Route[];
   topos: TopoDocument[];
   cragId: string;
+  hasMoreTopos: boolean;
 };
 
-export function CragTabs({ routes, topos, cragId }: CragTabsProps) {
+export function CragTabs({ routes, topos, cragId, hasMoreTopos }: CragTabsProps) {
   const t = useTranslations("Crag");
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -58,7 +59,7 @@ export function CragTabs({ routes, topos, cragId }: CragTabsProps) {
 
       <div className="pt-2">
         {activeTab === "routes" && <CragRoutesClient routes={routes} />}
-        {activeTab === "topos" && <TopoList topos={topos} cragId={cragId} />}
+        {activeTab === "topos" && <TopoList topos={topos} cragId={cragId} hasMore={hasMoreTopos} />}
       </div>
     </div>
   );

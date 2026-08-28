@@ -32,6 +32,13 @@ async def test_fetch_crags_by_country(db):
     assert crags[0].name == "Jura"
     assert crags[1].name == "Sokoliki"
 
+# build_bounds_filter has its own sync unit tests in test_routebase_bounds_filter.py
+# (this module's pytestmark = asyncio would otherwise wrongly flag sync tests).
+# fetch_crags_in_bounds itself uses `$geoWithin`, which mongomock (this suite's mocked
+# Mongo) doesn't implement, so it can't be exercised through the mocked test DB — the
+# query was verified manually against the real dev MongoDB container (2dsphere index
+# on CragDocument.location).
+
 async def test_fetch_crag_and_route_not_found():
     random_id = str(PydanticObjectId())
     

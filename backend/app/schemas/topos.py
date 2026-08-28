@@ -161,6 +161,7 @@ class TopoOut(IndexedModel):
     author_picture: Optional[str] = Field(None, description="URL of the author's picture")
     likes_count: int = Field(default=0, description="Number of likes")
     is_liked_by_me: bool = Field(default=False, description="Whether the current user liked this topo")
+    comments_count: int = Field(default=0, description="Number of comments")
     created_at: datetime = Field(..., description="Creation date")
     updated_at: datetime = Field(..., description="Last update date")
 

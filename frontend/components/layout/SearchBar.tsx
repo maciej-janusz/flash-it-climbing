@@ -2,7 +2,7 @@
 import { routebaseApi } from "@/lib/api/routebaseApi";
 
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Link } from "@/i18n/routing";
 import { Search, ArrowRight } from "lucide-react";
 import type { Route, Crag } from "@/types/api";
@@ -11,10 +11,19 @@ import { useTranslations } from "next-intl";
 
 type Tab = "routes" | "crags";
 
+type SearchBarProps = {
+  /** Only one rendered instance should own the global Cmd/Ctrl+K shortcut — see Header.tsx,
+   * which mounts a desktop and a mobile SearchBar side by side (shown/hidden via CSS
+   * breakpoints, both always present in the DOM). Without this gate both instances
+   * would react to the same keydown, and the hidden one's portal — which escapes its
+   * `md:hidden` ancestor by rendering into document.body — would win the focus race. */
+  enableShortcut?: boolean;
+};
+
 /**
  * A search bar component with tab switching (routes/crags) and debounced search functionality.
  */
-export function SearchBar() {
+export function SearchBar({ enableShortcut = false }: SearchBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [debouncedQuery, query, setQuery] = useDebounce("", 300);
   const [tab, setTab] = useState<Tab>("routes");
@@ -23,6 +32,7 @@ export function SearchBar() {
   const [searched, setSearched] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
   const portalRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia('(min-width: 768px)').matches : false
   );
@@ -73,15 +83,33 @@ export function SearchBar() {
   }, []);
 
   useEffect(() => {
+    if (!enableShortcut) return;
     const down = (e: KeyboardEvent) => {
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
-        setIsOpen((open) => !open);
+        // Mount the portal synchronously so the focus() call below runs in the
+        // same tick the input is created, which desktop Safari is more likely
+        // to honor for a gesture-triggered focus than a later microtask.
+        flushSync(() => setIsOpen((open) => !open));
+        inputRef.current?.focus();
       }
     };
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
-  }, []);
+  }, [enableShortcut]);
+
+  // Belt-and-suspenders for the click-to-open path and for Safari when the
+  // synchronous focus() above doesn't take: retry once after paint.
+  useEffect(() => {
+    if (!isOpen) return;
+    const el = inputRef.current;
+    if (!el || document.activeElement === el) return;
+    el.focus();
+    const raf = requestAnimationFrame(() => {
+      if (document.activeElement !== el) el.focus();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen]);
 
   // Tracks Tailwind's `md` breakpoint so the portaled panel knows whether to anchor
   // itself under the search box (desktop) or sit as a viewport-relative overlay
@@ -147,7 +175,7 @@ export function SearchBar() {
           <div className="flex items-center px-6 py-4 gap-4 border-b border-white/5">
             <Search className="w-6 h-6 text-flash-primary" />
             <input
-              autoFocus
+              ref={inputRef}
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

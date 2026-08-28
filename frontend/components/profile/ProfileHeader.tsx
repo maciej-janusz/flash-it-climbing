@@ -1,8 +1,8 @@
 import { PublicUser } from "@/types/api";
-import { User as UserIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { SendMessageButton } from "./SendMessageButton";
 import { ReportButton } from "@/components/moderation/ReportButton";
+import { Avatar } from "@/components/ui/Avatar";
 
 interface ProfileHeaderProps {
   user: PublicUser;
@@ -22,16 +22,12 @@ export async function ProfileHeader({ user, locale }: ProfileHeaderProps) {
       <div className="absolute top-0 right-0 w-64 h-64 bg-flash-primary/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
       
       <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-8">
-        {user.picture ? (
-          <div 
-            className="w-32 h-32 md:w-40 md:h-40 shrink-0 rounded-full bg-cover bg-center border-4 border-flash-primary/30 shadow-[0_0_30px_rgba(242,92,5,0.2)]" 
-            style={{ backgroundImage: `url(${user.picture})` }} 
-          />
-        ) : (
-          <div className="w-32 h-32 md:w-40 md:h-40 shrink-0 rounded-full bg-flash-primary/20 flex items-center justify-center border-4 border-flash-primary/30 shadow-[0_0_30px_rgba(242,92,5,0.2)]">
-            <UserIcon className="w-16 h-16 text-flash-primary" />
-          </div>
-        )}
+        <Avatar
+          src={user.picture}
+          name={user.full_name}
+          sizeClassName="w-32 h-32 md:w-40 md:h-40"
+          className="border-4 border-flash-primary/30 shadow-[0_0_30px_rgba(242,92,5,0.2)]"
+        />
         
         <div className="flex-1 text-center md:text-left space-y-4 w-full">
           <div>

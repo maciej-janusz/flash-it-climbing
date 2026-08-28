@@ -26,8 +26,10 @@ export const chatApi = {
     return res.json();
   },
 
-  getMessages: async (conversation_id: string, skip = 0, limit = 50): Promise<Message[]> => {
-    const res = await api(`/v1/chat/conversations/${conversation_id}/messages?skip=${skip}&limit=${limit}`, { cache: "no-store" });
+  getMessages: async (conversation_id: string, before?: string, limit = 50): Promise<Message[]> => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (before) params.set("before", before);
+    const res = await api(`/v1/chat/conversations/${conversation_id}/messages?${params}`, { cache: "no-store" });
     return res.json();
   },
 

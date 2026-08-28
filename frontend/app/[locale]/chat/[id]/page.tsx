@@ -28,8 +28,8 @@ export default function ChatRoomPage() {
         
         if (conv) {
           setConversation(conv);
-          // Fetch initial messages
-          const msgs = await chatApi.getMessages(id, 0, 50);
+          // Fetch initial messages (most recent page, no cursor yet)
+          const msgs = await chatApi.getMessages(id, undefined, 50);
           setMessages(msgs);
         }
       } catch (err) {

@@ -1,5 +1,6 @@
 import { api, BASE, normalizeId } from "./api";
 import { BetaItem, Hold, BetaDocument } from "@/types/betadocs";
+import { CommentOut } from "@/types/comments";
 
 export const betaApi = {
   createBeta: async (routeId: string): Promise<{ success: boolean; id?: string; error?: string }> => {
@@ -197,6 +198,28 @@ export const betaApi = {
 
   unlikeBeta: async (beta_id: string) => {
     const res = await api(`/v1/betadocs/beta/${beta_id}/like`, {
+      method: "DELETE"
+    });
+    return res.ok;
+  },
+
+  createComment: async (beta_id: string, content: string, parentCommentId?: string): Promise<CommentOut> => {
+    const res = await api(`/v1/betadocs/beta/${beta_id}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ content, parent_comment_id: parentCommentId ?? null })
+    });
+    const data = await res.json();
+    return normalizeId(data) as CommentOut;
+  },
+
+  getComments: async (beta_id: string): Promise<CommentOut[]> => {
+    const res = await api(`/v1/betadocs/beta/${beta_id}/comments`);
+    const data = await res.json();
+    return Array.isArray(data) ? data.map(item => normalizeId(item)) as CommentOut[] : [];
+  },
+
+  deleteComment: async (beta_id: string, comment_id: string) => {
+    const res = await api(`/v1/betadocs/beta/${beta_id}/comments/${comment_id}`, {
       method: "DELETE"
     });
     return res.ok;

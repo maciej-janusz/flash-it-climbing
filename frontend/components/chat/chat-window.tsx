@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { Loader2 } from "lucide-react";
 import { Message } from "@/types/chat";
 import { useChat } from "@/hooks/useChat";
 import { useRouter } from "@/i18n/routing";
@@ -33,6 +34,9 @@ export function ChatWindow({
   const [pendingDeleteMessageId, setPendingDeleteMessageId] = useState<string | null>(null);
   const {
     messages,
+    hasMoreOlder,
+    loadingOlder,
+    loadOlderMessages,
     isConnected,
     isRecipientTyping,
     recipientStatus,
@@ -47,12 +51,28 @@ export function ChatWindow({
   });
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Set right before loadOlderMessages() so the scroll-position effect below can tell
+  // "older messages were prepended" apart from "a new message arrived" — those need
+  // opposite scroll behavior (keep the view anchored vs. jump to the bottom).
+  const preLoadScrollHeightRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (scrollRef.current) {
+    if (!scrollRef.current) return;
+    if (preLoadScrollHeightRef.current !== null) {
+      const delta = scrollRef.current.scrollHeight - preLoadScrollHeightRef.current;
+      scrollRef.current.scrollTop += delta;
+      preLoadScrollHeightRef.current = null;
+    } else {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  const handleLoadOlder = () => {
+    if (scrollRef.current) {
+      preLoadScrollHeightRef.current = scrollRef.current.scrollHeight;
+    }
+    loadOlderMessages();
+  };
 
   const handleTyping = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);
@@ -109,6 +129,18 @@ export function ChatWindow({
       
       <div className="flex-1 p-4 md:p-6 overflow-y-auto" ref={scrollRef}>
         <div className="space-y-6">
+          {hasMoreOlder && (
+            <div className="flex justify-center pb-2">
+              <button
+                onClick={handleLoadOlder}
+                disabled={loadingOlder}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-flash-text-muted hover:text-white text-sm font-medium rounded-full transition-all disabled:opacity-50 flex items-center gap-2"
+              >
+                {loadingOlder && <Loader2 className="w-4 h-4 animate-spin text-flash-primary" />}
+                {t("load_older_messages")}
+              </button>
+            </div>
+          )}
           {messages.map((msg, idx) => (
             <MessageBubble
               key={msg.id || idx}

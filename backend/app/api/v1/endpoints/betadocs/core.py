@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, status, Response
+from fastapi import APIRouter, Depends, status, Response, Request
 from app.services.betadocs import BetaDocsCoreService
 from app.services.betadocs.likes import BetaDocsLikesService
+from app.services.betadocs.comments import BetaDocsCommentsService
 from typing import List
 from app.schemas.betadocs import BetaOut, BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, BetaItem
+from app.schemas.comments import BetaCommentOut, CommentCreate
 from .deps import current_active_user, current_active_user_optional, current_active_verified_user
 from app.models.users import UserDocument
 from app.schemas.utils import Limit, Page
@@ -24,6 +26,22 @@ async def like_beta(beta_id: str, user: UserDocument = Depends(current_active_ve
 async def unlike_beta(beta_id: str, user: UserDocument = Depends(current_active_verified_user)):
     """Unlike a beta"""
     await BetaDocsLikesService.unlike_beta(beta_id, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.post("/beta/{beta_id}/comments", response_model=BetaCommentOut, status_code=status.HTTP_201_CREATED)
+async def create_beta_comment(request: Request, beta_id: str, payload: CommentCreate, user: UserDocument = Depends(current_active_verified_user)):
+    """Post a comment (or reply) on a beta"""
+    return await BetaDocsCommentsService.create_comment(beta_id, payload, user)
+
+@router.get("/beta/{beta_id}/comments", response_model=List[BetaCommentOut])
+async def get_beta_comments(beta_id: str, user: UserDocument = Depends(current_active_user_optional)):
+    """Fetch all comments for a beta (flat list; client builds the reply tree)"""
+    return await BetaDocsCommentsService.list_comments(beta_id)
+
+@router.delete("/beta/{beta_id}/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_beta_comment(beta_id: str, comment_id: str, user: UserDocument = Depends(current_active_verified_user)):
+    """Soft-delete a comment (author or superuser only)"""
+    await BetaDocsCommentsService.delete_comment(beta_id, comment_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.post("/beta", response_model=BetaOut)

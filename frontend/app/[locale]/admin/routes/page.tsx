@@ -38,14 +38,14 @@ export default function AdminBatchPage() {
 
   if (authLoading || !user?.is_superuser) {
     return (
-      <div className="min-h-dvh flex items-center justify-center pt-24">
+      <div className="min-h-dvh flex items-center justify-center pt-8">
         <Loader2 className="w-10 h-10 animate-spin text-flash-primary" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-flash-bg text-white pt-24 pb-12">
+    <div className="min-h-screen bg-flash-bg text-white pt-8 pb-12">
       <div className="max-w-5xl mx-auto px-4 md:px-8">
         <h1 className="text-3xl font-black mb-8">{t("batch_title")}</h1>
         <AdminNav />

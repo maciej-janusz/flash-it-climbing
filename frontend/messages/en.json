@@ -220,7 +220,7 @@
     "guide_beta_step2": "Open the route's page",
     "guide_beta_step3": "Click \"Add beta\"",
     "guide_beta_editing_title": "What does editing look like?",
-    "guide_beta_editing_desc": "The editor works with sections you add and freely reorder: text, a photo or video, and a scheme. In the scheme, you upload a photo of the route and mark the holds you want to show. Everything saves automatically as you go — there's no \"Publish\" button.",
+    "guide_beta_editing_desc": "The editor works with sections you add and freely reorder: text, a photo or video, and a scheme. In the scheme, you upload a photo of the route and mark the holds you want to show. Everything saves automatically as you go.",
     "guide_beta_explore_cta": "Or browse crags",
     "guide_topo_title": "How to add a topo?",
     "guide_topo_subtitle": "A topo always belongs to a specific crag — find it first, then add a new topo from there.",
@@ -228,23 +228,23 @@
     "guide_topo_step2": "Open the crag's page",
     "guide_topo_step3": "Click \"Add topo\"",
     "guide_topo_editing_title": "What does editing look like?",
-    "guide_topo_editing_desc": "The editor works with sections you add and freely reorder: text, photos, and a scheme. In the scheme, you upload a photo of the crag, draw the routes on it, and link each drawn line to an actual route from the database. Everything saves automatically as you go — there's no \"Publish\" button.",
+    "guide_topo_editing_desc": "The editor works with sections you add and freely reorder: text, photos, and a scheme. In the scheme, you upload a photo of the crag, draw the routes on it, and link each drawn line to an actual route from the database. Everything saves automatically as you go.",
     "guide_topo_explore_cta": "Or browse crags"
   },
   "Home": {
-    "features_1_title": "Crags",
+    "features_1_title": "Explore Crags",
     "features_1_desc": "Find climbing spots with routes, topos and betas.",
-    "features_2_title": "Topos",
+    "features_2_title": "Create Topos",
     "features_2_desc": "Vector topos to help you find the right sector and line.",
     "features_3_title": "Share Beta",
     "features_3_desc": "Post beta for your ascents and help others send their next route.",
     "hero_title_1": "Your next ",
-    "hero_highlight": "personal best",
+    "hero_highlight": "send",
     "hero_title_2": " starts here.",
     "hero_desc": "Find crags and routes, browse topos and beta shared by other climbers, or add your own to help someone send their next project.",
     "start_creating": "Start creating",
     "explore_areas": "Explore Crags",
-    "meta_title": "Climb smarter",
+    "meta_title": "Flash It - Climb smarter",
     "meta_description": "FlashIt — browse climbing crags and routes, check topo guides and climbing beta, or add your own."
   },
   "Explore": {
@@ -377,6 +377,7 @@
     "create_error": "An error occurred while creating Topo.",
     "routes": "Routes",
     "topos_subtitle": "Browse topos for this crag, or add your own.",
+    "load_more_topos": "Load more",
     "edit_crag_title": "Edit crag",
     "field_name": "Name",
     "field_area": "Area",
@@ -484,6 +485,11 @@
     "meta_description": "Beta guide for {route} by {author}. See a detailed description of the ascent on FlashIt.",
     "back_to_route": "Back",
     "edit_beta": "Edit Beta",
+    "export_pdf": "Save as PDF",
+    "export_pdf_generating": "Generating PDF…",
+    "export_pdf_success": "PDF saved",
+    "export_pdf_error": "Failed to generate PDF",
+    "export_pdf_video_notice": "Video is not included in the PDF — watch it online",
     "author": "Author",
     "no_description": "No description yet.",
     "no_photo": "No photo yet.",
@@ -638,7 +644,9 @@
     "last_updated": "Last updated",
     "no_scheme_image": "No scheme image",
     "scheme_alt": "Scheme",
-    "drawings_alt": "Drawings"
+    "drawings_alt": "Drawings",
+    "view_document": "View Beta",
+    "comments_count": "comments"
   },
   "Tags": {
     "overhang": "overhang",
@@ -682,6 +690,7 @@
     "delete": "Delete",
     "login_required_to_chat": "You must be logged in to send a message.",
     "typing": "typing...",
+    "load_older_messages": "Load older messages",
     "reconnecting": "Connection lost. Reconnecting...",
     "online": "Online",
     "offline": "Offline",
@@ -746,6 +755,13 @@
     "view": "View",
     "back_to_crag": "Back",
     "edit_topo": "Edit Topo",
+    "export_pdf": "Save as PDF",
+    "export_pdf_generating": "Generating PDF…",
+    "export_pdf_success": "PDF saved",
+    "export_pdf_error": "Failed to generate PDF",
+    "export_pdf_video_notice": "Video is not included in the PDF — watch it online",
+    "no_photo": "No photo yet.",
+    "view_document": "View Topo",
     "author": "Author",
     "no_sections": "This Topo has no sections yet.",
     "header_back": "Back",
@@ -857,7 +873,8 @@
     "creating": "Creating...",
     "no_topos_yet": "No topos yet",
     "no_topos_desc": "No topo for this crag yet.",
-    "topos_subtitle": "Browse topos, or add your own."
+    "topos_subtitle": "Browse topos, or add your own.",
+    "comments_count": "comments"
   },
   "Dashboard": {
     "recommended_for_you": "Recommended for You",
@@ -899,6 +916,7 @@
     "tab_resolved": "Resolved",
     "tab_dismissed": "Dismissed",
     "no_reports": "No reports here.",
+    "load_more_reports": "Load more",
     "reported_by": "Reported by",
     "reason": "Reason",
     "description": "Details",
@@ -944,5 +962,18 @@
     "json_not_array": "Expected a JSON array.",
     "json_empty_array": "The array is empty.",
     "json_invalid": "Invalid JSON."
+  },
+  "Comments": {
+    "title": "Comments",
+    "placeholder": "Write a comment...",
+    "submit": "Post",
+    "cancel": "Cancel",
+    "reply": "Reply",
+    "delete": "Delete",
+    "login_required": "Log in to comment",
+    "no_comments": "No comments yet. Be the first to comment!",
+    "deleted_placeholder": "[comment deleted]",
+    "post_error": "Failed to post comment",
+    "delete_error": "Failed to delete comment"
   }
 }

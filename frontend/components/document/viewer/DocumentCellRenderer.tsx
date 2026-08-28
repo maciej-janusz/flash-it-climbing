@@ -1,30 +1,35 @@
 import React from 'react';
-import { TopoItem, TopoScheme } from '@/types/topo';
-import { RouteDesc, RouteMedia } from '@/types/betadocs';
-import { ReadOnlyTopoScheme } from './viewer/ReadOnlyTopoScheme';
-import { ReadOnlyText } from '@/components/betadocs/viewer/ReadOnlyText';
-import { ReadOnlyMedia } from '@/components/betadocs/viewer/ReadOnlyMedia';
+import { Type, Map, Image as ImageIcon } from 'lucide-react';
+import { ReadOnlyText } from './ReadOnlyText';
+import { ReadOnlyMedia } from './ReadOnlyMedia';
+import type { DescItemLike, MediaItemLike } from '../types';
 
-import { Type, Map as MapIcon, Image as ImageIcon } from 'lucide-react';
-
-interface TopoViewerCellRendererProps {
-  item: TopoItem;
-  cragId: string;
+export interface DocumentViewerCellRendererConfig<Item> {
+  /** The one part that isn't generic — beta renders holds, topo renders numbered lines. */
+  renderScheme: (item: Item) => React.ReactNode;
 }
 
-export function TopoViewerCellRenderer({ item, cragId }: TopoViewerCellRendererProps) {
+interface DocumentViewerCellRendererProps<Item extends { item_type: string; ref_id?: string }> {
+  item: Item;
+  config: DocumentViewerCellRendererConfig<Item>;
+}
+
+export function DocumentViewerCellRenderer<Item extends { item_type: string; ref_id?: string }>({
+  item,
+  config,
+}: DocumentViewerCellRendererProps<Item>) {
   const renderContent = () => {
     switch (item.item_type) {
       case 'desc':
         return (
           <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px]">
-            <ReadOnlyText item={item as unknown as RouteDesc} />
+            <ReadOnlyText item={item as unknown as DescItemLike} />
           </div>
         );
       case 'media':
-        return <ReadOnlyMedia item={item as unknown as RouteMedia} />;
+        return <ReadOnlyMedia item={item as unknown as MediaItemLike} />;
       case 'scheme':
-        return <ReadOnlyTopoScheme item={item as TopoScheme} cragId={cragId} />;
+        return config.renderScheme(item);
       default:
         return null;
     }
@@ -36,7 +41,7 @@ export function TopoViewerCellRenderer({ item, cragId }: TopoViewerCellRendererP
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-bold text-flash-text-muted uppercase tracking-wider flex items-center gap-2 opacity-50 pl-1">
             {item.item_type === 'desc' && <Type size={14} className="text-emerald-500" />}
-            {item.item_type === 'scheme' && <MapIcon size={14} className="text-flash-primary" />}
+            {item.item_type === 'scheme' && <Map size={14} className="text-flash-primary" />}
             {item.item_type === 'media' && <ImageIcon size={14} className="text-purple-500" />}
           </span>
           {item.ref_id && (

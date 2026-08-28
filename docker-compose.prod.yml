@@ -80,9 +80,10 @@ services:
     logging: *default-logging
     restart: unless-stopped
     environment:
-      # Read at runtime by server components / server actions only.
+      # Read at runtime by server components / server actions only — not a
+      # NEXT_PUBLIC_ var, so unlike the build args above it isn't baked into
+      # the JS bundle and can differ from build time.
       INTERNAL_API_URL: ${INTERNAL_API_URL}
-      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
     volumes:
       # Optimized image variants are written here on first request. Keeping them out of
       # the container's writable layer means a redeploy reuses the existing encodes

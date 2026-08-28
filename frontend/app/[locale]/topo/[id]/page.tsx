@@ -80,6 +80,7 @@ export default async function TopoViewPage({ params }: { params: Promise<{ id: s
         authorPicture={topo.author_picture}
         initialLikesCount={topo.likes_count}
         initialIsLikedByMe={topo.is_liked_by_me}
+        initialCommentsCount={topo.comments_count}
         updatedAt={topo.updated_at}
       />
     </div>

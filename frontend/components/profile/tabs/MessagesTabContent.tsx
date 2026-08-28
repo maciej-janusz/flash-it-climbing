@@ -1,7 +1,8 @@
 "use client";
 
-import { Loader2, MessageSquare, User as UserIcon } from "lucide-react";
+import { Loader2, MessageSquare } from "lucide-react";
 import { Link } from "@/i18n/routing";
+import { Avatar } from "@/components/ui/Avatar";
 import type { Conversation } from "@/types/chat";
 
 interface MessagesTabContentProps {
@@ -46,13 +47,11 @@ export function MessagesTabContent({
 
         return (
           <Link href={`/chat/${conv.id}?returnTo=${encodeURIComponent(currentUrl)}`} key={conv.id} className={`glass-card rounded-2xl p-6 transition-all border flex items-center gap-4 ${isUnread ? 'bg-flash-primary/5 border-flash-primary/30 shadow-[0_0_15px_-3px_rgba(242,92,5,0.2)]' : 'hover:bg-white/5 border-white/10'}`}>
-            {recipientDetails?.picture ? (
-              <div className="w-12 h-12 rounded-full flex-shrink-0 bg-cover bg-center border border-white/10" style={{ backgroundImage: `url(${recipientDetails.picture})` }} />
-            ) : (
-              <div className="w-12 h-12 rounded-full bg-flash-primary/20 flex items-center justify-center flex-shrink-0 border border-flash-primary/30">
-                <UserIcon className="w-6 h-6 text-flash-primary" />
-              </div>
-            )}
+            <Avatar
+              src={recipientDetails?.picture}
+              name={recipientDetails?.full_name}
+              sizeClassName="w-12 h-12"
+            />
             <div className="flex-1 min-w-0">
               <div className="flex justify-between items-baseline mb-1">
                 <h3 className={`font-bold truncate ${isUnread ? 'text-flash-primary' : 'text-white'}`}>{displayName}</h3>

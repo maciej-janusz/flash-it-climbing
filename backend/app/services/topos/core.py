@@ -5,6 +5,7 @@ from app.models.topos import TopoDocument
 from app.models.routebase import CragDocument
 from app.models.users import UserDocument
 from app.models.likes import TopoLike
+from app.models.comments import TopoComment
 from app.schemas.topos import TopoCreate, SectionInsert, SectionDelete, SectionReorder, TopoSetName, TopoScheme, TopoMedia, ImageMedia, VideoMedia, TopoItem
 from app.services.storage import StorageService
 from app.services.utils import validate_id
@@ -181,6 +182,11 @@ class ToposCoreService(ToposBaseService):
             await TopoLike.find({"topo_id": topo.id}).delete()
         except Exception as e:
             logger.error(f"Failed to delete likes for topo {topo_id}: {e}", exc_info=True)
+
+        try:
+            await TopoComment.find({"topo_id": topo.id}).delete()
+        except Exception as e:
+            logger.error(f"Failed to delete comments for topo {topo_id}: {e}", exc_info=True)
             
         for url in urls_to_delete:
             try:

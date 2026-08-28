@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from typing import List, Optional
 
 from app.services.routebase import RoutebaseService
@@ -26,6 +26,23 @@ async def get_route_by_id(route_id: str):
 async def get_popular_crags(limit: Limit = 6):
     """Fetch popular crags limited by amount."""
     return await RoutebaseService.fetch_popular_crags(limit)
+
+@router.get("/crags/in-bounds", response_model=List[CragOut])
+async def get_crags_in_bounds(
+    sw_lat: float = Query(...),
+    sw_lng: float = Query(...),
+    ne_lat: float = Query(...),
+    ne_lng: float = Query(...),
+    limit: int = Query(300, ge=1, le=500),
+):
+    """Fetch crags within a map viewport (southwest/northeast corners).
+
+    Coordinates aren't range-checked here: Leaflet's map.getBounds() doesn't wrap
+    longitude at +/-180 during continuous panning (e.g. 185, -370 are legitimate,
+    reflecting a logical position on an infinitely-repeating world), so the service
+    normalizes rather than the endpoint rejecting.
+    """
+    return await RoutebaseService.fetch_crags_in_bounds(sw_lat, sw_lng, ne_lat, ne_lng, limit)
 
 @router.get("/crags/{country_id}", response_model=List[CragOut])
 async def get_crags_by_country(country_id: str):

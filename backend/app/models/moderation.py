@@ -14,6 +14,8 @@ class ReportTargetType(str, Enum):
     CRAG = "crag"
     CHAT_MESSAGE = "chat_message"
     USER = "user"
+    BETA_COMMENT = "beta_comment"
+    TOPO_COMMENT = "topo_comment"
 
 
 class ReportReason(str, Enum):

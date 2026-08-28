@@ -1,9 +1,9 @@
 import React from 'react';
-import { RouteMedia } from '@/types/betadocs';
+import { MediaItemLike } from '@/components/document/types';
 import Image from "next/image";
 import { useTranslations } from 'next-intl';
 
-export function ReadOnlyMedia({ item }: { item: RouteMedia }) {
+export function ReadOnlyMedia({ item }: { item: MediaItemLike }) {
   const { content } = item;
   const t = useTranslations('BetaDocs');
 

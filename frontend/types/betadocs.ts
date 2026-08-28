@@ -88,6 +88,7 @@ export interface BetaDocument {
   thumbnail_url?: string;
   likes_count: number;
   is_liked_by_me: boolean;
+  comments_count: number;
   created_at?: string;
   updated_at?: string;
 }

@@ -1,9 +1,9 @@
 import React from 'react';
-import { RouteDesc } from '@/types/betadocs';
+import { DescItemLike } from '@/components/document/types';
 import DOMPurify from 'isomorphic-dompurify';
 import { useTranslations } from 'next-intl';
 
-export function ReadOnlyText({ item }: { item: RouteDesc }) {
+export function ReadOnlyText({ item }: { item: DescItemLike }) {
   const t = useTranslations('BetaDocs');
 
   return (

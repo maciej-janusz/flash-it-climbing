@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { useEffect, useRef, useState } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import type { Crag } from "@/types/api";
 import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 
 // Fix for default Leaflet icons missing in Next.js
 const icon = L.icon({
@@ -61,12 +62,48 @@ function LocateUser() {
   return null;
 }
 
+// Refetches crags for whatever the map is actually showing — on mount, and again
+// whenever a pan/zoom settles — instead of trusting the server-rendered list (fetched
+// by country or by an arbitrary alphabetical page, not by viewport) to match the view.
+// Debounced so a drag across the map doesn't fire a request per frame.
+function ViewportCragLoader({ onCragsLoaded }: { onCragsLoaded: (crags: Crag[]) => void }) {
+  const map = useMap();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const fetchForCurrentBounds = () => {
+    const bounds = map.getBounds();
+    const sw = bounds.getSouthWest();
+    const ne = bounds.getNorthEast();
+    routebaseApi
+      .getCragsInBounds({ swLat: sw.lat, swLng: sw.lng, neLat: ne.lat, neLng: ne.lng })
+      .then(onCragsLoaded);
+  };
+
+  useEffect(() => {
+    fetchForCurrentBounds();
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+
+  useMapEvents({
+    moveend: () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(fetchForCurrentBounds, 400);
+    },
+  });
+
+  return null;
+}
+
 interface CragsMapProps {
   crags: Crag[];
 }
 
-export default function CragsMap({ crags }: CragsMapProps) {
+export default function CragsMap({ crags: initialCrags }: CragsMapProps) {
   const t = useTranslations("Explore");
+  const [crags, setCrags] = useState(initialCrags);
   const cragsWithLocation = crags.filter(c => c.location && c.location.coordinates.length === 2);
 
   // Default center: Europe. Overridden by LocateUser once the browser reports where the
@@ -89,6 +126,7 @@ export default function CragsMap({ crags }: CragsMapProps) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <LocateUser />
+        <ViewportCragLoader onCragsLoaded={setCrags} />
         {cragsWithLocation.map((crag) => {
           const lat = crag.location!.coordinates[1];
           const lng = crag.location!.coordinates[0];

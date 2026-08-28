@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { User as UserIcon, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
 
 interface ChatHeaderProps {
   recipientId: string;
@@ -21,13 +22,12 @@ export function ChatHeader({ recipientId, recipientDetails, recipientStatus, onB
         >
           <ArrowLeft className="w-6 h-6" />
         </button>
-        {recipientDetails?.picture ? (
-          <div className="w-12 h-12 rounded-full flex-shrink-0 bg-cover bg-center border border-flash-primary/30 shadow-[0_0_15px_-3px_rgba(242,92,5,0.3)]" style={{ backgroundImage: `url(${recipientDetails.picture})` }} />
-        ) : (
-          <div className="w-12 h-12 rounded-full bg-flash-primary/20 flex items-center justify-center border border-flash-primary/30 shadow-[0_0_15px_-3px_rgba(242,92,5,0.3)]">
-            <UserIcon className="w-6 h-6 text-flash-primary" />
-          </div>
-        )}
+        <Avatar
+          src={recipientDetails?.picture}
+          name={recipientDetails?.full_name}
+          sizeClassName="w-12 h-12"
+          className="border-flash-primary/30 shadow-[0_0_15px_-3px_rgba(242,92,5,0.3)]"
+        />
         <div>
           <h3 className="font-bold text-lg text-white tracking-tight">
             {recipientDetails?.full_name ?? `User ${recipientId.slice(-4)}`}

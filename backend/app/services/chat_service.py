@@ -113,23 +113,29 @@ class ChatService:
 
     @staticmethod
     async def get_conversation_messages(
-        conversation_id: PydanticObjectId, 
-        user_id: PydanticObjectId, 
-        limit: int = 50, 
-        skip: int = 0
+        conversation_id: PydanticObjectId,
+        user_id: PydanticObjectId,
+        limit: int = 50,
+        before: Optional[datetime] = None,
     ) -> List[Message]:
         conv = await Conversation.get(conversation_id)
         if not conv:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
-            
+
         part_ids = conv.participants
         if user_id not in part_ids:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
-            
-        messages = await Message.find(
-            Message.conversation_id == conversation_id
-        ).sort("-created_at").skip(skip).limit(limit).to_list()
-        
+
+        query = {"conversation_id": conversation_id}
+        if before is not None:
+            # Cursor on created_at rather than skip: a skip offset drifts under
+            # concurrent inserts (a message arriving mid-scroll shifts every later
+            # page by one, re-delivering or silently dropping a message). The cursor
+            # is anchored to a point in time instead, so it's immune to that.
+            query["created_at"] = {"$lt": before}
+
+        messages = await Message.find(query).sort("-created_at").limit(limit).to_list()
+
         return messages
 
     @staticmethod

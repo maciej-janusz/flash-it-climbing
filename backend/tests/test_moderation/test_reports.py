@@ -4,6 +4,7 @@ from httpx import AsyncClient
 
 from app.models.betadocs import BetaDocument
 from app.models.chat import Message
+from app.models.comments import BetaComment
 
 
 @pytest.mark.asyncio
@@ -24,6 +25,32 @@ async def test_create_report_beta(auth_client: AsyncClient, other_user):
     data = res.json()
     assert data["status"] == "pending"
     assert data["content_snapshot"]["title"] == "Sketchy beta"
+    assert data["content_snapshot"]["author_id"] == str(other_user.id)
+
+
+@pytest.mark.asyncio
+async def test_create_report_beta_comment(auth_client: AsyncClient, other_user):
+    beta = await BetaDocument(
+        name="Sketchy beta",
+        items=[],
+        route_id=PydanticObjectId(),
+        author_id=other_user.id,
+        author_name=other_user.full_name,
+    ).insert()
+    comment = await BetaComment(
+        beta_id=beta.id,
+        author_id=other_user.id,
+        author_name=other_user.full_name,
+        content="spammy comment",
+    ).insert()
+
+    res = await auth_client.post(
+        "/v1/moderation/reports",
+        json={"target_type": "beta_comment", "target_id": str(comment.id), "reason": "spam"},
+    )
+    assert res.status_code == 201
+    data = res.json()
+    assert data["content_snapshot"]["title"] == "spammy comment"
     assert data["content_snapshot"]["author_id"] == str(other_user.id)
 
 

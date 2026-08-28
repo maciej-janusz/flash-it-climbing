@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Depends, status, Response
+from fastapi import APIRouter, Depends, status, Response, Request
 from typing import List
 
 from app.services.topos import ToposCoreService
 from app.services.topos.likes import ToposLikesService
+from app.services.topos.comments import ToposCommentsService
 from app.schemas.topos import (
-    TopoCreate, SectionInsert, SectionDelete, SectionReorder, 
+    TopoCreate, SectionInsert, SectionDelete, SectionReorder,
     TopoSetName, TopoItem, TopoOut
 )
+from app.schemas.comments import TopoCommentOut, CommentCreate
 from app.models.users import UserDocument
 from app.schemas.utils import Limit, Page
 from .deps import current_active_verified_user, current_active_user_optional, current_active_user
@@ -54,6 +56,22 @@ async def delete_section(topo_id: str, payload: SectionDelete, user = Depends(cu
 async def reorder_section(topo_id: str, payload: SectionReorder, user = Depends(current_active_verified_user)):
     """Reorder a section within the topo"""
     await ToposCoreService.reorder_section(topo_id, payload, user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.post("/{topo_id}/comments", response_model=TopoCommentOut, status_code=status.HTTP_201_CREATED)
+async def create_topo_comment(request: Request, topo_id: str, payload: CommentCreate, user = Depends(current_active_verified_user)):
+    """Post a comment (or reply) on a topo"""
+    return await ToposCommentsService.create_comment(topo_id, payload, user)
+
+@router.get("/{topo_id}/comments", response_model=List[TopoCommentOut])
+async def get_topo_comments(topo_id: str, user = Depends(current_active_user_optional)):
+    """Fetch all comments for a topo (flat list; client builds the reply tree)"""
+    return await ToposCommentsService.list_comments(topo_id)
+
+@router.delete("/{topo_id}/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_topo_comment(topo_id: str, comment_id: str, user = Depends(current_active_verified_user)):
+    """Soft-delete a comment (author or superuser only)"""
+    await ToposCommentsService.delete_comment(topo_id, comment_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.post("/{topo_id}/like", status_code=status.HTTP_204_NO_CONTENT)

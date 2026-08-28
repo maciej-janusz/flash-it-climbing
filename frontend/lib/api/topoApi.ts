@@ -1,5 +1,6 @@
 import { api, BASE, normalizeId } from "./api";
 import { TopoDocument, TopoItem, TopoLine, TopoRouteMetadata } from "@/types/topo";
+import { CommentOut } from "@/types/comments";
 
 export const topoApi = {
   createTopo: async (cragId: string): Promise<{ success: boolean; id?: string; error?: string }> => {
@@ -33,9 +34,10 @@ export const topoApi = {
     }
   },
 
-  getCragTopos: async (crag_id: string): Promise<TopoDocument[]> => {
+  getCragTopos: async (crag_id: string, page: number = 1, limit: number = 20): Promise<TopoDocument[]> => {
     try {
-      const res = await api(`/v1/topos/crag/${crag_id}`);
+      const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+      const res = await api(`/v1/topos/crag/${crag_id}?${params}`);
       const data = await res.json();
       return Array.isArray(data) ? data.map(normalizeId) as TopoDocument[] : [];
     } catch (err) {
@@ -189,5 +191,27 @@ export const topoApi = {
       console.error("Error fetching user topos:", err);
       return [];
     }
+  },
+
+  createComment: async (topo_id: string, content: string, parentCommentId?: string): Promise<CommentOut> => {
+    const res = await api(`/v1/topos/${topo_id}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ content, parent_comment_id: parentCommentId ?? null })
+    });
+    const data = await res.json();
+    return normalizeId(data) as CommentOut;
+  },
+
+  getComments: async (topo_id: string): Promise<CommentOut[]> => {
+    const res = await api(`/v1/topos/${topo_id}/comments`);
+    const data = await res.json();
+    return Array.isArray(data) ? data.map(item => normalizeId(item)) as CommentOut[] : [];
+  },
+
+  deleteComment: async (topo_id: string, comment_id: string) => {
+    const res = await api(`/v1/topos/${topo_id}/comments/${comment_id}`, {
+      method: "DELETE"
+    });
+    return res.ok;
   }
 };

@@ -1,11 +1,11 @@
-import React from 'react';
-import { Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2 } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2, Eye } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
-import { useRouter } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 
 interface EditorHeaderProps {
   namespace?: string;
+  viewHref?: string;
   documentName: string;
   handleNameChange: (name: string) => void;
   saveState: 'idle' | 'saving' | 'saved' | 'error';
@@ -14,6 +14,8 @@ interface EditorHeaderProps {
 }
 
 export function EditorHeader({
+  namespace,
+  viewHref,
   documentName,
   handleNameChange,
   saveState,
@@ -21,19 +23,37 @@ export function EditorHeader({
   onDelete
 }: EditorHeaderProps) {
   const router = useRouter();
-  const t = useTranslations('BetaDocs');
+  const t = useTranslations(namespace ?? 'BetaDocs');
 
   return (
     <div className="doc-title mb-8 md:mb-12 border-b border-flash-border pb-6 px-4 md:px-0">
-      <div className="flex items-center gap-4 py-8">
-        <button 
-          onClick={() => { router.refresh(); setTimeout(() => router.back(), 50); }}
-          title={t('header_back')}
-          className="flex items-center justify-center w-12 h-12 bg-flash-primary/10 hover:bg-flash-primary/20 rounded-xl border border-flash-primary/20 shrink-0 transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-6 h-6 text-flash-primary" />
-        </button>
-        <div className="flex-1 min-w-0 relative">
+      <div
+        className="grid gap-x-4 gap-y-8 md:flex md:items-center md:gap-4"
+        style={{
+          gridTemplateColumns: "auto 1fr auto",
+          gridTemplateAreas: `"nav . actions" "title title title"`,
+        }}
+      >
+        <div style={{ gridArea: "nav" }} className="flex items-center gap-4">
+          <button
+            onClick={() => { router.refresh(); setTimeout(() => router.back(), 50); }}
+            title={t('header_back')}
+            className="flex items-center justify-center w-12 h-12 bg-flash-primary/10 hover:bg-flash-primary/20 rounded-xl border border-flash-primary/20 shrink-0 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-6 h-6 text-flash-primary" />
+          </button>
+          {viewHref && (
+            <Link
+              href={viewHref}
+              title={t('view_document')}
+              className="flex items-center justify-center w-12 h-12 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 shrink-0 transition-colors cursor-pointer"
+            >
+              <Eye className="w-6 h-6 text-flash-text-muted" />
+            </Link>
+          )}
+        </div>
+
+        <div style={{ gridArea: "title" }} className="min-w-0 relative md:flex-1 md:-ml-3">
           <input
             type="text"
             value={documentName}
@@ -43,9 +63,8 @@ export function EditorHeader({
             placeholder={t('header_doc_name')}
           />
         </div>
-        
-        {/* Save Status Indicator */}
-        <div className="flex items-center gap-2 shrink-0">
+
+        <div style={{ gridArea: "actions" }} className="flex items-center gap-2 shrink-0">
           <div className={cn(
             "flex items-center gap-2 px-3 py-1.5 rounded-full text-xs md:text-sm font-medium transition-all duration-300",
             saveState === 'idle' ? "opacity-0 invisible" : "opacity-100 visible",
@@ -56,7 +75,7 @@ export function EditorHeader({
             {saveState === 'saving' && <Loader2 className="w-3.5 h-3.5 md:w-4 md:h-4 animate-spin" />}
             {saveState === 'saved' && <CheckCircle2 className="w-3.5 h-3.5 md:w-4 md:h-4" />}
             {saveState === 'error' && (
-              <button 
+              <button
                 onClick={retryFailedTasks}
                 className="flex items-center gap-1.5 hover:bg-red-500/20 px-2 py-1 -mx-2 -my-1 rounded-md transition-colors"
                 title={t('header_save_error_hint')}
@@ -72,12 +91,12 @@ export function EditorHeader({
               </span>
             )}
           </div>
-          
+
           {onDelete && (
-            <button 
+            <button
               onClick={onDelete}
               title={t('header_delete')}
-              className="flex items-center justify-center w-10 h-10 md:w-12 md:h-12 bg-red-500/10 hover:bg-red-500/20 rounded-xl border border-red-500/20 shrink-0 transition-colors cursor-pointer text-red-500 ml-2"
+              className="flex items-center justify-center w-10 h-10 md:w-12 md:h-12 bg-red-500/10 hover:bg-red-500/20 rounded-xl border border-red-500/20 shrink-0 transition-colors cursor-pointer text-red-500"
             >
               <Trash2 className="w-5 h-5" />
             </button>

@@ -28,6 +28,7 @@ from app.models.users import UserDocument, UserNameHistory
 from app.models.betadocs import BetaDocument
 from app.models.topos import TopoDocument
 from app.models.likes import BetaLike, TopoLike
+from app.models.comments import BetaComment, TopoComment
 from app.models.chat import Conversation, Message
 from app.models.tags import TagDocument
 from app.models.moderation import ReportDocument
@@ -47,7 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         [
             RouteDocument, CragDocument, CountryDocument, CragLocationHistory, UserDocument,
             UserNameHistory, BetaDocument, TopoDocument, BetaLike,
-            TopoLike, Conversation, Message, TagDocument, ReportDocument
+            TopoLike, BetaComment, TopoComment, Conversation, Message, TagDocument, ReportDocument
         ]
     )
     await seed_countries()

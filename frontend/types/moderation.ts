@@ -7,6 +7,8 @@ export const ReportTargetTypeSchema = z.enum([
   "crag",
   "chat_message",
   "user",
+  "beta_comment",
+  "topo_comment",
 ]);
 export type ReportTargetType = z.infer<typeof ReportTargetTypeSchema>;
 

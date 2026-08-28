@@ -54,7 +54,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
   }
 
   return (
-    <div className="min-h-screen bg-flash-bg text-white pt-24 pb-12">
+    <div className="min-h-screen bg-flash-bg text-white pt-8 pb-12">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         <ProfileHeader user={user} locale={locale} />
 

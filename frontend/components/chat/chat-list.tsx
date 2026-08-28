@@ -5,6 +5,7 @@ import { Conversation } from "@/types/chat";
 import { User as UserIcon, ArrowLeft } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter, usePathname } from "@/i18n/routing";
+import { Avatar } from "@/components/ui/Avatar";
 
 interface ChatListProps {
   conversations: Conversation[];
@@ -84,13 +85,12 @@ export function ChatList({ conversations, currentUserId }: ChatListProps) {
             >
               <div className="flex items-center">
                 <Link href={`/users/${recipientId}`} onClick={(e) => e.stopPropagation()} className="hover:opacity-80 transition-opacity z-10 relative">
-                  {recipientDetails?.picture ? (
-                    <div className={`w-14 h-14 rounded-full flex-shrink-0 bg-cover bg-center border-2 ${isActive ? 'border-flash-primary shadow-[0_0_10px_-2px_rgba(242,92,5,0.4)]' : isUnread ? 'border-flash-primary/50' : 'border-transparent'}`} style={{ backgroundImage: `url(${recipientDetails.picture})` }} />
-                  ) : (
-                    <div className={`w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 ${isActive ? 'bg-flash-primary/20 text-flash-primary' : isUnread ? 'bg-flash-primary/10 text-flash-primary/70' : 'bg-white/10 text-white/50'}`}>
-                      <UserIcon className="w-7 h-7" />
-                    </div>
-                  )}
+                  <Avatar
+                    src={recipientDetails?.picture}
+                    name={recipientDetails?.full_name}
+                    sizeClassName="w-14 h-14"
+                    className={`border-2 ${isActive ? 'border-flash-primary shadow-[0_0_10px_-2px_rgba(242,92,5,0.4)]' : isUnread ? 'border-flash-primary/50' : 'border-transparent'}`}
+                  />
                 </Link>
               </div>
               <div className="flex-1 min-w-0">

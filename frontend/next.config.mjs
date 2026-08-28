@@ -64,6 +64,21 @@ const nextConfig = {
     // by default, which would print plaintext passwords from loginAction/registerAction.
     serverFunctions: false,
   },
+
+  // Dev-only same-origin proxy for media, mirroring what nginx already does in production
+  // (proxying MinIO under the app's own domain). Needed for the client-side PDF export,
+  // which rasterizes scheme/media images onto a <canvas>: that requires same-origin (or
+  // CORS-enabled) responses, and MinIO here doesn't support the S3 PutBucketCors API. In
+  // dev the frontend (localhost:3000) and MinIO (localhost:9000) are genuinely different
+  // origins, so lib/utils/pdfExport.ts's toExportableImageUrl() rewrites export-path image
+  // URLs through this proxy; in production the URLs are already same-origin and never hit
+  // it. `minio` (not MEDIA_ORIGIN, which is the browser-facing localhost:9000) is the
+  // docker-compose service name — the frontend container reaches it over the internal
+  // network the same way the backend's S3_ENDPOINT_URL does.
+  async rewrites() {
+    if (OPTIMIZE_IMAGES) return [];
+    return [{ source: "/media-proxy/:path*", destination: "http://minio:9000/:path*" }];
+  },
 };
 
 const configWithIntl = withNextIntl(nextConfig);

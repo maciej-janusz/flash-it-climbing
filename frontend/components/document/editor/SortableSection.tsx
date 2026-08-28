@@ -1,10 +1,10 @@
 import React from 'react';
 import { GripVertical, Trash2, Type, Image as ImageIcon, Map } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
-import { SectionType } from '@/types/betadocs';
+import { SectionType } from '@/components/document/types';
 import { useTranslations } from 'next-intl';
 
-interface SortableBetaSectionProps {
+interface SortableSectionProps {
   namespace?: string;
   sectionId: string;
   sectionType: SectionType;
@@ -23,7 +23,7 @@ interface SortableBetaSectionProps {
   children: React.ReactNode;
 }
 
-export const SortableBetaSection = React.memo(function SortableBetaSection({
+export const SortableSection = React.memo(function SortableSection({
   namespace = 'BetaDocs',
   sectionId,
   sectionType,
@@ -40,7 +40,7 @@ export const SortableBetaSection = React.memo(function SortableBetaSection({
   onPointerCancel,
   onRemove,
   children
-}: SortableBetaSectionProps) {
+}: SortableSectionProps) {
   const t = useTranslations(namespace);
   return (
     <div

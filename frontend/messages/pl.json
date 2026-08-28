@@ -219,7 +219,7 @@
     "guide_beta_step2": "Wejdź na stronę drogi",
     "guide_beta_step3": "Kliknij „Dodaj betę”",
     "guide_beta_editing_title": "Jak wygląda edycja?",
-    "guide_beta_editing_desc": "Edytor działa na sekcjach, które dodajesz i swobodnie przestawiasz: opis tekstowy, zdjęcie lub wideo oraz schemat. W schemacie wgrywasz zdjęcie drogi i zaznaczasz na nim chwyty, które chcesz pokazać. Wszystko zapisuje się automatycznie w trakcie pracy — nie ma przycisku „Publikuj”.",
+    "guide_beta_editing_desc": "Edytor działa na sekcjach, które dodajesz i swobodnie przestawiasz: opis tekstowy, zdjęcie lub wideo oraz schemat. W schemacie wgrywasz zdjęcie drogi i zaznaczasz na nim chwyty, które chcesz pokazać. Wszystko zapisuje się automatycznie w trakcie pracy.",
     "guide_beta_explore_cta": "Albo przeglądaj rejony",
     "guide_topo_title": "Jak dodać topo?",
     "guide_topo_subtitle": "Topo zawsze należy do konkretnego rejonu — najpierw go znajdź, a stamtąd dodasz nowe topo.",
@@ -227,23 +227,23 @@
     "guide_topo_step2": "Wejdź na stronę rejonu",
     "guide_topo_step3": "Kliknij „Dodaj topo”",
     "guide_topo_editing_title": "Jak wygląda edycja?",
-    "guide_topo_editing_desc": "Edytor działa na sekcjach, które dodajesz i swobodnie przestawiasz: opis tekstowy, zdjęcia oraz schemat. W schemacie wgrywasz zdjęcie skały, rysujesz na nim przebieg dróg i łączysz narysowane linie z konkretnymi drogami z bazy. Wszystko zapisuje się automatycznie w trakcie pracy — nie ma przycisku „Publikuj”.",
+    "guide_topo_editing_desc": "Edytor działa na sekcjach, które dodajesz i swobodnie przestawiasz: opis tekstowy, zdjęcia oraz schemat. W schemacie wgrywasz zdjęcie skały, rysujesz na nim przebieg dróg i łączysz narysowane linie z konkretnymi drogami z bazy. Wszystko zapisuje się automatycznie w trakcie pracy.",
     "guide_topo_explore_cta": "Albo przeglądaj rejony"
   },
   "Home": {
-    "features_1_title": "Rejony",
+    "features_1_title": "Eksploruj Rejony",
     "features_1_desc": "Znajdź miejsca do wspinania wraz z drogami, topo i betami.",
-    "features_2_title": "Topo",
+    "features_2_title": "Twórz Topo",
     "features_2_desc": "Wektorowe topo, które pomoże znaleźć właściwy sektor i drogę.",
     "features_3_title": "Dziel się Betą",
     "features_3_desc": "Publikuj bety ze swoich przejść i pomagaj innym wysłać ich kolejną drogę.",
-    "hero_title_1": "Twoja kolejna ",
-    "hero_highlight": "życiówka",
+    "hero_title_1": "Twoje kolejne ",
+    "hero_highlight": "przejście",
     "hero_title_2": " zaczyna się tutaj.",
     "hero_desc": "Znajdź rejony i drogi, przeglądaj topo i bety innych wspinaczy albo dodaj swoje, żeby pomóc komuś wysłać kolejny projekt.",
     "start_creating": "Zacznij tworzyć",
     "explore_areas": "Eksploruj rejony",
-    "meta_title": "Wspinaj się mądrze",
+    "meta_title": "Flash It - Wspinaj się mądrzej",
     "meta_description": "FlashIt — przeglądaj rejony i drogi wspinaczkowe, sprawdzaj topo i bety albo dodaj własne."
   },
   "Explore": {
@@ -376,6 +376,7 @@
     "create_error": "Wystąpił błąd podczas tworzenia Topo.",
     "routes": "Drogi",
     "topos_subtitle": "Przeglądaj topo tego rejonu albo dodaj własny.",
+    "load_more_topos": "Załaduj więcej",
     "edit_crag_title": "Edytuj rejon",
     "field_name": "Nazwa",
     "field_area": "Obszar",
@@ -483,6 +484,11 @@
     "meta_description": "Poradnik (beta) do drogi {route}. Autor: {author}. Zobacz szczegółowy opis przejścia na FlashIt.",
     "back_to_route": "Wróć",
     "edit_beta": "Edytuj betę",
+    "export_pdf": "Zapisz jako PDF",
+    "export_pdf_generating": "Generowanie PDF…",
+    "export_pdf_success": "PDF zapisany",
+    "export_pdf_error": "Nie udało się wygenerować PDF",
+    "export_pdf_video_notice": "Wideo nie jest dołączone do PDF — obejrzyj je online",
     "author": "Autor",
     "no_description": "Brak opisu...",
     "no_photo": "Brak zdjęcia...",
@@ -637,7 +643,9 @@
     "last_updated": "Ostatnia aktualizacja",
     "no_scheme_image": "Brak obrazka schematu",
     "scheme_alt": "Schemat",
-    "drawings_alt": "Rysunki"
+    "drawings_alt": "Rysunki",
+    "view_document": "Zobacz Betę",
+    "comments_count": "komentarzy"
   },
   "Tags": {
     "overhang": "overhang",
@@ -681,6 +689,7 @@
     "delete": "Usuń",
     "login_required_to_chat": "Musisz być zalogowany, aby wysłać wiadomość.",
     "typing": "pisze...",
+    "load_older_messages": "Załaduj starsze wiadomości",
     "reconnecting": "Utracono połączenie. Ponowne łączenie...",
     "online": "Online",
     "offline": "Offline",
@@ -745,6 +754,13 @@
     "view": "Zobacz",
     "back_to_crag": "Wróć",
     "edit_topo": "Edytuj Topo",
+    "export_pdf": "Zapisz jako PDF",
+    "export_pdf_generating": "Generowanie PDF…",
+    "export_pdf_success": "PDF zapisany",
+    "export_pdf_error": "Nie udało się wygenerować PDF",
+    "export_pdf_video_notice": "Wideo nie jest dołączone do PDF — obejrzyj je online",
+    "no_photo": "Brak zdjęcia...",
+    "view_document": "Zobacz Topo",
     "author": "Autor",
     "no_sections": "To Topo nie zawiera jeszcze żadnych sekcji.",
     "header_back": "Wróć",
@@ -856,7 +872,8 @@
     "creating": "Tworzenie...",
     "no_topos_yet": "Brak przewodników",
     "no_topos_desc": "Nie ma jeszcze topo dla tego rejonu.",
-    "topos_subtitle": "Przeglądaj topo albo dodaj własny."
+    "topos_subtitle": "Przeglądaj topo albo dodaj własny.",
+    "comments_count": "komentarzy"
   },
   "Dashboard": {
     "recommended_for_you": "Polecane dla Ciebie",
@@ -898,6 +915,7 @@
     "tab_resolved": "Rozwiązane",
     "tab_dismissed": "Odrzucone",
     "no_reports": "Brak zgłoszeń.",
+    "load_more_reports": "Załaduj więcej",
     "reported_by": "Zgłosił(a)",
     "reason": "Powód",
     "description": "Szczegóły",
@@ -943,5 +961,18 @@
     "json_not_array": "Oczekiwano tablicy JSON.",
     "json_empty_array": "Tablica jest pusta.",
     "json_invalid": "Niepoprawny JSON."
+  },
+  "Comments": {
+    "title": "Komentarze",
+    "placeholder": "Napisz komentarz...",
+    "submit": "Wyślij",
+    "cancel": "Anuluj",
+    "reply": "Odpowiedz",
+    "delete": "Usuń",
+    "login_required": "Zaloguj się, aby komentować",
+    "no_comments": "Brak komentarzy. Bądź pierwszy!",
+    "deleted_placeholder": "[komentarz usunięty]",
+    "post_error": "Nie udało się dodać komentarza",
+    "delete_error": "Nie udało się usunąć komentarza"
   }
 }

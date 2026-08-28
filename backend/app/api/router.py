@@ -35,3 +35,5 @@ def apply_route_rate_limits(app_routes, limiter: Limiter) -> None:
                 route.endpoint = limiter.limit("5/minute")(route.endpoint)
             elif route.path == "/v1/moderation/reports" and "POST" in getattr(route, "methods", set()):
                 route.endpoint = limiter.limit("20/hour")(route.endpoint)
+            elif route.path in ["/v1/betadocs/beta/{beta_id}/comments", "/v1/topos/{topo_id}/comments"] and "POST" in getattr(route, "methods", set()):
+                route.endpoint = limiter.limit("20/minute")(route.endpoint)

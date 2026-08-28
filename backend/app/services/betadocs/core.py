@@ -5,6 +5,7 @@ from app.models.betadocs import BetaDocument
 from app.models.routebase import RouteDocument, CragDocument
 from app.models.users import UserDocument
 from app.models.likes import BetaLike
+from app.models.comments import BetaComment
 from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, SectionReorder, BetaSetName, RouteScheme, RouteMedia, ImageMedia, VideoMedia, BetaItem
 from app.services.storage import StorageService
 from app.services.utils import validate_id, extract_tags
@@ -132,6 +133,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
                 await crag.update({"$inc": {"beta_cnt": -1}})
 
         await BetaLike.find({"beta_id": beta.id}).delete()
+        await BetaComment.find({"beta_id": beta.id}).delete()
 
         for url in urls_to_delete:
             try:

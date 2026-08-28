@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, type LucideIcon } from "lucide-react";
-import { BetaCard } from "@/components/route/BetaCard";
+import { BetaCard } from "@/components/betadocs/BetaCard";
 import { TopoCard } from "@/components/topo/TopoCard";
 import type { DocWithType } from "./types";
 

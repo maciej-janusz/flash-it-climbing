@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from typing import List
+from typing import List, Optional
+from datetime import datetime
 from beanie import PydanticObjectId
 from app.auth.auth_router import current_active_user
 from app.models.users import UserDocument
@@ -38,11 +39,11 @@ async def create_conversation(
 @router.get("/conversations/{conversation_id}/messages", response_model=List[MessageOut])
 async def get_conversation_messages(
     conversation_id: PyObjectId,
-    skip: int = Query(0, ge=0),
+    before: Optional[datetime] = Query(None, description="Return messages older than this timestamp"),
     limit: Limit = 50,
     user: UserDocument = Depends(current_active_user)
 ):
-    return await ChatService.get_conversation_messages(conversation_id, user.id, limit, skip)
+    return await ChatService.get_conversation_messages(conversation_id, user.id, limit, before)
 
 @router.delete("/messages/{message_id}", response_model=MessageOut)
 async def delete_message(

@@ -15,6 +15,7 @@ class TopoDocument(BaseDocument):
     author_name: Optional[str] = Field(None, description="Denormalized author name")
     author_picture: Optional[str] = Field(None, description="Denormalized author picture")
     likes_count: int = Field(default=0, description="Number of likes")
+    comments_count: int = Field(default=0, description="Number of comments")
     version: int = Field(default=0, description="Version for optimistic concurrency")
 
     class Settings:

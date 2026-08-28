@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { BetaCard } from "@/components/route/BetaCard";
+import { BetaCard } from "@/components/betadocs/BetaCard";
 import { TopoCard } from "@/components/topo/TopoCard";
 import { betaApi } from "@/lib/api/betaApi";
 import { topoApi } from "@/lib/api/topoApi";

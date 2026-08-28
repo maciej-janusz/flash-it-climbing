@@ -7,14 +7,14 @@ import { useToast } from '@/hooks/useToast';
 import { useFileDrop } from '@/hooks/useFileDrop';
 import { useTranslations } from "next-intl";
 
-import { RouteMedia } from '@/types/betadocs';
+import { MediaItemLike } from '@/components/document/types';
 
 interface MediaCellProps {
   namespace?: string;
   isFocused: boolean;
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
-  initialData?: RouteMedia;
-  onChange?: (data: RouteMedia) => void;
+  initialData?: MediaItemLike;
+  onChange?: (data: MediaItemLike) => void;
   onMediaUpload?: (file: File) => Promise<{ url: string, width: number, height: number } | null>;
   onVideoUpdate?: (url: string) => Promise<{ video_url: string } | null>;
 }
