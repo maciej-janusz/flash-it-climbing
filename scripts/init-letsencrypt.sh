@@ -46,14 +46,12 @@ if [ -d "$DATA_PATH/conf/live/$DOMAIN" ]; then
   fi
 fi
 
-echo "### Downloading recommended TLS parameters ..."
+echo "### Setting up recommended TLS parameters ..."
 mkdir -p "$DATA_PATH/conf"
 mkdir -p "$DATA_PATH/www"
-if [ ! -e "$DATA_PATH/conf/options-ssl-nginx.conf" ]; then
-  curl -s https://raw.githubusercontent.com/certbot/certbot/main/certbot-nginx/certbot_nginx/_internal/tls_configs/options-ssl-nginx.conf > "$DATA_PATH/conf/options-ssl-nginx.conf"
-fi
-if [ ! -s "$DATA_PATH/conf/options-ssl-nginx.conf" ]; then
-  cat << 'EOF' > "$DATA_PATH/conf/options-ssl-nginx.conf"
+
+# Zapisujemy parametry bezpośrednio w skrypcie, aby uniknąć problemów z 404 z GitHub
+cat << 'EOF' > "$DATA_PATH/conf/options-ssl-nginx.conf"
 ssl_session_cache shared:le_nginx_SSL:10m;
 ssl_session_timeout 1440m;
 ssl_session_tickets off;
@@ -61,12 +59,9 @@ ssl_protocols TLSv1.2 TLSv1.3;
 ssl_ciphers "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384";
 ssl_prefer_server_ciphers off;
 EOF
-fi
 
 if [ ! -e "$DATA_PATH/conf/ssl-dhparams.pem" ]; then
-  curl -s https://raw.githubusercontent.com/certbot/certbot/main/certbot/certbot/ssl-dhparams.pem > "$DATA_PATH/conf/ssl-dhparams.pem"
-fi
-if [ ! -s "$DATA_PATH/conf/ssl-dhparams.pem" ]; then
+  echo "### Generating DH parameters (this may take a while) ..."
   openssl dhparam -out "$DATA_PATH/conf/ssl-dhparams.pem" 2048
 fi
 
