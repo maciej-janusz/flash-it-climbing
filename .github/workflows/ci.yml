@@ -126,3 +126,24 @@ jobs:
               < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf
             nginx -t
           '
+
+  deploy:
+    needs: [backend-test, frontend-checks, docker-build, nginx-config]
+    runs-on: ubuntu-latest
+    # main only — develop pushes run every check above but never touch the server.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+    # The server's own .env and docker-compose.prod.yml are untouched by this — it
+    # only pulls the new commit and rebuilds/restarts whatever image changed.
+    - name: Deploy to production server
+      uses: appleboy/ssh-action@v1.2.0
+      with:
+        host: ${{ secrets.DEPLOY_HOST }}
+        username: ${{ secrets.DEPLOY_USER }}
+        key: ${{ secrets.DEPLOY_SSH_KEY }}
+        script: |
+          set -e
+          cd ${{ secrets.DEPLOY_PATH }}
+          git pull origin main
+          docker compose -f docker-compose.prod.yml up -d --build --remove-orphans

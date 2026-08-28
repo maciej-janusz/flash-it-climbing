@@ -131,7 +131,7 @@ services:
     # Periodic self-reload so renewed certificates (written to disk by the certbot
     # service) actually get picked up — nginx only reads cert files at startup/reload.
     command: >-
-      /bin/sh -c 'nginx -g "daemon off;" & trap exit TERM;
+      /bin/sh -c '/docker-entrypoint.sh nginx -g "daemon off;" & trap exit TERM;
       while :; do sleep 12h & wait $${!}; nginx -s reload; done'
     depends_on:
       backend:

@@ -57,6 +57,57 @@ as before — nothing here changes that.
    docker compose -f docker-compose.prod.yml up -d certbot
    ```
 6. Visit `https://<DOMAIN>` and confirm it loads over HTTPS.
+7. Wire up automatic deployment — see the next section. Not required to go live: skip
+   it and use the manual command under "Day-to-day" until you're ready.
+
+## Automatic deployment (CI/CD)
+
+`.github/workflows/ci.yml` has a `deploy` job that runs after every other job
+(tests, typecheck, lint, both Docker builds, the nginx template check) passes
+on a push to `main`. It SSHes into the server and runs:
+
+```bash
+git pull origin main
+docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+```
+
+The server's `.env` is never touched — it's gitignored, so `git pull` can't
+reach it. `develop` pushes still run every check but never deploy.
+
+One-time setup, before this does anything:
+
+1. On the server, create a **dedicated deploy user** rather than using root or
+   your own account — its only job is running this pull+rebuild, so a leaked
+   key should not hand over the whole box:
+   ```bash
+   sudo useradd -m -s /bin/bash deploy
+   sudo usermod -aG docker deploy   # so it can run `docker compose` without sudo
+   ```
+2. Generate a key pair **just for this** (not your personal SSH key — if this
+   one ever leaks, you want to revoke it without losing access yourself):
+   ```bash
+   ssh-keygen -t ed25519 -f deploy_key -N ""
+   ```
+3. Put the public half on the server, for the `deploy` user:
+   ```bash
+   ssh-copy-id -i deploy_key.pub deploy@<server-ip>
+   ```
+4. Make sure the repo actually exists at the path the deploy user can reach
+   (clone it there if step 1 of "One-time setup" above was done as a
+   different user), owned by `deploy`.
+5. In the GitHub repo, add four secrets (Settings → Secrets and variables →
+   Actions):
+
+   | Secret | Value |
+   |---|---|
+   | `DEPLOY_HOST` | server IP or hostname |
+   | `DEPLOY_USER` | `deploy` |
+   | `DEPLOY_SSH_KEY` | contents of `deploy_key` (the private half) |
+   | `DEPLOY_PATH` | absolute path to the repo on the server |
+
+From the next push to `main`, a passing pipeline deploys itself. Watch the
+Actions tab for the first run — a failure there almost always means one of
+the four secrets above, or the deploy user's `docker` group membership.
 
 ## `NEXT_PUBLIC_*` is baked in at build time
 
@@ -169,7 +220,9 @@ then open the app and confirm the routes, betas and images are there.
 
 ## Day-to-day
 
-- Deploy a new version: `git pull && docker compose -f docker-compose.prod.yml up -d --build backend frontend`
+- Deploy a new version: push to `main` — see "Automatic deployment" above. If CI/CD
+  isn't wired up yet, or you need to deploy without going through it, do it manually
+  from the server: `git pull && docker compose -f docker-compose.prod.yml up -d --build backend frontend`
 - Every third-party image is pinned to an exact version. Upgrading one is a deliberate
   edit to `docker-compose.prod.yml`, and Mongo in particular wants its
   [release notes](https://www.mongodb.com/docs/manual/release-notes/) read first — a major
