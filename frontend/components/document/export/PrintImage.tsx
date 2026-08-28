@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface PrintImageProps {
   src: string;
@@ -13,13 +13,10 @@ interface PrintImageProps {
 
 /**
  * Draws an image onto a <canvas> instead of rendering a plain <img>. Used only on the PDF
- * export path (see PrintDocumentLayout): html-to-image, the library that rasterizes each
- * section, reliably captures live canvas bitmaps (proven by the beta hold-marker overlay and
- * the topo route-line SVG, both of which always render correctly) but has been observed to
- * intermittently drop plain <img> content — for some images in a document, seemingly at
- * random, wherever its own internal per-image fetch/embed step silently fails. A canvas we've
- * already painted ourselves has nothing left for it to fetch or embed, sidestepping that
- * failure mode entirely rather than working around it.
+ * export path (see PrintDocumentLayout): html-to-image reliably captures live canvas bitmaps
+ * (the beta hold-marker overlay and topo route-line SVG always render correctly) but has
+ * been observed to intermittently drop plain <img> content at random. A canvas we've already
+ * painted ourselves has nothing left for it to fetch or embed, sidestepping that failure mode.
  */
 // Every export fetches every image fresh — this is a different URL than whatever the live
 // viewer displayed (next/image's `/_next/image?...` route), so there's no browser cache to

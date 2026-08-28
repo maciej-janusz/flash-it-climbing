@@ -27,6 +27,13 @@ class GeoPoint(BasicModel):
     coordinates: list[float] = Field(..., min_length=2, max_length=2, description="[longitude, latitude]")
 
 
+class BoundsBox(BasicModel):
+    sw_lat: float
+    sw_lng: float
+    ne_lat: float
+    ne_lng: float
+
+
 class RouteOut(RouteCreate, IndexedModel):
     crag_name: str = Field(..., min_length=2, max_length=64, description="Name of the associated crag")
     beta_cnt: int = 0

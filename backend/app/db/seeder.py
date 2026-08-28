@@ -15,10 +15,9 @@ COUNTRIES_API_URL = "https://restcountries.com/v3.1/all?fields=name,cca2,flag"
 async def seed_tags() -> None:
     """Insert missing tags and refresh the display names of existing ones.
 
-    Deliberately not guarded on 'the collection is non-empty': the vocabulary grows
-    over time, and a tag added to TAGS has to reach an already-populated database on
-    the next boot. The slug is the document's `_id`, so an entry that is already there
-    is matched rather than duplicated, and every reference to it keeps resolving.
+    Deliberately not guarded on 'the collection is non-empty': the vocabulary grows over
+    time, so a tag added to TAGS must still reach an already-populated database on the
+    next boot. The slug is the document's `_id`, so an existing entry is matched, not duplicated.
     """
     collection = TagDocument.get_motor_collection()
 

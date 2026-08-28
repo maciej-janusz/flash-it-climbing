@@ -2,7 +2,6 @@ from fastapi import HTTPException
 from app.models.betadocs import BetaDocument
 from app.models.likes import BetaLike
 from app.models.users import UserDocument
-from beanie import PydanticObjectId
 from app.services.utils import validate_id
 
 class BetaDocsLikesService:

@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import type { HoldSuggestionProps, SuggestionListHandle } from './suggestion';
 
 export interface MentionListProps extends HoldSuggestionProps {

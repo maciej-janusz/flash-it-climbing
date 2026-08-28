@@ -1,6 +1,5 @@
 import logging
 from typing import List, Optional
-from beanie import PydanticObjectId
 from app.models.users import UserDocument
 from app.models.routebase import RouteDocument
 from app.schemas.routebase import RouteType

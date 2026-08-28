@@ -3,8 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { betaApi } from "@/lib/api/betaApi";
-import { topoApi } from "@/lib/api/topoApi";
+import { getCommentsClient } from "@/lib/comments/domain";
 import { buildCommentTree, collectWithDescendants, type CommentOut } from "@/types/comments";
 import { CommentForm } from "./CommentForm";
 import { CommentThread } from "./CommentThread";
@@ -20,7 +19,7 @@ export function CommentSection({ domain, targetId, onCountChange }: CommentSecti
   const [comments, setComments] = useState<CommentOut[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const api = domain === "beta" ? betaApi : topoApi;
+  const { api } = getCommentsClient(domain);
 
   useEffect(() => {
     let cancelled = false;

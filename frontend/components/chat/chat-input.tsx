@@ -27,9 +27,9 @@ export function ChatInput({ value, isConnected, onChange, onKeyDown, onSend }: C
       <Button 
         onClick={onSend} 
         disabled={!isConnected || !value.trim()} 
-        className="h-12 w-12 rounded-xl bg-flash-primary hover:bg-flash-primary-hover text-white flex-shrink-0 shadow-[0_4px_20px_-2px_rgba(242,92,5,0.5)] border border-white/10"
+        className="h-12 w-12 p-0 rounded-xl bg-flash-primary hover:bg-flash-primary-hover text-white flex-shrink-0 shadow-[0_4px_20px_-2px_rgba(242,92,5,0.5)] border border-white/10"
       >
-        <Send className="w-5 h-5" />
+        <Send className="w-6 h-6" />
       </Button>
     </div>
   );

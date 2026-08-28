@@ -5,6 +5,7 @@ from app.services.routebase import RoutebaseService
 from app.schemas.routebase import (
     BatchCragResult, BatchEntries, BatchRouteResult,
     RouteCreate, RouteOut, CragCreate, CragOut, CountryOut, CragUpdateLocation, RouteUpdate, CragUpdate,
+    BoundsBox,
 )
 from app.auth.auth_config import fastapi_users
 from app.schemas.utils import Limit, Page, SearchQuery
@@ -42,7 +43,8 @@ async def get_crags_in_bounds(
     reflecting a logical position on an infinitely-repeating world), so the service
     normalizes rather than the endpoint rejecting.
     """
-    return await RoutebaseService.fetch_crags_in_bounds(sw_lat, sw_lng, ne_lat, ne_lng, limit)
+    bounds = BoundsBox(sw_lat=sw_lat, sw_lng=sw_lng, ne_lat=ne_lat, ne_lng=ne_lng)
+    return await RoutebaseService.fetch_crags_in_bounds(bounds, limit)
 
 @router.get("/crags/{country_id}", response_model=List[CragOut])
 async def get_crags_by_country(country_id: str):

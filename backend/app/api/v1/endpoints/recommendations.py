@@ -1,5 +1,5 @@
 import fastapi
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Request
 from typing import List, Optional
 from fastapi_cache.decorator import cache
 

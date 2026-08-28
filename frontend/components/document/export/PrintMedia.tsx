@@ -1,4 +1,3 @@
-import React from 'react';
 import { MediaItemLike } from '@/components/document/types';
 import { useTranslations } from 'next-intl';
 import { toExportableImageUrl } from '@/lib/utils/pdfExport';
@@ -12,14 +11,10 @@ interface PrintMediaProps {
 }
 
 /**
- * Print/PDF-export equivalent of ReadOnlyMedia. Forked rather than reused because the two
- * diverge on video handling: the live viewer embeds a YouTube iframe or a <video> player,
- * neither of which can be flattened to a static raster. Here a video renders as a short
- * notice plus its plain URL as text instead.
- * Renders images via PrintImage (canvas-drawn) rather than next/image or a plain <img> — see
- * PrintImage's own comment for why. That also sidesteps next/image's IntersectionObserver-
- * based lazy loading, which would never fire for the off-screen export container anyway
- * (permanently outside the viewport), and the dev/prod optimizer routing split entirely.
+ * Print/PDF-export equivalent of ReadOnlyMedia. Forked rather than reused because a video
+ * can't flatten to a static raster (the live viewer embeds a YouTube iframe / <video>
+ * player) — here it renders as a short notice plus its plain URL instead. Images go through
+ * PrintImage (canvas-drawn, see its own comment for why) rather than next/image or <img>.
  */
 export function PrintMedia({ item, namespace }: PrintMediaProps) {
   const { content } = item;

@@ -2,7 +2,6 @@ from fastapi import HTTPException
 from app.models.topos import TopoDocument
 from app.models.likes import TopoLike
 from app.models.users import UserDocument
-from beanie import PydanticObjectId
 from app.services.utils import validate_id
 
 class ToposLikesService:

@@ -77,14 +77,11 @@ export function sliceCanvas(source: HTMLCanvasElement, sliceY: number, sliceH: n
 }
 
 /**
- * Rewrites a media URL to be same-origin with the current page when it isn't already, so
- * html-to-image's internal fetch() can read it without tainting the capture canvas. In
- * production, media is already served same-origin (nginx proxies MinIO under the app's own
- * domain), so this is a no-op there. In dev, MinIO sits on a different port/origin
- * (localhost:9000 vs. the app's localhost:3000); the `/media-proxy/*` rewrite in
- * next.config.mjs forwards those requests to MinIO server-side, landing back same-origin
- * from the browser's point of view. Only used on the print/export path — the normal viewer
- * displays these images directly (no canvas involved, so no CORS concern) and is untouched.
+ * Rewrites a media URL to be same-origin so html-to-image's fetch() can read it without
+ * tainting the capture canvas. No-op in production (nginx already proxies MinIO same-origin);
+ * in dev, MinIO sits on a different port, so this routes through the `/media-proxy/*` rewrite
+ * in next.config.mjs instead. Only used on the print/export path — the normal viewer displays
+ * images directly (no canvas, no CORS concern).
  */
 export function toExportableImageUrl(url: string): string {
   if (typeof window === "undefined") return url;

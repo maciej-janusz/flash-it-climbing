@@ -1,4 +1,4 @@
-from fastapi import UploadFile, HTTPException
+from fastapi import UploadFile
 from app.models.users import UserDocument
 from app.schemas.betadocs import RouteMedia, ImageMedia, VideoMedia, MediaImageUpdateResponse, MediaVideoUpdateRequest
 from app.services.storage import StorageService

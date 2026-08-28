@@ -2,7 +2,7 @@ import time
 from datetime import datetime
 import uuid
 from enum import Enum
-from pydantic import Field, ConfigDict
+from pydantic import Field
 from typing import Literal, Optional, Union, Annotated, List
 from app.schemas.utils import BasicModel, IndexedModel, PyObjectId
 
@@ -17,20 +17,6 @@ class ItemType(str, Enum):
 class MediaType(str, Enum):
     IMAGE = "image"
     VIDEO = "video"
-
-# class HoldType(Enum):
-#     CRIMP = "crimp"
-#     JUG = "jug"
-#     SLOPER = "sloper"
-#     PINCH = "pinch"
-#     POCKET = "pocket"
-
-# class Hold(BasicModel):
-#     type: HoldType = Field(..., description="Type of hold")
-#     x: float = Field(..., ge=0, le=1, description="X coordinate of the hold (0-1)")
-#     y: float = Field(..., ge=0, le=1, description="Y coordinate of the hold (0-1)")
-#     size: float = Field(..., ge=0, le=1, description="Size of the hold (0-1)")
-#     angle: float = Field(..., ge=0, le=360, description="Angle of the hold in degrees")
 
 class HoldType(Enum):
     LEFT = "left"

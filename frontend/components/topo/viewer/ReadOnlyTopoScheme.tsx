@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TopoScheme } from '@/types/topo';
 import { Route } from '@/types/api';
 import { routebaseApi } from "@/lib/api/routebaseApi";

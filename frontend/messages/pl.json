@@ -925,6 +925,8 @@
     "type_crag": "Rejon",
     "type_chat_message": "Wiadomość czatu",
     "type_user": "Użytkownik",
+    "type_beta_comment": "Komentarz do bety",
+    "type_topo_comment": "Komentarz do topo",
     "action_delete_content": "Usuń treść",
     "action_delete_message": "Usuń wiadomość",
     "action_suspend_user": "Zawieś konto",

@@ -1,6 +1,5 @@
 from typing import List, Optional
 
-from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, Request
 
 from app.auth.auth_config import fastapi_users

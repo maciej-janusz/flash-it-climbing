@@ -1,7 +1,7 @@
 "use client";
 import { authApi } from "@/lib/api/authApi";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { useToast } from "@/hooks/useToast";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";

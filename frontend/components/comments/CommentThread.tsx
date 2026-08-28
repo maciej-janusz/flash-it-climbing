@@ -6,8 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { betaApi } from "@/lib/api/betaApi";
-import { topoApi } from "@/lib/api/topoApi";
+import { getCommentsClient } from "@/lib/comments/domain";
 import { ReportButton } from "@/components/moderation/ReportButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { CommentForm } from "./CommentForm";
@@ -29,7 +28,7 @@ export function CommentThread({ node, domain, targetId, depth = 0, onReplyPosted
   const [isReplying, setIsReplying] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const api = domain === "beta" ? betaApi : topoApi;
+  const { api, reportTargetType } = getCommentsClient(domain);
   const isAuthor = user && user.id === node.author_id;
   const canDelete = user && (isAuthor || user.is_superuser);
 
@@ -83,7 +82,7 @@ export function CommentThread({ node, domain, targetId, depth = 0, onReplyPosted
             )}
             {user && !isAuthor && (
               <ReportButton
-                targetType={domain === "beta" ? "beta_comment" : "topo_comment"}
+                targetType={reportTargetType}
                 targetId={node.id}
                 iconOnly
                 className="p-0 text-flash-text-muted hover:text-red-400 transition-colors"

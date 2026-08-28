@@ -10,13 +10,10 @@ interface PrintDocumentLayoutProps<Item extends { item_type: string; ref_id?: st
   config: PrintItemRendererConfig<Item>;
 }
 
-// Fixed capture width for the whole print layout: independent of the viewport, so every
-// export produces the same raster regardless of the window the user happened to have open.
-// html-to-image renders at this CSS width; useDocumentPdfExport scales the resulting canvas
-// down to the PDF's usable page width, so this mostly just needs to be "big enough to look
-// sharp after a ~2.5x pixelRatio capture" — but it's also the hard width budget the topo
-// routes table (6 columns, some with a minimum width) has to fit in without being clipped:
-// there's no scrolling in a static off-screen capture, unlike the live, scrollable viewer.
+// Fixed capture width, independent of the viewport, so every export produces the same
+// raster regardless of window size — useDocumentPdfExport scales it down to the PDF's
+// page width. Also the hard budget the topo routes table (6 columns) must fit without
+// clipping, since a static off-screen capture has no scrolling to fall back on.
 const PRINT_WIDTH_PX = 1000;
 
 function hasDescContent(item: { item_type: string; description?: string }): boolean {

@@ -1,16 +1,14 @@
 import logging
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status, UploadFile, File, HTTPException
 from fastapi_users import exceptions
 from httpx_oauth.clients.google import GoogleOAuth2
 from app.auth.auth_config import auth_backend, fastapi_users
 from app.core.config import get_settings
 from app.schemas.users import UserRead, UserCreate, UserUpdate, UserPublicRead
 from app.auth.user_manager import get_user_manager
-from beanie import PydanticObjectId
 from app.schemas.utils import PyObjectId
 from app.services.storage import StorageService
-from fastapi import UploadFile, File, Depends, APIRouter, HTTPException
 from app.models.users import UserDocument
 from app.models.betadocs import BetaDocument
 from app.models.topos import TopoDocument

@@ -10,6 +10,7 @@ const HIDDEN_ON = [
   /^\/verify-email$/,
   /^\/verify-required$/,
   /^\/reset-password$/,
+  /^\/chat(\/.*)?$/,
 ];
 
 export function FooterVisibility({ children }: { children: ReactNode }) {

@@ -1,11 +1,10 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TopoScheme } from '@/types/topo';
 import { Route, TagOut } from '@/types/api';
 import { routebaseApi } from '@/lib/api/routebaseApi';
 import { metadataApi } from '@/lib/api/metadataApi';
 import { useTranslations, useLocale } from 'next-intl';
-import { Layers } from 'lucide-react';
 import { toExportableImageUrl } from '@/lib/utils/pdfExport';
 import { PrintImage } from './PrintImage';
 
@@ -18,15 +17,10 @@ interface PrintTopoSchemeProps {
 }
 
 /**
- * Print/PDF-export equivalent of ReadOnlyTopoScheme — a dedicated component rather than a
- * `printMode` branch on the live viewer, same as PrintMedia vs. ReadOnlyMedia. The live cell
- * has no reason to know a PDF export exists; this one owns that concern entirely, fetching
- * its own route/tag data given just the item and crag id.
- *
- * Renders as two independent capture units (each its own `data-pdf-item` card): the scheme
- * image with its route-line overlay, and — separately — the routes table. Gluing both into
- * one oversized capture meant a page-height pixel cut could land mid-table-row; splitting
- * them means each paginates on its own instead.
+ * Print/PDF-export equivalent of ReadOnlyTopoScheme (same split as PrintMedia/ReadOnlyMedia)
+ * — the live cell stays unaware a PDF export exists. Renders as two independent capture
+ * units (`data-pdf-item` cards): the scheme image and, separately, the routes table, so a
+ * page-height pixel cut can't land mid-table-row the way one glued-together capture would.
  */
 export function PrintTopoScheme({ item, cragId, onDataLoaded }: PrintTopoSchemeProps) {
   const t = useTranslations('Topo');

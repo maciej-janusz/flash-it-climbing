@@ -121,12 +121,10 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  // The panel is portaled to document.body so its `fixed` positioning isn't hijacked
-  // by the header's backdrop-blur (any ancestor with a filter/transform becomes the
-  // containing block for fixed descendants, which is not the viewport). On desktop it
-  // still needs to visually sit right under the search box, so its position is measured
-  // here instead of relying on a positioned DOM ancestor. useLayoutEffect so the rect is
-  // ready before paint — no visible jump to (0,0) on open.
+  // Portaled to document.body so `fixed` positioning isn't hijacked by the header's
+  // backdrop-blur (a filter/transform ancestor becomes the containing block for fixed
+  // descendants, not the viewport) — so position is measured here instead. useLayoutEffect
+  // so the rect is ready before paint, avoiding a visible jump to (0,0) on open.
   useLayoutEffect(() => {
     if (!isOpen || !isDesktop) return;
     const updateRect = () => {

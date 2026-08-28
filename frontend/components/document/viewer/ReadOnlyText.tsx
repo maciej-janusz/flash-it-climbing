@@ -1,4 +1,3 @@
-import React from 'react';
 import { DescItemLike } from '@/components/document/types';
 import DOMPurify from 'isomorphic-dompurify';
 import { useTranslations } from 'next-intl';

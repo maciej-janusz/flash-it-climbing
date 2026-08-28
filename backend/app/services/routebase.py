@@ -1,5 +1,5 @@
-from typing import List, Optional, Iterable, Callable, Coroutine, Any, Union
-from fastapi import HTTPException, status
+from typing import List, Optional, Iterable, Any
+from fastapi import HTTPException
 from app.models.routebase import RouteDocument, CragDocument, CountryDocument, CragLocationHistory
 from app.models.users import UserDocument
 from app.schemas.routebase import RouteType
@@ -7,7 +7,7 @@ from pymongo.errors import BulkWriteError, DuplicateKeyError
 from pydantic import ValidationError
 from app.schemas.routebase import (
     BatchCragResult, BatchRouteResult, BatchSkip, BatchSkipReason,
-    RouteCreate, CragCreate, RouteUpdate, CragUpdate,
+    RouteCreate, CragCreate, RouteUpdate, CragUpdate, BoundsBox,
 )
 from beanie import PydanticObjectId
 from app.schemas.utils import MAX_COMPLETE_SET
@@ -53,23 +53,20 @@ class RoutebaseService:
         return crags
 
     @staticmethod
-    def build_bounds_filter(sw_lat: float, sw_lng: float, ne_lat: float, ne_lng: float) -> dict:
+    def build_bounds_filter(bounds: BoundsBox) -> dict:
         """Build a `$geoWithin` filter for a map viewport box, for the 2dsphere index
-        on `location`.
-
-        Pulled out as a pure function so the antimeridian-wrap edge case can be unit
-        tested without a database — mongomock doesn't implement `$geoWithin`, so a
-        query using it can't be exercised through the mocked test DB at all.
+        on `location`. Pulled out as a pure function so the antimeridian-wrap edge case
+        can be unit tested without a database — mongomock doesn't implement `$geoWithin`.
         """
         # Leaflet's map.getBounds() doesn't wrap longitude at +/-180 during continuous
         # panning — e.g. 185 or -370 are legitimate values, reflecting a logical
         # position on an infinitely-repeating world. GeoJSON requires [-180, 180], so
         # normalize before anything else touches these values. (Latitude is clamped
         # rather than wrapped: it has no equivalent "repeats forever" meaning.)
-        sw_lat = max(-90.0, min(90.0, sw_lat))
-        ne_lat = max(-90.0, min(90.0, ne_lat))
-        sw_lng = ((sw_lng + 180) % 360) - 180
-        ne_lng = ((ne_lng + 180) % 360) - 180
+        sw_lat = max(-90.0, min(90.0, bounds.sw_lat))
+        ne_lat = max(-90.0, min(90.0, bounds.ne_lat))
+        sw_lng = ((bounds.sw_lng + 180) % 360) - 180
+        ne_lng = ((bounds.ne_lng + 180) % 360) - 180
 
         if sw_lng > ne_lng:
             # The viewport crosses the antimeridian (e.g. panned across the Pacific).
@@ -87,19 +84,15 @@ class RoutebaseService:
         return {"location": {"$geoWithin": {"$geometry": box}}}
 
     @staticmethod
-    async def fetch_crags_in_bounds(
-        sw_lat: float, sw_lng: float, ne_lat: float, ne_lng: float, limit: int
-    ) -> List[CragDocument]:
-        """Fetch crags whose location falls within a map viewport, using the
-        2dsphere index on `location`.
+    async def fetch_crags_in_bounds(bounds: BoundsBox, limit: int) -> List[CragDocument]:
+        """Fetch crags within a map viewport, using the 2dsphere index on `location`.
 
-        Replaces "fetch page 1 of everything" for the map view: a page has no
-        relationship to what's actually on screen, so it either hides crags outside
-        an arbitrary alphabetical cutoff or (unpaginated) grows unbounded as the crag
-        count grows. A viewport query returns exactly what the map can show, and stays
-        cheap regardless of how many crags exist overall.
+        Replaces "fetch page 1 of everything" for the map view — a page has no
+        relationship to what's actually on screen, so it either hides crags past an
+        arbitrary cutoff or grows unbounded. A viewport query stays cheap regardless
+        of how many crags exist overall.
         """
-        query_filter = RoutebaseService.build_bounds_filter(sw_lat, sw_lng, ne_lat, ne_lng)
+        query_filter = RoutebaseService.build_bounds_filter(bounds)
         crags = await (
             CragDocument.find(query_filter)
             .sort([("beta_cnt", -1), ("routes_cnt", -1)])

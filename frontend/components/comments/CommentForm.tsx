@@ -5,8 +5,7 @@ import { Loader2, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { betaApi } from "@/lib/api/betaApi";
-import { topoApi } from "@/lib/api/topoApi";
+import { getCommentsClient } from "@/lib/comments/domain";
 import type { CommentOut } from "@/types/comments";
 
 const MAX_LENGTH = 2000;
@@ -27,7 +26,7 @@ export function CommentForm({ domain, targetId, parentCommentId, onSubmitted, on
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const api = domain === "beta" ? betaApi : topoApi;
+  const { api } = getCommentsClient(domain);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

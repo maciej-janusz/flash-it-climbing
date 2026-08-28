@@ -53,7 +53,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
   const isChatRoom = pathname !== "/chat" && pathname !== "/chat/";
 
   return (
-    <div className="flex flex-col md:flex-row h-[calc(100dvh-80px)] md:h-[calc(100dvh-80px)] -mt-8 md:-mt-12 -mb-8 md:-mb-12 -mx-4 md:-mx-8 bg-flash-bg text-white overflow-hidden relative border-t border-white/5">
+    <div className="flex flex-col md:flex-row h-[calc(100dvh-var(--header-height))] -mt-8 md:-mt-12 -mb-8 md:-mb-12 -mx-4 md:-mx-8 bg-flash-bg text-white overflow-hidden relative border-t border-white/5">
       {/* Sidebar with conversations */}
       <div className={`w-full md:w-[380px] h-full flex-shrink-0 z-10 ${isChatRoom ? 'hidden md:block' : 'block'}`}>
         <ChatList conversations={conversations} currentUserId={user?.id || ""} />

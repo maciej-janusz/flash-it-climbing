@@ -926,6 +926,8 @@
     "type_crag": "Crag",
     "type_chat_message": "Chat message",
     "type_user": "User",
+    "type_beta_comment": "Beta comment",
+    "type_topo_comment": "Topo comment",
     "action_delete_content": "Delete content",
     "action_delete_message": "Delete message",
     "action_suspend_user": "Suspend account",

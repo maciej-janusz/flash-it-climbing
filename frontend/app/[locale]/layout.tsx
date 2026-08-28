@@ -6,6 +6,7 @@ import "../globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FooterVisibility } from "@/components/layout/FooterVisibility";
+import { AppMain } from "@/components/layout/AppMain";
 import { CookieConsent } from "@/components/layout/CookieConsent";
 import { AnalyticsPageView } from "@/components/layout/AnalyticsPageView";
 import { Outfit } from "next/font/google";
@@ -68,7 +69,7 @@ export default async function RootLayout({ children, params }: { children: React
         <NextIntlClientProvider messages={messages}>
           <AuthProvider>
             <Header />
-            <main className="mx-auto max-w-7xl w-full px-4 md:px-8 py-8 md:py-12 animate-fade-in flex-1">{children}</main>
+            <AppMain>{children}</AppMain>
             <FooterVisibility>
               <Footer />
             </FooterVisibility>

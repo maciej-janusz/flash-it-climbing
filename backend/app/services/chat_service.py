@@ -1,5 +1,5 @@
 from typing import List, Optional
-from datetime import datetime, timezone
+from datetime import datetime
 from app.core.time import utcnow
 from beanie import PydanticObjectId
 from fastapi import HTTPException, status

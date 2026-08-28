@@ -24,13 +24,10 @@ const FOOTER_LOGO_W_MM = 16;
 const SCHEME_DATA_TIMEOUT_MS = 3000;
 const SCHEME_DATA_POLL_MS = 30;
 
-// Bound on how long we'll wait for every PrintImage canvas to finish drawing (fetch + decode
-// + draw, each with its own retries — see PrintImage) before capturing anyway. Every image
-// in the document fetches independently and in parallel, uncached (a different URL than
-// whatever the live viewer showed) and competing for the browser's limited per-host
-// connections — a flat budget that's generous for one photo starves a document with several,
-// which is exactly the "works sometimes" flakiness this is meant to fix. Scaled by how many
-// images are actually in this document instead.
+// Bound on how long we'll wait for every PrintImage canvas to finish drawing before
+// capturing anyway. Every image fetches independently and uncached (a different URL than
+// the live viewer used), competing for the browser's limited connections — a flat budget
+// generous for one photo starves a document with several. Scaled by image count instead.
 const IMAGE_READY_BASE_TIMEOUT_MS = 8000;
 const IMAGE_READY_PER_IMAGE_MS = 3000;
 const POLL_INTERVAL_MS = 30;

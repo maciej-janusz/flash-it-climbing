@@ -69,14 +69,20 @@ function LocateUser() {
 function ViewportCragLoader({ onCragsLoaded }: { onCragsLoaded: (crags: Crag[]) => void }) {
   const map = useMap();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bumped on every fetch so an in-flight request for a viewport the user has since
+  // panned away from can tell it's stale and skip applying its (possibly late) result.
+  const requestIdRef = useRef(0);
 
   const fetchForCurrentBounds = () => {
+    const requestId = ++requestIdRef.current;
     const bounds = map.getBounds();
     const sw = bounds.getSouthWest();
     const ne = bounds.getNorthEast();
     routebaseApi
       .getCragsInBounds({ swLat: sw.lat, swLng: sw.lng, neLat: ne.lat, neLng: ne.lng })
-      .then(onCragsLoaded);
+      .then((loadedCrags) => {
+        if (requestId === requestIdRef.current) onCragsLoaded(loadedCrags);
+      });
   };
 
   useEffect(() => {

@@ -1,7 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query
 from typing import List, Optional
 from datetime import datetime
-from beanie import PydanticObjectId
 from app.auth.auth_router import current_active_user
 from app.models.users import UserDocument
 from app.schemas.chat import ConversationOut, ConversationCreate, MessageOut

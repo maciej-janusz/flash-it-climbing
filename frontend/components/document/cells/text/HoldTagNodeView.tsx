@@ -1,5 +1,5 @@
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
-import React, { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import type { HoldTagOptions } from './HoldTagExtension';
 import { isSchemeSection, schemeHolds, schemeLines } from './suggestion';
 

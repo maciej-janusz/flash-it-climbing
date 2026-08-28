@@ -51,25 +51,41 @@ export function ChatWindow({
   });
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  // Set right before loadOlderMessages() so the scroll-position effect below can tell
-  // "older messages were prepended" apart from "a new message arrived" — those need
-  // opposite scroll behavior (keep the view anchored vs. jump to the bottom).
-  const preLoadScrollHeightRef = useRef<number | null>(null);
+  // Captured right before loadOlderMessages() so the scroll effect below can tell "older
+  // messages were prepended" apart from "a new message arrived" — anchored to the oldest
+  // message id at request time (not just the next `messages` update) so a WebSocket message
+  // arriving mid-fetch can't be mistaken for the prepend; cleared only once it actually lands.
+  const pendingOlderLoadRef = useRef<{ scrollHeight: number; oldestMessageId: string | null } | null>(null);
 
   useEffect(() => {
-    if (!scrollRef.current) return;
-    if (preLoadScrollHeightRef.current !== null) {
-      const delta = scrollRef.current.scrollHeight - preLoadScrollHeightRef.current;
-      scrollRef.current.scrollTop += delta;
-      preLoadScrollHeightRef.current = null;
-    } else {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const pending = pendingOlderLoadRef.current;
+    const isThePrepend =
+      pending !== null &&
+      messages.length > 0 &&
+      messages[0].id !== pending.oldestMessageId &&
+      messages.some((m) => m.id === pending.oldestMessageId);
+
+    if (isThePrepend) {
+      const delta = el.scrollHeight - pending.scrollHeight;
+      el.scrollTop += delta;
+      pendingOlderLoadRef.current = null;
+    } else if (pending === null) {
+      el.scrollTop = el.scrollHeight;
     }
+    // else: an unrelated update (e.g. a WS message) landed while an older-messages fetch
+    // is still in flight — leave the pending anchor in place and skip adjusting scroll for
+    // this one, so the real prepend still gets recognized and anchored once it arrives.
   }, [messages]);
 
   const handleLoadOlder = () => {
     if (scrollRef.current) {
-      preLoadScrollHeightRef.current = scrollRef.current.scrollHeight;
+      pendingOlderLoadRef.current = {
+        scrollHeight: scrollRef.current.scrollHeight,
+        oldestMessageId: messages[0]?.id ?? null,
+      };
     }
     loadOlderMessages();
   };

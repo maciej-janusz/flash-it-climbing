@@ -38,8 +38,7 @@ def _drop_unused_alpha(img: Image.Image) -> Image.Image:
 
     Screenshots and canvas exports carry one whether or not anything is transparent —
     every large scheme background in the bucket is RGBA with alpha pinned at 255 — and
-    it costs bytes for nothing. Genuinely transparent images keep theirs; WebP supports
-    alpha, which is why the output format is WebP rather than JPEG.
+    it costs bytes for nothing. Genuinely transparent images keep theirs.
     """
     if img.mode not in ("RGBA", "LA"):
         return img

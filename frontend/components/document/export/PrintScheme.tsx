@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { RouteScheme } from '@/types/betadocs';
 import { renderHoldsOnCanvas } from '@/lib/utils/canvas';
 import { useTranslations } from 'next-intl';
@@ -11,11 +11,9 @@ const FALLBACK_WIDTH = 1200;
 const FALLBACK_HEIGHT = 900;
 
 /**
- * Print/PDF-export equivalent of ReadOnlyScheme (beta hold diagrams) — a dedicated component
- * rather than a `printMode` branch on the live viewer, same as PrintMedia vs. ReadOnlyMedia.
- * The live cell components have no reason to know a PDF export exists; this one owns that
- * concern entirely, given just the item data. See PrintImage's own comment for why the base
- * photo is canvas-drawn instead of a plain <img>/next/image.
+ * Print/PDF-export equivalent of ReadOnlyScheme (beta hold diagrams) — same split as
+ * PrintMedia/ReadOnlyMedia, so the live cell stays unaware a PDF export exists. See
+ * PrintImage's own comment for why the base photo is canvas-drawn instead of an <img>.
  */
 export function PrintScheme({ item }: { item: RouteScheme }) {
   const t = useTranslations('BetaDocs');

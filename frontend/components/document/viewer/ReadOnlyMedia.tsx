@@ -1,4 +1,3 @@
-import React from 'react';
 import { MediaItemLike } from '@/components/document/types';
 import Image from "next/image";
 import { useTranslations } from 'next-intl';

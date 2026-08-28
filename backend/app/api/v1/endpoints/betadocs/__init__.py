@@ -1,5 +1,4 @@
 from fastapi import APIRouter
-from .deps import current_active_user
 from .core import router as core_router
 from .scheme import router as scheme_router
 from .text import router as text_router

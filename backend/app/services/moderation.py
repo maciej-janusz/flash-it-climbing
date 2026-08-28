@@ -71,18 +71,9 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
             "conversation_id": str(doc.conversation_id),
         }
 
-    if target_type == ReportTargetType.BETA_COMMENT:
-        doc = await BetaComment.get(target_id)
-        if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
-        return {
-            "title": doc.content[:200],
-            "author_id": str(doc.author_id),
-            "author_name": doc.author_name,
-        }
-
-    if target_type == ReportTargetType.TOPO_COMMENT:
-        doc = await TopoComment.get(target_id)
+    if target_type in (ReportTargetType.BETA_COMMENT, ReportTargetType.TOPO_COMMENT):
+        comment_model = BetaComment if target_type == ReportTargetType.BETA_COMMENT else TopoComment
+        doc = await comment_model.get(target_id)
         if not doc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
         return {

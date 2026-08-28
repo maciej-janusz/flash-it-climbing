@@ -15,14 +15,10 @@ interface PrintItemRendererProps<Item extends { item_type: string; ref_id?: stri
 }
 
 /**
- * Print/PDF-export equivalent of DocumentViewerCellRenderer: same item_type switch, but
- * wrapped in a plain light card instead of the dark glass `.beta-cell` chrome, and with no
- * icon/ref_id header bar — this is the "flattened, no UI elements" content unit that
- * useDocumentPdfExport captures one-by-one via its `data-pdf-item` wrapper.
- *
- * Text is rendered inline here (not via ReadOnlyText) because ReadOnlyText hardcodes
- * useTranslations('BetaDocs') for its "no description" fallback even when used from Topo —
- * an existing quirk not worth propagating into a brand-new component.
+ * Print/PDF-export equivalent of DocumentViewerCellRenderer: same item_type switch, but a
+ * plain light card with no icon/ref_id header bar — the flattened unit useDocumentPdfExport
+ * captures via its `data-pdf-item` wrapper. Text renders inline (not via ReadOnlyText)
+ * because that component hardcodes useTranslations('BetaDocs') even when used from Topo.
  */
 export function PrintItemRenderer<Item extends { item_type: string; ref_id?: string }>({
   item,
