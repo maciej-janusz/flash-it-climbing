@@ -60,7 +60,9 @@ ssl_ciphers "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECD
 ssl_prefer_server_ciphers off;
 EOF
 
-if [ ! -e "$DATA_PATH/conf/ssl-dhparams.pem" ]; then
+# grep, not just -e/-s: a failed download in the past could leave a non-empty
+# file (e.g. GitHub's "404: Not Found" body) that still isn't valid DH params.
+if ! grep -q "BEGIN DH PARAMETERS" "$DATA_PATH/conf/ssl-dhparams.pem" 2>/dev/null; then
   echo "### Generating DH parameters (this may take a while) ..."
   openssl dhparam -out "$DATA_PATH/conf/ssl-dhparams.pem" 2048
 fi
