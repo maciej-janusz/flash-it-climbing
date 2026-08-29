@@ -76,6 +76,21 @@ $COMPOSE run --rm --entrypoint "\
 echo "### Starting nginx ..."
 $COMPOSE up -d nginx
 
+echo "### Waiting for nginx to accept connections ..."
+ready=""
+for i in $(seq 1 30); do
+  if curl -s -o /dev/null "http://localhost/"; then
+    ready="1"
+    break
+  fi
+  sleep 1
+done
+if [ -z "$ready" ]; then
+  echo "Error: nginx did not start accepting connections on port 80 within 30s." >&2
+  echo "Check: $COMPOSE logs nginx" >&2
+  exit 1
+fi
+
 echo "### Deleting the dummy certificate for $DOMAIN ..."
 $COMPOSE run --rm --entrypoint "\
   rm -rf $CERT_PATH && \

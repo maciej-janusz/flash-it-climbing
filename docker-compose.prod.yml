@@ -130,9 +130,13 @@ services:
     restart: unless-stopped
     # Periodic self-reload so renewed certificates (written to disk by the certbot
     # service) actually get picked up — nginx only reads cert files at startup/reload.
+    # nginx must end up as PID 1 (via exec) rather than backgrounded: otherwise a
+    # startup failure (bad config, missing cert) leaves this reload loop as PID 1,
+    # so the container stays "Up" with nothing actually listening on 80/443, and
+    # `restart: unless-stopped` never kicks in because Docker sees no crash.
     command: >-
-      /bin/sh -c '/docker-entrypoint.sh nginx -g "daemon off;" & trap exit TERM;
-      while :; do sleep 12h & wait $${!}; nginx -s reload; done'
+      /bin/sh -c '(while :; do sleep 12h; nginx -s reload; done) &
+      exec /docker-entrypoint.sh nginx -g "daemon off;"'
     depends_on:
       backend:
         condition: service_healthy
