@@ -98,7 +98,7 @@ async def test_delete_comment_as_author(test_user, test_route):
     await BetaDocsCommentsService.delete_comment(beta_id, str(comment.id), test_user)
 
     refreshed = await BetaComment.get(comment.id)
-    assert refreshed.is_deleted is True
+    assert refreshed is None
 
     beta = await BetaDocument.get(beta_id)
     assert beta.comments_count == 0
@@ -123,7 +123,7 @@ async def test_delete_comment_cascades_to_replies(test_user, other_user, test_ro
 
     for deleted_id in (parent.id, reply.id, grandchild.id):
         refreshed = await BetaComment.get(deleted_id)
-        assert refreshed.is_deleted is True
+        assert refreshed is None
 
     beta = await BetaDocument.get(beta_id)
     assert beta.comments_count == 0
@@ -145,7 +145,7 @@ async def test_delete_comment_as_superuser_allowed(test_user, test_superuser, te
     await BetaDocsCommentsService.delete_comment(beta_id, str(comment.id), test_superuser)
 
     refreshed = await BetaComment.get(comment.id)
-    assert refreshed.is_deleted is True
+    assert refreshed is None
 
 
 async def test_delete_comment_wrong_beta_404(test_user, test_route):

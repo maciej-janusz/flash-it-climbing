@@ -40,7 +40,7 @@ async def get_beta_comments(beta_id: str, user: UserDocument = Depends(current_a
 
 @router.delete("/beta/{beta_id}/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_beta_comment(beta_id: str, comment_id: str, user: UserDocument = Depends(current_active_verified_user)):
-    """Soft-delete a comment (author or superuser only)"""
+    """Delete a comment (author or superuser only)"""
     await BetaDocsCommentsService.delete_comment(beta_id, comment_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

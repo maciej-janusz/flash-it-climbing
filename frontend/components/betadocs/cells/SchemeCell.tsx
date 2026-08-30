@@ -265,14 +265,6 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
     emitChange(newHolds);
   };
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const preventDefault = (e: TouchEvent) => e.preventDefault();
-    el.addEventListener('touchmove', preventDefault, { passive: false });
-    return () => el.removeEventListener('touchmove', preventDefault);
-  }, [bgImage]);
-
   const handleClearAll = () => {
     setClearAllPending(false);
     setStrokes([]); setRects([]); setHolds([]); setEraserStrokes([]); setSelectedHoldId(null);

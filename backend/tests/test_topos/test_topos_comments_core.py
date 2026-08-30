@@ -89,7 +89,7 @@ async def test_delete_comment_as_author(test_user, test_crag):
     await ToposCommentsService.delete_comment(topo_id, str(comment.id), test_user)
 
     refreshed = await TopoComment.get(comment.id)
-    assert refreshed.is_deleted is True
+    assert refreshed is None
 
     topo = await TopoDocument.get(topo_id)
     assert topo.comments_count == 0
@@ -112,7 +112,7 @@ async def test_delete_comment_cascades_to_replies(test_user, other_user, test_cr
 
     for deleted_id in (parent.id, reply.id, grandchild.id):
         refreshed = await TopoComment.get(deleted_id)
-        assert refreshed.is_deleted is True
+        assert refreshed is None
 
     topo = await TopoDocument.get(topo_id)
     assert topo.comments_count == 0
@@ -134,7 +134,7 @@ async def test_delete_comment_as_superuser_allowed(test_user, test_superuser, te
     await ToposCommentsService.delete_comment(topo_id, str(comment.id), test_superuser)
 
     refreshed = await TopoComment.get(comment.id)
-    assert refreshed.is_deleted is True
+    assert refreshed is None
 
 
 async def test_delete_topo_cascades_comments(test_user, test_crag):

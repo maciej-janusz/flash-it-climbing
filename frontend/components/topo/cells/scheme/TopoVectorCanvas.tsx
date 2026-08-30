@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { TopoPoint, TopoScheme } from "@/types/topo";
+import { useTouchScrollLock } from "@/hooks/useTouchScrollLock";
 
 type TopoVectorCanvasProps = {
   scheme: TopoScheme;
@@ -24,6 +25,10 @@ export const TopoVectorCanvas = forwardRef<TopoVectorCanvasHandle, TopoVectorCan
   const [draggedPointIndex, setDraggedPointIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [tempPoints, setTempPoints] = useState<TopoPoint[] | null>(null);
+  // Mirrors "a point is being dragged" for the touch-scroll-lock listener: set
+  // synchronously alongside setDraggedPointIndex so the first touchmove of a drag is
+  // caught without waiting on a React re-render (see useTouchScrollLock).
+  const isDraggingPointRef = useRef(false);
 
   const activeLine = scheme.lines.find(l => l.id === activeRouteId);
   const currentPointsRef = useRef<TopoPoint[]>([]);
@@ -40,6 +45,10 @@ export const TopoVectorCanvas = forwardRef<TopoVectorCanvasHandle, TopoVectorCan
       currentPointsRef.current = tempPoints;
     }
   }, [activeLine, activeRouteId, draggedPointIndex, tempPoints]);
+
+  // Only blocks page scroll while an existing point is actually being dragged —
+  // click-to-add-point isn't a drag and must not block it.
+  useTouchScrollLock(containerRef, isDraggingPointRef);
 
   const undoLastPoint = useCallback(() => {
     if (!activeRouteId) return;
@@ -123,6 +132,7 @@ export const TopoVectorCanvas = forwardRef<TopoVectorCanvasHandle, TopoVectorCan
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
+    isDraggingPointRef.current = true;
     setDraggedPointIndex(index);
     setIsDragging(false);
   };
@@ -141,6 +151,7 @@ export const TopoVectorCanvas = forwardRef<TopoVectorCanvasHandle, TopoVectorCan
   };
 
   const handlePointDragEnd = () => {
+    isDraggingPointRef.current = false;
     if (draggedPointIndex !== null && activeRouteId) {
       if (isDragging && tempPoints) {
         onUpdateLine(activeRouteId, tempPoints);
@@ -155,6 +166,7 @@ export const TopoVectorCanvas = forwardRef<TopoVectorCanvasHandle, TopoVectorCan
   };
 
   const handlePointDragCancel = () => {
+    isDraggingPointRef.current = false;
     setDraggedPointIndex(null);
     setIsDragging(false);
   };

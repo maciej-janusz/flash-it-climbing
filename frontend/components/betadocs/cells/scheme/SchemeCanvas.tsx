@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { Hold as BackendHold, HoldType } from '@/types/betadocs';
 import { Mode } from './SchemeToolMenu';
+import { useTouchScrollLock } from '@/hooks/useTouchScrollLock';
 
 interface Point { x: number; y: number }
 
@@ -68,6 +69,10 @@ export function SchemeCanvas({
   
   // Interaction State
   const [isDrawing, setIsDrawing] = useState(false);
+  // Mirrors isDrawing for the touch-scroll-lock listener: set synchronously alongside
+  // setIsDrawing(true) so the very first touchmove of a drag is caught, without waiting
+  // on a React re-render (see useTouchScrollLock).
+  const isDrawingRef = useRef(false);
   const [isDraggingReal, setIsDraggingReal] = useState(false);
   const [currentStroke, setCurrentStroke] = useState<Point[]>([]);
   const [currentRect, setCurrentRect] = useState<{startX: number, startY: number, endX: number, endY: number} | null>(null);
@@ -75,7 +80,11 @@ export function SchemeCanvas({
   const [dragOffset, setDragOffset] = useState<{x: number, y: number} | null>(null);
   const [dragStartPos, setDragStartPos] = useState<{x: number, y: number} | null>(null);
   const [hoverPos, setHoverPos] = useState<Point | null>(null);
-  
+
+  // Only blocks page scroll while a hold is actually being dragged or a line/rect/erase
+  // stroke is in progress — add-hold/delete-hold are single taps and must not block it.
+  useTouchScrollLock(containerRef, isDrawingRef);
+
   // Saved Canvas Image
   const [savedCanvasImg, setSavedCanvasImg] = useState<HTMLImageElement | null>(null);
 
@@ -305,10 +314,12 @@ export function SchemeCanvas({
       }
     } 
     else if (mode === 'draw-line' || mode === 'erase-draw') {
+      isDrawingRef.current = true;
       setIsDrawing(true);
       setCurrentStroke([pos]);
     }
     else if (mode === 'draw-rect') {
+      isDrawingRef.current = true;
       setIsDrawing(true);
       setCurrentRect({ startX: pos.x, startY: pos.y, endX: pos.x, endY: pos.y });
     }
@@ -330,6 +341,7 @@ export function SchemeCanvas({
       if (holdToSelect) {
         setDraggedHoldId(holdToSelect);
         setSelectedHoldId(holdToSelect);
+        isDrawingRef.current = true;
         setIsDrawing(true);
         setIsDraggingReal(false);
         const h = holds.find(ho => ho.id === holdToSelect);
@@ -435,6 +447,7 @@ export function SchemeCanvas({
       setDraggedHoldId(null);
     }
 
+    isDrawingRef.current = false;
     setIsDrawing(false);
     setIsDraggingReal(false);
   };
@@ -506,7 +519,7 @@ export function SchemeCanvas({
   return (
     <div 
       className="relative w-full h-full cursor-crosshair"
-      style={{ touchAction: 'none' }}
+      style={{ touchAction: isDrawing ? 'none' : 'auto' }}
       onMouseDown={handlePointerDown}
       onMouseMove={handlePointerMove}
       onMouseUp={handlePointerUp}

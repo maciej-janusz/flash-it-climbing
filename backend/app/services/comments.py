@@ -74,9 +74,8 @@ class GenericCommentsService:
         if comment.author_id != user.id and not getattr(user, "is_superuser", False):
             raise HTTPException(status_code=403, detail="Not authorized")
 
-        # Deleted comments are excluded from list_comments entirely, so a reply left
-        # dangling under a deleted parent would become unreachable rather than merely
-        # orphaned. Cascade the delete down the whole reply subtree instead.
+        # A hard-deleted parent would leave replies referencing a parent_comment_id
+        # that no longer exists, so cascade the delete down the whole reply subtree.
         to_delete_ids: list[PydanticObjectId] = [comment.id]
         frontier = [comment.id]
         while frontier:
@@ -86,11 +85,10 @@ class GenericCommentsService:
             frontier = [child.id for child in children]
             to_delete_ids.extend(frontier)
 
-        result = await cls.comment_model.get_motor_collection().update_many(
-            {"_id": {"$in": to_delete_ids}, "is_deleted": False},
-            {"$set": {"is_deleted": True}},
+        result = await cls.comment_model.get_motor_collection().delete_many(
+            {"_id": {"$in": to_delete_ids}}
         )
 
         parent = await cls.parent_model.get(parent_oid)
-        if parent and result.modified_count:
-            await parent.update({"$inc": {"comments_count": -result.modified_count}})
+        if parent and result.deleted_count:
+            await parent.update({"$inc": {"comments_count": -result.deleted_count}})

@@ -70,7 +70,7 @@ async def get_topo_comments(topo_id: str, user = Depends(current_active_user_opt
 
 @router.delete("/{topo_id}/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_topo_comment(topo_id: str, comment_id: str, user = Depends(current_active_verified_user)):
-    """Soft-delete a comment (author or superuser only)"""
+    """Delete a comment (author or superuser only)"""
     await ToposCommentsService.delete_comment(topo_id, comment_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
