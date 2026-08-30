@@ -12,6 +12,7 @@ import { ProfileSetupPreferences } from "@/components/profile-setup/ProfileSetup
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { TagOut } from "@/types/api";
 import { authApi } from "@/lib/api/authApi";
+import { translateAuthError } from "@/lib/api/authErrorCodes";
 
 export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
   const { user, loading, refreshUser } = useAuth();
@@ -110,7 +111,7 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
         await refreshUser();
         router.push("/");
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : tProfile("save_profile_error"));
+        toast.error(translateAuthError(err instanceof Error ? err.message : undefined, tProfile, "save_profile_error"));
       }
     });
   };

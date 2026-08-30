@@ -72,9 +72,9 @@ export function CragHeader({ crag }: CragHeaderProps) {
   };
 
   return (
-    <div className="glass-card p-10 md:p-12 rounded-[3rem] relative overflow-hidden flex flex-col gap-10 group isolate transform-gpu" style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)' }}>
+    <div tabIndex={0} className="glass-card p-10 md:p-12 rounded-[3rem] relative overflow-hidden flex flex-col gap-10 group isolate transform-gpu outline-none" style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)' }}>
       {user?.is_superuser && !isEditing && (
-        <div className="absolute top-8 right-8 z-20 flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
+        <div className="absolute top-8 right-8 z-20 gap-2 hidden group-focus-within:flex group-hover:flex">
           <button
             onClick={() => { setEditName(crag.name); setEditArea(crag.area); setEditDescription(crag.description ?? ""); setIsEditing(true); }}
             className="p-2 bg-black/50 hover:bg-flash-primary text-white rounded-full shadow-lg backdrop-blur-sm"
@@ -94,7 +94,7 @@ export function CragHeader({ crag }: CragHeaderProps) {
       )}
 
       {user && !user.is_superuser && (
-        <div className="absolute top-8 right-8 z-20 opacity-0 group-hover:opacity-100 transition-all">
+        <div className="absolute top-8 right-8 z-20 hidden group-focus-within:block group-hover:block">
           <ReportButton
             targetType="crag"
             targetId={crag.id}

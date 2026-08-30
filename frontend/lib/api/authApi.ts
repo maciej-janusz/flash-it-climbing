@@ -34,7 +34,16 @@ export const authApi = {
     return res.json();
   },
 
-  resendVerificationEmail: async (email: string) => {
+  resendVerificationEmail: async (): Promise<{ is_verified: boolean; is_active: boolean }> => {
+    const res = await api("/auth/resend-verification", { method: "POST" });
+    return res.json();
+  },
+
+  // Pre-login counterpart: used right after registration, before the user has ever
+  // logged in, so there is no session for /auth/resend-verification to key off of.
+  // fastapi-users' endpoint always returns 202 regardless of account state (it never
+  // reveals whether the email exists or is already verified), so callers only get ok/not-ok.
+  resendVerificationEmailByAddress: async (email: string): Promise<boolean> => {
     const res = await api("/auth/request-verify-token", {
       method: "POST",
       body: JSON.stringify({ email }),

@@ -13,19 +13,19 @@ class ToposBaseService:
         topo_id = validate_id(topo_id)
         topo = await TopoDocument.get(topo_id)
         if not topo:
-            raise HTTPException(status_code=404, detail="Topo not found")
+            raise HTTPException(status_code=404, detail="TOPO_NOT_FOUND")
         if topo.author_id != user.id:
-            raise HTTPException(status_code=403, detail="Forbidden")
+            raise HTTPException(status_code=403, detail="NOT_AUTHORIZED")
         return topo
 
     @staticmethod
     def get_section(topo: TopoDocument, section_index: int, expected_type: Type[T]) -> T:
         if len(topo.items) <= section_index or section_index < 0:
-            raise HTTPException(status_code=400, detail="Invalid section index")
+            raise HTTPException(status_code=400, detail="INVALID_SECTION_INDEX")
         
         item = topo.items[section_index]
         if not isinstance(item, expected_type):
-            raise HTTPException(status_code=400, detail=f"Section is not a {expected_type.__name__}")
+            raise HTTPException(status_code=400, detail="INVALID_SECTION_TYPE")
         return item
 
     @staticmethod

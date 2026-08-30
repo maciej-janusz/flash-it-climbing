@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { User, LoginRequest, RegisterRequest } from "@/types/api";
 import { onUnauthorized } from "@/lib/api/api";
+import { translateAuthError } from "@/lib/api/authErrorCodes";
 import { authService } from "@/lib/auth";
 import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
@@ -72,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await refreshUser();
       toast.success(t("login_success"));
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t("login_error"));
+      toast.error(translateAuthError(err instanceof Error ? err.message : undefined, t, "login_error"));
       throw err;
     } finally {
       setLoading(false);
@@ -95,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.register(data);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t("register_error"));
+      toast.error(translateAuthError(err instanceof Error ? err.message : undefined, t, "register_error"));
       throw err;
     } finally {
       setLoading(false);

@@ -43,6 +43,8 @@ export function TopoViewer({
     backHref: `/crag/${cragId}`,
     backLabelKey: 'back_to_crag',
     editLabelKey: 'edit_topo',
+    contextHref: `/crag/${cragId}`,
+    contextLabelKey: 'view_crag',
     api: {
       getOne: topoApi.getTopo,
       like: topoApi.likeTopo,

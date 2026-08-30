@@ -30,10 +30,10 @@ def test_validate_id_invalid_length():
     with pytest.raises(HTTPException) as exc:
         validate_id("invalid-id")
     assert exc.value.status_code == 400
-    assert "Invalid ObjectId" in exc.value.detail
+    assert exc.value.detail == "INVALID_ID"
 
 def test_validate_id_invalid_chars():
     with pytest.raises(HTTPException) as exc:
         validate_id("z" * 24)
     assert exc.value.status_code == 400
-    assert "Invalid ObjectId" in exc.value.detail
+    assert exc.value.detail == "INVALID_ID"

@@ -1,5 +1,6 @@
 import { User, LoginRequest, RegisterRequest } from "@/types/api";
 import { normalizeId } from "@/lib/api/api";
+import { extractErrorCode } from "@/lib/api/authErrorCodes";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
@@ -23,8 +24,8 @@ export const authService = {
     });
 
     if (!res.ok) {
-      const error = await res.json();
-      throw new Error(error.detail || "Login failed");
+      const error = await res.json().catch(() => undefined);
+      throw new Error(extractErrorCode(error) || "LOGIN_FAILED");
     }
   },
 
@@ -43,8 +44,8 @@ export const authService = {
     });
 
     if (!res.ok) {
-      const error = await res.json();
-      throw new Error(error.detail || "Registration failed");
+      const error = await res.json().catch(() => undefined);
+      throw new Error(extractErrorCode(error) || "REGISTER_FAILED");
     }
   },
 

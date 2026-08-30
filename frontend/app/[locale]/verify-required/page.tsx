@@ -9,7 +9,7 @@ import { useRouter } from "@/i18n/routing";
 export default function VerifyRequiredPage() {
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get("next");
-  const { user, loading } = useAuth();
+  const { user, loading, refreshUser } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -25,6 +25,18 @@ export default function VerifyRequiredPage() {
       router.push(redirect);
     }
   }, [user, loading, router]);
+
+  // User may verify from a link opened in another tab/device — poll so this
+  // screen picks up the activation without requiring a manual refresh.
+  useEffect(() => {
+    if (loading || user?.is_verified) return;
+
+    const interval = setInterval(() => {
+      refreshUser();
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [loading, user?.is_verified, refreshUser]);
 
   if (loading || (user && user.is_verified)) {
     return (

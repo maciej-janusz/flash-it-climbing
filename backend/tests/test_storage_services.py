@@ -69,7 +69,7 @@ async def test_upload_invalid_image(db):
     with pytest.raises(HTTPException) as exc_info:
         await StorageService.upload_image(upload_file)
     assert exc_info.value.status_code == 400
-    assert "Invalid or corrupted image file" in exc_info.value.detail
+    assert exc_info.value.detail == "INVALID_IMAGE_FILE"
 
 async def test_upload_rejects_svg(db):
     """SVG is an XML document that can carry script, and media is served from the app's

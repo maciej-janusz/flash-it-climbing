@@ -38,6 +38,7 @@ export function AuthModalForm({
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [isRegisteredSuccess, setIsRegisteredSuccess] = useState(false);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
 
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -51,6 +52,7 @@ export function AuthModalForm({
       setPassword("");
       setFullName("");
       setIsRegisteredSuccess(false);
+      setIsResendingVerification(false);
       setShowForgotPassword(false);
       setForgotEmail("");
       setForgotSubmitted(false);
@@ -132,6 +134,18 @@ export function AuthModalForm({
       } finally {
         setIsPending(false);
       }
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setIsResendingVerification(true);
+    try {
+      await authApi.resendVerificationEmailByAddress(email);
+      toast.success(t("email_resent"));
+    } catch {
+      toast.error(t("email_resend_error"));
+    } finally {
+      setIsResendingVerification(false);
     }
   };
 
@@ -227,6 +241,14 @@ export function AuthModalForm({
         >
           {t("go_to_login")}
         </Button>
+        <button
+          type="button"
+          onClick={handleResendVerification}
+          disabled={isResendingVerification}
+          className="w-full text-center text-flash-text-muted text-sm hover:text-white transition-colors disabled:opacity-50"
+        >
+          {t("resend_email_btn")}
+        </button>
       </div>
     );
   }

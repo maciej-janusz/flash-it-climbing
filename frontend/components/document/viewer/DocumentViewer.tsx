@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Edit2, Heart, MessageSquare, MessageCircle, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Edit2, Heart, MessageSquare, MessageCircle, Download, Loader2, MapPin } from 'lucide-react';
 import { Link, useRouter, usePathname } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -11,6 +11,7 @@ import { chatApi } from '@/lib/api/chatApi';
 import { ReportButton } from '@/components/moderation/ReportButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { CommentsPanel } from '@/components/comments/CommentsPanel';
+import { useSafeBack } from '@/hooks/useSafeBack';
 
 export interface DocumentViewerConfig {
   domain: 'beta' | 'topo';
@@ -20,6 +21,9 @@ export interface DocumentViewerConfig {
   /** 'BetaDocs'/'Topo' name these differently: 'back_to_route'|'back_to_crag', 'edit_beta'|'edit_topo'. */
   backLabelKey: string;
   editLabelKey: string;
+  /** Link to the route (beta) or crag (topo) this document belongs to, shown next to the author. */
+  contextHref: string;
+  contextLabelKey: string;
   api: {
     getOne: (documentId: string) => Promise<{ likes_count?: number; is_liked_by_me?: boolean } | null>;
     like: (documentId: string) => Promise<unknown>;
@@ -70,6 +74,8 @@ export function DocumentViewer({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const returnTo = searchParams.get('returnTo');
+  const goBack = useSafeBack(returnTo || config.backHref);
 
   const [likesCount, setLikesCount] = useState(initialLikesCount);
   const [isLiked, setIsLiked] = useState(initialIsLikedByMe);
@@ -139,21 +145,25 @@ export function DocumentViewer({
   const handleBack = (e: React.MouseEvent) => {
     e.preventDefault();
     router.refresh();
-    const returnTo = searchParams.get('returnTo');
-    router.push(returnTo || config.backHref);
+    goBack();
   };
 
   return (
     <div className="max-w-4xl mx-auto pt-8 pb-12">
       <div className="flex items-center justify-between mb-8 px-4 md:px-0">
-        <Link href={config.backHref} onClick={handleBack} className="inline-flex items-center gap-2 text-flash-primary font-bold hover:underline">
+        <Link href={returnTo || config.backHref} onClick={handleBack} className="inline-flex items-center gap-2 text-flash-primary font-bold hover:underline">
           <ArrowLeft className="w-5 h-5" />
           {t(config.backLabelKey)}
         </Link>
 
         {isAuthor && (
+          // replace, not push: Edit/Eye is a dedicated toggle (see EditorHeader), so it
+          // shouldn't leave a stale viewer entry in history for every switch. Carries the
+          // current returnTo forward so Back on the editor side still skips straight to
+          // wherever the user actually came from, instead of landing back on this viewer.
           <Link
-            href={config.editHref}
+            href={{ pathname: config.editHref, query: returnTo ? { returnTo } : undefined }}
+            replace
             className="inline-flex items-center gap-2 px-4 py-2 bg-flash-primary text-white rounded-xl font-bold hover:bg-flash-primary/90 transition-colors"
           >
             <Edit2 className="w-4 h-4" />
@@ -170,6 +180,10 @@ export function DocumentViewer({
               <Link href={`/users/${authorId}`} className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors">
                 <Avatar src={authorPicture} name={authorName} sizeClassName="w-5 h-5" />
                 <span>{t('author')}: <span className="text-white">{authorName}</span></span>
+              </Link>
+              <Link href={config.contextHref} className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors">
+                <MapPin className="w-4 h-4" />
+                <span>{t(config.contextLabelKey)}</span>
               </Link>
               {user && !isAuthor && (
                 <button

@@ -23,7 +23,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
     if target_type == ReportTargetType.BETA:
         doc = await BetaDocument.get(target_id)
         if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Beta not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BETA_NOT_FOUND")
         return {
             "title": doc.name,
             "thumbnail_url": doc.thumbnail_url,
@@ -34,7 +34,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
     if target_type == ReportTargetType.TOPO:
         doc = await TopoDocument.get(target_id)
         if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topo not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="TOPO_NOT_FOUND")
         return {
             "title": doc.name,
             "thumbnail_url": doc.thumbnail_url,
@@ -45,7 +45,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
     if target_type == ReportTargetType.ROUTE:
         doc = await RouteDocument.get(target_id)
         if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Route not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ROUTE_NOT_FOUND")
         return {
             "title": f"{doc.name} ({doc.grade})",
             "author_id": str(doc.author_id) if doc.author_id else None,
@@ -55,7 +55,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
     if target_type == ReportTargetType.CRAG:
         doc = await CragDocument.get(target_id)
         if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Crag not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CRAG_NOT_FOUND")
         return {
             "title": f"{doc.name}, {doc.area}",
             "author_id": str(doc.author_id) if doc.author_id else None,
@@ -64,7 +64,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
     if target_type == ReportTargetType.CHAT_MESSAGE:
         doc = await Message.get(target_id)
         if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MESSAGE_NOT_FOUND")
         return {
             "title": doc.content[:200],
             "author_id": str(doc.sender_id),
@@ -75,7 +75,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
         comment_model = BetaComment if target_type == ReportTargetType.BETA_COMMENT else TopoComment
         doc = await comment_model.get(target_id)
         if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="COMMENT_NOT_FOUND")
         return {
             "title": doc.content[:200],
             "author_id": str(doc.author_id),
@@ -85,7 +85,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
     if target_type == ReportTargetType.USER:
         doc = await UserDocument.get(target_id)
         if not doc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="USER_NOT_FOUND")
         return {
             "title": doc.full_name,
             "thumbnail_url": doc.picture,
@@ -93,7 +93,7 @@ async def _build_snapshot(target_type: ReportTargetType, target_id: PydanticObje
             "author_name": doc.full_name,
         }
 
-    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported target type")
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="UNSUPPORTED_TARGET_TYPE")
 
 
 class ModerationService:
@@ -131,7 +131,7 @@ class ModerationService:
     ) -> ReportDocument:
         report = await ReportDocument.get(report_id)
         if not report:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="REPORT_NOT_FOUND")
 
         report.status = ReportStatus.RESOLVED
         report.resolution_action = action
@@ -144,7 +144,7 @@ class ModerationService:
     async def dismiss_report(report_id: PydanticObjectId, moderator_id: PydanticObjectId) -> ReportDocument:
         report = await ReportDocument.get(report_id)
         if not report:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="REPORT_NOT_FOUND")
 
         report.status = ReportStatus.DISMISSED
         report.resolved_by = moderator_id

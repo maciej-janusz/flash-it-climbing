@@ -255,7 +255,7 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
                   });
                 }
               }}
-              className="px-3 py-1.5 text-xs font-bold text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:text-white hover:border-flash-primary rounded-lg transition-colors"
+              className="px-3 py-1.5 mt-4 text-xs font-bold text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:text-white hover:border-flash-primary rounded-lg transition-colors"
             >
               {t('media_change_clear')}
             </button>

@@ -2,6 +2,13 @@ import type { Config } from "tailwindcss";
 
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
+  // Without this, `hover:`/`group-hover:` compile to plain `:hover`, which touch
+  // browsers (notably iOS Safari) fake on the first tap of any ancestor with a hover
+  // style -- the tap only "activates" hover, so a real click/nav needs a second tap.
+  // Scoping hover styles to devices that actually support hovering avoids that trap.
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   theme: {
     extend: {
       colors: {

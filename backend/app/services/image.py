@@ -1,8 +1,11 @@
+import logging
 from io import BytesIO
 from typing import NamedTuple
 from fastapi import HTTPException
 from app.core.config import get_settings
 from PIL import Image
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_INPUT_FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}
 
@@ -26,10 +29,10 @@ def _open(file_content: bytes) -> Image.Image:
     if (img.format or "").upper() not in ALLOWED_INPUT_FORMATS:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported image format. Allowed: {', '.join(sorted(ALLOWED_INPUT_FORMATS))}",
+            detail="UNSUPPORTED_IMAGE_FORMAT",
         )
     if getattr(img, "n_frames", 1) > 1:
-        raise HTTPException(status_code=400, detail="Animated images are not supported")
+        raise HTTPException(status_code=400, detail="ANIMATED_IMAGES_NOT_SUPPORTED")
     return img
 
 
@@ -69,13 +72,13 @@ class ImageProcessor:
 
             width, height = img.width, img.height
             if height == 0 or width == 0:
-                raise HTTPException(status_code=400, detail="Invalid image dimensions")
+                raise HTTPException(status_code=400, detail="INVALID_IMAGE_DIMENSIONS")
 
             aspect_ratio = max(width / height, height / width)
             if aspect_ratio > settings.s3_max_aspect_ratio:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Image aspect ratio {aspect_ratio:.2f} exceeds maximum allowed ({settings.s3_max_aspect_ratio})"
+                    detail="IMAGE_ASPECT_RATIO_EXCEEDED"
                 )
 
             if width > settings.s3_max_image_width:
@@ -91,9 +94,10 @@ class ImageProcessor:
         except HTTPException:
             raise
         except Exception as e:
+            logger.warning("Invalid or corrupted image file: %s", e, exc_info=e)
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid or corrupted image file: {str(e)}"
+                detail="INVALID_IMAGE_FILE"
             )
 
     @staticmethod
@@ -105,7 +109,8 @@ class ImageProcessor:
         except HTTPException:
             raise
         except Exception as e:
+            logger.warning("Failed to create thumbnail: %s", e, exc_info=e)
             raise HTTPException(
                 status_code=400,
-                detail=f"Failed to create thumbnail: {str(e)}"
+                detail="THUMBNAIL_GENERATION_FAILED"
             )

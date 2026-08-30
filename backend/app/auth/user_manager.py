@@ -75,7 +75,7 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
             if recent_changes >= 3:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="You can only change your name 3 times per month."
+                    detail="UPDATE_USER_NAME_CHANGE_LIMIT"
                 )
 
             if request is not None and hasattr(request, "state"):

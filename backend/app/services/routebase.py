@@ -145,7 +145,7 @@ class RoutebaseService:
         crag_id = validate_id(crag_id)
         crag = await CragDocument.get(crag_id)
         if not crag:
-            raise HTTPException(status_code=404, detail="Crag not found")
+            raise HTTPException(status_code=404, detail="CRAG_NOT_FOUND")
         return crag
     
     @staticmethod
@@ -155,7 +155,7 @@ class RoutebaseService:
 
         route = await RouteDocument.get(route_id)
         if not route:
-            raise HTTPException(status_code=404, detail="Route not found")
+            raise HTTPException(status_code=404, detail="ROUTE_NOT_FOUND")
         return route
     
     @staticmethod
@@ -164,7 +164,7 @@ class RoutebaseService:
         route_id = validate_id(route_id)
         route = await RouteDocument.get(route_id)
         if not route:
-            raise HTTPException(status_code=404, detail="Route not found")
+            raise HTTPException(status_code=404, detail="ROUTE_NOT_FOUND")
 
         update_data = payload.model_dump(exclude_none=True)
         if not update_data:
@@ -189,7 +189,7 @@ class RoutebaseService:
         try:
             await route.save()
         except DuplicateKeyError:
-            raise HTTPException(status_code=400, detail="A route with these details already exists")
+            raise HTTPException(status_code=400, detail="ROUTE_UPDATE_CONFLICT")
 
         return route
 
@@ -199,7 +199,7 @@ class RoutebaseService:
         crag_id = validate_id(crag_id)
         crag = await CragDocument.get(crag_id)
         if not crag:
-            raise HTTPException(status_code=404, detail="Crag not found")
+            raise HTTPException(status_code=404, detail="CRAG_NOT_FOUND")
 
         update_data = payload.model_dump(exclude_none=True)
         if not update_data:
@@ -218,7 +218,7 @@ class RoutebaseService:
         try:
             await crag.save()
         except DuplicateKeyError:
-            raise HTTPException(status_code=400, detail="A crag with these details already exists")
+            raise HTTPException(status_code=400, detail="CRAG_UPDATE_CONFLICT")
 
         if "name" in update_data:
             await RouteDocument.find(RouteDocument.crag_id == crag.id).update(
@@ -234,12 +234,12 @@ class RoutebaseService:
         
         crag = await CragDocument.get(crag_id)
         if not crag:
-            raise HTTPException(status_code=404, detail="Crag not found")
+            raise HTTPException(status_code=404, detail="CRAG_NOT_FOUND")
         
         try:
             route_type = RouteType(route_type)
         except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid type. allowed: lead, boulder")
+            raise HTTPException(status_code=400, detail="INVALID_ROUTE_TYPE")
 
         grade = grade.upper() if route_type == RouteType.BOULDER else grade.lower()
         search_tokens = RoutebaseService._generate_weighted_tokens([name, crag.name, grade])
@@ -258,9 +258,9 @@ class RoutebaseService:
             route = await route.insert()
             await crag.update({"$inc": {"routes_cnt": 1}})
         except DuplicateKeyError:
-            raise HTTPException(status_code=400, detail="Route already exists")
+            raise HTTPException(status_code=400, detail="ROUTE_ALREADY_EXISTS")
         except Exception:
-            raise HTTPException(status_code=400, detail="Invalid fields")
+            raise HTTPException(status_code=400, detail="INVALID_FIELDS")
         return route
 
     @staticmethod
@@ -269,7 +269,7 @@ class RoutebaseService:
         crag_id = validate_id(crag_id)
         crag = await CragDocument.get(crag_id)
         if not crag:
-            raise HTTPException(status_code=404, detail="Crag not found")
+            raise HTTPException(status_code=404, detail="CRAG_NOT_FOUND")
         
         old_location = crag.location
         if old_location == location:
@@ -288,7 +288,7 @@ class RoutebaseService:
             await crag.save()
             await history_item.insert()
         except Exception:
-            raise HTTPException(status_code=400, detail="Invalid fields")
+            raise HTTPException(status_code=400, detail="INVALID_FIELDS")
         return crag
 
     @staticmethod
@@ -314,7 +314,7 @@ class RoutebaseService:
         """
         host = urlparse(url).hostname or ""
         if host not in ALLOWED_SHORT_LINK_HOSTS:
-            raise HTTPException(status_code=400, detail="Unsupported link host")
+            raise HTTPException(status_code=400, detail="UNSUPPORTED_LINK_HOST")
 
         try:
             async with httpx.AsyncClient(follow_redirects=True, max_redirects=5, timeout=5.0) as http_client:
@@ -331,7 +331,7 @@ class RoutebaseService:
 
         country = await CountryDocument.get(country_id)
         if not country:
-            raise HTTPException(status_code=404, detail="Country not found")
+            raise HTTPException(status_code=404, detail="COUNTRY_NOT_FOUND")
         
         search_tokens = RoutebaseService._generate_weighted_tokens([name, area, country.name])
         
@@ -357,10 +357,10 @@ class RoutebaseService:
                 )
                 await history_item.insert()
         except DuplicateKeyError:
-            raise HTTPException(status_code=400, detail="Crag already exists")
+            raise HTTPException(status_code=400, detail="CRAG_ALREADY_EXISTS")
         except Exception as e:
             logger.error("Failed to insert crag: %s", e, exc_info=e)
-            raise HTTPException(status_code=400, detail="Invalid fields")
+            raise HTTPException(status_code=400, detail="INVALID_FIELDS")
         return crag
     
     @staticmethod
@@ -522,7 +522,7 @@ class RoutebaseService:
                 )
         except Exception as e:
             logger.error("Batch route insert failed: %s", e, exc_info=e)
-            raise HTTPException(status_code=400, detail="Invalid fields")
+            raise HTTPException(status_code=400, detail="INVALID_FIELDS")
 
         created: List[RouteDocument] = []
         per_crag: dict[str, int] = {}
@@ -600,7 +600,7 @@ class RoutebaseService:
                 )
         except Exception as e:
             logger.error("Batch crag insert failed: %s", e, exc_info=e)
-            raise HTTPException(status_code=400, detail="Invalid fields")
+            raise HTTPException(status_code=400, detail="INVALID_FIELDS")
 
         created: List[CragDocument] = []
         for position, (index, doc) in enumerate(prepared):
@@ -636,7 +636,7 @@ class RoutebaseService:
         route_id = validate_id(route_id)
         route = await RouteDocument.get(route_id)
         if not route:
-            raise HTTPException(status_code=404, detail="Route not found")
+            raise HTTPException(status_code=404, detail="ROUTE_NOT_FOUND")
         
         crag = await CragDocument.get(route.crag_id)
         if crag:
@@ -653,7 +653,7 @@ class RoutebaseService:
         crag_id = validate_id(crag_id)
         crag = await CragDocument.get(crag_id)
         if not crag:
-            raise HTTPException(status_code=404, detail="Crag not found")
+            raise HTTPException(status_code=404, detail="CRAG_NOT_FOUND")
             
         routes = await RouteDocument.find(RouteDocument.crag_id == crag.id).to_list()
         route_ids = [r.id for r in routes]

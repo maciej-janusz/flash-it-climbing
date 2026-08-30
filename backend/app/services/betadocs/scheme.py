@@ -83,14 +83,14 @@ class BetaDocsSchemeService(BetaDocsBaseService):
         if len(item.holds) >= MAX_HOLDS_PER_SCHEME:
             raise HTTPException(
                 status_code=400,
-                detail=f"A scheme cannot have more than {MAX_HOLDS_PER_SCHEME} holds",
+                detail="MAX_HOLDS_EXCEEDED",
             )
 
         if payload.order == -1:
             item.holds.append(payload.hold)
         else:
             if payload.order < 0 or payload.order > len(item.holds):
-                raise HTTPException(status_code=400, detail="Invalid hold order")
+                raise HTTPException(status_code=400, detail="INVALID_HOLD_ORDER")
             item.holds.insert(payload.order, payload.hold)
             
         await beta.save()
@@ -103,11 +103,11 @@ class BetaDocsSchemeService(BetaDocsBaseService):
         
         if hold_index == -1:
             if len(item.holds) == 0:
-                raise HTTPException(status_code=400, detail="No holds to remove")
+                raise HTTPException(status_code=400, detail="NO_HOLDS_TO_REMOVE")
             item.holds.pop()
         else:
             if hold_index < 0 or hold_index >= len(item.holds):
-                raise HTTPException(status_code=400, detail="Invalid hold index")
+                raise HTTPException(status_code=400, detail="INVALID_HOLD_INDEX")
             item.holds.pop(hold_index)
             
         await beta.save()
@@ -120,11 +120,11 @@ class BetaDocsSchemeService(BetaDocsBaseService):
         
         if hold_index == -1:
             if len(item.holds) == 0:
-                raise HTTPException(status_code=400, detail="No holds to update")
+                raise HTTPException(status_code=400, detail="NO_HOLDS_TO_UPDATE")
             item.holds[-1] = payload.hold
         else:
             if hold_index < 0 or hold_index >= len(item.holds):
-                raise HTTPException(status_code=400, detail="Invalid hold index")
+                raise HTTPException(status_code=400, detail="INVALID_HOLD_INDEX")
             item.holds[hold_index] = payload.hold
             
         await beta.save()

@@ -60,7 +60,7 @@ class ToposSchemeService(ToposBaseService):
                 break
                 
         if not target_line:
-            raise HTTPException(status_code=404, detail="Line not found in this scheme")
+            raise HTTPException(status_code=404, detail="LINE_NOT_FOUND")
             
         old_tags = set()
         if target_line.metadata:

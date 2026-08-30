@@ -82,9 +82,9 @@ export function RouteHero({ route }: { route: Route }) {
   };
 
   return (
-    <div className="relative glass-card p-10 md:p-16 rounded-[3rem] overflow-hidden group">
+    <div tabIndex={0} className="relative glass-card p-10 md:p-16 rounded-[3rem] overflow-hidden group outline-none">
       {user?.is_superuser && !isEditing && (
-        <div className="absolute top-8 right-8 z-20 flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
+        <div className="absolute top-8 right-8 z-20 gap-2 hidden group-focus-within:flex group-hover:flex">
           <button
             onClick={() => setIsEditing(true)}
             className="p-2 bg-black/50 hover:bg-flash-primary text-white rounded-full shadow-lg backdrop-blur-sm"
@@ -104,7 +104,7 @@ export function RouteHero({ route }: { route: Route }) {
       )}
 
       {user && !user.is_superuser && (
-        <div className="absolute top-8 right-8 z-20 opacity-0 group-hover:opacity-100 transition-all">
+        <div className="absolute top-8 right-8 z-20 hidden group-focus-within:block group-hover:block">
           <ReportButton
             targetType="route"
             targetId={route.id}

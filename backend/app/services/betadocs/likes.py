@@ -10,7 +10,7 @@ class BetaDocsLikesService:
         beta_oid = validate_id(beta_id)
         beta = await BetaDocument.get(beta_oid)
         if not beta:
-            raise HTTPException(status_code=404, detail="Beta not found")
+            raise HTTPException(status_code=404, detail="BETA_NOT_FOUND")
         
         # Check if already liked
         existing_like = await BetaLike.find_one({"user_id": user.id, "beta_id": beta_oid})
@@ -27,7 +27,7 @@ class BetaDocsLikesService:
         beta_oid = validate_id(beta_id)
         beta = await BetaDocument.get(beta_oid)
         if not beta:
-            raise HTTPException(status_code=404, detail="Beta not found")
+            raise HTTPException(status_code=404, detail="BETA_NOT_FOUND")
             
         existing_like = await BetaLike.find_one({"user_id": user.id, "beta_id": beta_oid})
         if not existing_like:

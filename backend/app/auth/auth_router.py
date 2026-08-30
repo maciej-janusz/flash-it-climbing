@@ -6,7 +6,7 @@ from httpx_oauth.clients.google import GoogleOAuth2
 from app.auth.auth_config import auth_backend, fastapi_users
 from app.core.config import get_settings
 from app.schemas.users import UserRead, UserCreate, UserUpdate, UserPublicRead
-from app.auth.user_manager import get_user_manager
+from app.auth.user_manager import get_user_manager, UserManager
 from app.schemas.utils import PyObjectId
 from app.services.storage import StorageService
 from app.models.users import UserDocument
@@ -19,6 +19,7 @@ router = APIRouter()
 settings = get_settings()
 
 current_active_user = fastapi_users.current_user(active=True)
+current_user = fastapi_users.current_user()
 
 google_oauth_client = GoogleOAuth2(
     settings.google_client_id,
@@ -49,6 +50,22 @@ router.include_router(
     fastapi_users.get_reset_password_router(),
     tags=["auth"],
 )
+
+@router.post("/resend-verification", tags=["auth"])
+async def resend_verification(
+    request: Request,
+    user: UserDocument = Depends(current_user),
+    user_manager: UserManager = Depends(get_user_manager),
+):
+    if user.is_verified:
+        return {"is_verified": True, "is_active": user.is_active}
+
+    if not user.is_active:
+        return {"is_verified": False, "is_active": False}
+
+    await user_manager.request_verify(user, request)
+    return {"is_verified": False, "is_active": True}
+
 
 @router.post("/users/me/avatar", tags=["users"])
 async def upload_avatar(
@@ -119,10 +136,10 @@ async def get_public_user(
     try:
         user = await user_manager.get(user_id)
     except exceptions.UserNotExists:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="USER_NOT_FOUND")
 
     if not user.is_active:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="USER_NOT_FOUND")
     return UserPublicRead(
         id=user.id,
         full_name=user.full_name,

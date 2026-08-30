@@ -71,7 +71,7 @@ class StorageService:
         max_bytes = settings.s3_max_file_size_mb * 1024 * 1024
         too_large = HTTPException(
             status_code=413,
-            detail=f"File is too large (max {settings.s3_max_file_size_mb} MB)",
+            detail="FILE_TOO_LARGE",
         )
 
         if file.size and file.size > max_bytes:
@@ -99,7 +99,7 @@ class StorageService:
                     )
                 except Exception as e:
                     logger.error("S3 upload failed for key %s: %s", key, e, exc_info=e)
-                    raise HTTPException(status_code=500, detail="S3 Upload failed")
+                    raise HTTPException(status_code=500, detail="UPLOAD_FAILED")
 
         await anyio.to_thread.run_sync(_upload)
 
@@ -128,7 +128,7 @@ class StorageService:
         client = StorageService._get_client()
         prefix = f"{settings.s3_public_url}/{settings.s3_bucket_name}/"
         if not file_url.startswith(prefix):
-            raise HTTPException(status_code=400, detail="Invalid file URL for this storage bucket")
+            raise HTTPException(status_code=400, detail="INVALID_FILE_URL")
             
         key = file_url[len(prefix):]
         
@@ -137,7 +137,7 @@ class StorageService:
                 client.delete_object(Bucket=settings.s3_bucket_name, Key=key)
             except Exception as e:
                 logger.error(f"S3 Delete failed for key {key}: {e}", exc_info=True)
-                raise HTTPException(status_code=500, detail="S3 Delete failed")
+                raise HTTPException(status_code=500, detail="DELETE_FAILED")
                 
         await anyio.to_thread.run_sync(_delete)
 

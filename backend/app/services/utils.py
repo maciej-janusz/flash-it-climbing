@@ -25,7 +25,7 @@ def validate_id(obj_id: str) -> PydanticObjectId:
     try:
         return PydanticObjectId(obj_id)
     except (TypeError, ValueError, InvalidId):
-        raise HTTPException(400, "Invalid ObjectId")
+        raise HTTPException(400, "INVALID_ID")
 
 def extract_tags(html: str) -> list:
     if not html: return []

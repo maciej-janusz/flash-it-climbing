@@ -168,7 +168,7 @@ export function TopoRouteTable({
       showToast(t("scheme_success_added"), "success");
       setIsAddModalOpen(false);
     } catch (err: unknown) {
-      if (err instanceof Error && err.message.includes("exists")) {
+      if (err instanceof Error && err.message === "ROUTE_ALREADY_EXISTS") {
         showToast(t("scheme_err_route_exists"), "error");
       } else {
         showToast(t("scheme_err_add"), "error");

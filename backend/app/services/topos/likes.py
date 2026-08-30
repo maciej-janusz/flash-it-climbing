@@ -10,7 +10,7 @@ class ToposLikesService:
         topo_oid = validate_id(topo_id)
         topo = await TopoDocument.get(topo_oid)
         if not topo:
-            raise HTTPException(status_code=404, detail="Topo not found")
+            raise HTTPException(status_code=404, detail="TOPO_NOT_FOUND")
         
         # Check if already liked
         existing_like = await TopoLike.find_one({"user_id": user.id, "topo_id": topo_oid})
@@ -27,7 +27,7 @@ class ToposLikesService:
         topo_oid = validate_id(topo_id)
         topo = await TopoDocument.get(topo_oid)
         if not topo:
-            raise HTTPException(status_code=404, detail="Topo not found")
+            raise HTTPException(status_code=404, detail="TOPO_NOT_FOUND")
             
         existing_like = await TopoLike.find_one({"user_id": user.id, "topo_id": topo_oid})
         if not existing_like:

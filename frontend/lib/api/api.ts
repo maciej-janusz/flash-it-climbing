@@ -66,7 +66,9 @@ export async function api(path: string, options?: RequestInit) {
           })
           .join(", ");
       } else if (errorData.detail && typeof errorData.detail === "object") {
-        errorMessage = errorData.detail.message || errorData.detail.msg || errorData.detail.reason || JSON.stringify(errorData.detail);
+        // fastapi-users returns { code, reason } for some errors (e.g. invalid password) --
+        // prefer the stable code so callers can translate it, falling back to a human string.
+        errorMessage = errorData.detail.code || errorData.detail.message || errorData.detail.msg || errorData.detail.reason || JSON.stringify(errorData.detail);
       } else {
         errorMessage = errorData.message || res.statusText;
       }

@@ -79,7 +79,7 @@ export function DocumentCard({ data, config }: DocumentCardProps) {
         <button
           onClick={handleDeleteClick}
           disabled={isDeleting}
-          className="absolute top-8 right-8 z-20 p-2 bg-black/50 hover:bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all disabled:opacity-50 shadow-lg backdrop-blur-sm"
+          className="absolute top-8 right-8 z-20 p-2 bg-black/50 hover:bg-red-500 text-white rounded-full opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all disabled:opacity-50 shadow-lg backdrop-blur-sm"
           title={t(config.deleteTitleKey)}
         >
           {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}

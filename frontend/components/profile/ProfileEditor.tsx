@@ -5,6 +5,7 @@ import { Loader2, Save, X } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { useToast } from "@/hooks/useToast";
 import { useDeleteAccount } from "@/hooks/useDeleteAccount";
+import { translateAuthError } from "@/lib/api/authErrorCodes";
 import { CLIMBING_GRADES } from "@/lib/utils/grades";
 import { TagOut } from "@/types/api";
 import { metadataApi } from "@/lib/api/metadataApi";
@@ -102,7 +103,7 @@ export function ProfileEditor({ user, setIsEditing, refreshUser }: ProfileEditor
         setIsEditing(false);
         await refreshUser();
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : t("save_profile_error"));
+        toast.error(translateAuthError(err instanceof Error ? err.message : undefined, t, "save_profile_error"));
       }
       setIsSaving(false);
     });

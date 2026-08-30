@@ -14,9 +14,11 @@ import { RouteDetailsForm, RouteFormData, isRouteNameValid } from "@/components/
 import { useToast } from "@/hooks/useToast";
 import { useTranslations } from "next-intl";
 import { routebaseApi } from "@/lib/api/routebaseApi";
+import { translateErrorCode } from "@/lib/api/errorCodes";
 
 export function AddRouteClientForm({ countries, initialCrag }: { countries: Country[], initialCrag?: Crag | null }) {
   const t = useTranslations('AddRoute');
+  const tErrors = useTranslations('Errors');
   const router = useRouter();
   const toast = useToast();
 
@@ -51,7 +53,7 @@ export function AddRouteClientForm({ countries, initialCrag }: { countries: Coun
         }
         const cragResult = await routebaseApi.createCrag(cragRes.data);
         if (!cragResult.success || !cragResult.id) {
-          toast.error(cragResult.error || t('crag_create_error'));
+          toast.error(translateErrorCode(cragResult.error, tErrors, t('crag_create_error')));
           return;
         }
         cragId = cragResult.id;
@@ -74,7 +76,7 @@ export function AddRouteClientForm({ countries, initialCrag }: { countries: Coun
         toast.success(t('route_create_success'));
         router.push(routeResult.id ? `/route/${routeResult.id}` : "/");
       } else {
-        toast.error(routeResult.error || t('route_create_error'));
+        toast.error(translateErrorCode(routeResult.error, tErrors, t('route_create_error')));
       }
     } finally {
       setIsPending(false);

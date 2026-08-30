@@ -1,4 +1,5 @@
 import { api, BASE, normalizeId } from "./api";
+import { extractErrorCode } from "./errorParsing";
 import { BetaItem, Hold, BetaDocument } from "@/types/betadocs";
 import { CommentOut } from "@/types/comments";
 
@@ -124,12 +125,12 @@ export const betaApi = {
     });
 
     if (!res.ok) {
-      let errorMessage = "Unknown error";
+      let errorMessage = res.statusText;
       try {
         const errorData = await res.json();
-        errorMessage = typeof errorData.detail === "string" ? errorData.detail : (errorData.message || res.statusText);
+        errorMessage = extractErrorCode(errorData) ?? errorData.message ?? res.statusText;
       } catch {
-        errorMessage = res.statusText;
+        // keep res.statusText
       }
       throw new Error(errorMessage);
     }

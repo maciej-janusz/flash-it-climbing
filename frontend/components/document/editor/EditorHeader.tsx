@@ -1,6 +1,7 @@
 import { Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2, Eye } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
-import { Link, useRouter, usePathname } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSafeBack } from "@/hooks/useSafeBack";
 
@@ -24,9 +25,13 @@ export function EditorHeader({
   onDelete
 }: EditorHeaderProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const t = useTranslations(namespace ?? 'BetaDocs');
-  const goBack = useSafeBack(viewHref ?? '/');
+  // returnTo carries the page the editor was opened from (e.g. a profile/list card) --
+  // prefer it over viewHref so leaving the editor doesn't force a detour through the
+  // viewer the user never actually visited.
+  const returnTo = searchParams.get('returnTo');
+  const goBack = useSafeBack(returnTo || viewHref || '/');
 
   return (
     <div className="doc-title mb-8 md:mb-12 border-b border-flash-border pb-6 px-4 md:px-0">
@@ -46,8 +51,15 @@ export function EditorHeader({
             <ArrowLeft className="w-6 h-6 text-flash-primary" />
           </button>
           {viewHref && (
+            // replace, not push: the Eye/Edit pair is a dedicated toggle, not a "visit" --
+            // pushing would leave a stale editor/viewer entry in history for every toggle,
+            // so the generic Back button would have to click through them before reaching
+            // wherever the user actually came from. Carries the original returnTo forward
+            // (rather than pointing back at this editor page) so Back on the viewer side
+            // still skips straight to that origin.
             <Link
-              href={{ pathname: viewHref, query: { returnTo: pathname } }}
+              href={{ pathname: viewHref, query: returnTo ? { returnTo } : undefined }}
+              replace
               title={t('view_document')}
               className="flex items-center justify-center w-12 h-12 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 shrink-0 transition-colors cursor-pointer"
             >

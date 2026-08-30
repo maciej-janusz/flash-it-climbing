@@ -129,7 +129,7 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
       await withSaveState(() => config.api.updateName(documentId, name));
       lastSavedName.current = name;
     } catch (err: unknown) {
-      if (err instanceof Error && err.message.includes("exists")) {
+      if (err instanceof Error && err.message.includes("NAME_ALREADY_EXISTS")) {
         toast.error(t('name_exists'));
         setDocumentName(lastSavedName.current);
       } else {

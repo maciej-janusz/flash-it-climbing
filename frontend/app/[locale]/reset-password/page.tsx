@@ -1,5 +1,6 @@
 "use client";
 import { authApi } from "@/lib/api/authApi";
+import { translateAuthError } from "@/lib/api/authErrorCodes";
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -17,7 +18,7 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [status, setStatus] = useState<"form" | "success" | "error">("form");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   const isPasswordValid = (pass: string) =>
     pass.length >= 8 && /[A-Z]/.test(pass) && /[a-z]/.test(pass) && /\d/.test(pass);
@@ -29,7 +30,7 @@ export default function ResetPasswordPage() {
       await authApi.resetPassword(token, password);
       setStatus("success");
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : null);
+      setErrorCode(err instanceof Error ? err.message : null);
       setStatus("error");
     } finally {
       setIsPending(false);
@@ -106,7 +107,7 @@ export default function ResetPasswordPage() {
           </div>
 
           {status === "error" && (
-            <p className="text-red-500 text-sm">{errorMessage || t("reset_password_error")}</p>
+            <p className="text-red-500 text-sm">{translateAuthError(errorCode ?? undefined, t, "reset_password_error")}</p>
           )}
 
           <Button

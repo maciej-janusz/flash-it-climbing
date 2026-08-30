@@ -42,7 +42,7 @@ class ToposCoreService(ToposBaseService):
         topo_id = validate_id(topo_id)
         topo = await TopoDocument.get(topo_id)
         if not topo:
-            raise HTTPException(status_code=404, detail="Topo not found")
+            raise HTTPException(status_code=404, detail="TOPO_NOT_FOUND")
         
         beta_dict = topo.model_dump()
         if "author_name" not in beta_dict or not beta_dict["author_name"]:
@@ -62,10 +62,10 @@ class ToposCoreService(ToposBaseService):
             crag = await CragDocument.get(topo_info.crag_id)
         except Exception as e:
             logger.error(f"Error fetching crag {topo_info.crag_id}: {e}", exc_info=True)
-            raise HTTPException(status_code=400, detail="Cannot fetch crag")
+            raise HTTPException(status_code=400, detail="CRAG_FETCH_FAILED")
 
         if crag is None:
-            raise HTTPException(status_code=400, detail="Crag does not exist")
+            raise HTTPException(status_code=400, detail="CRAG_NOT_FOUND")
         
         base_name = f"{crag.name} Topo by {user.full_name}"
         name = base_name
@@ -87,7 +87,7 @@ class ToposCoreService(ToposBaseService):
                 name = f"{base_name} {counter}"
             except Exception as e:
                 logger.error(f"Error inserting TopoDocument: {e}", exc_info=True)
-                raise HTTPException(status_code=400, detail="Invalid fields") 
+                raise HTTPException(status_code=400, detail="INVALID_FIELDS") 
                 
         topo_data = dict(topo)
         topo_data['crag'] = crag.name
@@ -102,7 +102,7 @@ class ToposCoreService(ToposBaseService):
             await topo.save()
         except Exception as e:
             logger.error(f"Error saving topo name update: {e}", exc_info=True)
-            raise HTTPException(status_code=400, detail="Topo with this name already exists in the crag")
+            raise HTTPException(status_code=400, detail="TOPO_NAME_ALREADY_EXISTS")
         return None
 
     @staticmethod
@@ -112,7 +112,7 @@ class ToposCoreService(ToposBaseService):
         if len(topo.items) >= MAX_SECTIONS_PER_DOCUMENT:
             raise HTTPException(
                 status_code=400,
-                detail=f"A topo cannot have more than {MAX_SECTIONS_PER_DOCUMENT} sections",
+                detail="MAX_SECTIONS_EXCEEDED",
             )
 
         # The payload carries only what a client is allowed to choose; everything the
@@ -141,7 +141,7 @@ class ToposCoreService(ToposBaseService):
             topo.items.append(new_item)
         else:
             if len(topo.items) < payload.order:
-                raise HTTPException(status_code=400, detail="Invalid order")
+                raise HTTPException(status_code=400, detail="INVALID_ORDER")
             topo.items.insert(payload.order, new_item)
 
         ToposCoreService.sync_thumbnail(topo)
@@ -150,17 +150,17 @@ class ToposCoreService(ToposBaseService):
             {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
+            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
         return new_item
 
     @staticmethod
     async def delete_topo(topo_id: str, user: UserDocument) -> None:
         topo = await TopoDocument.get(topo_id)
         if not topo:
-            raise HTTPException(status_code=404, detail="Topo not found")
+            raise HTTPException(status_code=404, detail="TOPO_NOT_FOUND")
             
         if topo.author_id != user.id and not user.is_superuser:
-            raise HTTPException(status_code=403, detail="Not authorized")
+            raise HTTPException(status_code=403, detail="NOT_AUTHORIZED")
             
         urls_to_delete = []
         for item in topo.items:
@@ -199,7 +199,7 @@ class ToposCoreService(ToposBaseService):
         topo = await ToposCoreService.get_authorized_topo(topo_id, user)
 
         if len(topo.items) <= payload.order:
-            raise HTTPException(status_code=400, detail="Invalid order")
+            raise HTTPException(status_code=400, detail="INVALID_ORDER")
         deleted_item = topo.items.pop(payload.order)
 
         ToposCoreService.sync_thumbnail(topo)
@@ -208,7 +208,7 @@ class ToposCoreService(ToposBaseService):
             {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
+            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
 
         if isinstance(deleted_item, TopoScheme):
             if deleted_item.image_url:
@@ -239,7 +239,7 @@ class ToposCoreService(ToposBaseService):
         topo = await ToposCoreService.get_authorized_topo(topo_id, user)
 
         if len(topo.items) <= payload.old_order or len(topo.items) <= payload.new_order:
-            raise HTTPException(status_code=400, detail="Invalid order")
+            raise HTTPException(status_code=400, detail="INVALID_ORDER")
         
         item = topo.items.pop(payload.old_order)
         topo.items.insert(payload.new_order, item)
@@ -250,7 +250,7 @@ class ToposCoreService(ToposBaseService):
             {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
+            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
         return None
 
     @staticmethod
@@ -261,7 +261,7 @@ class ToposCoreService(ToposBaseService):
             crag_oid = PydanticObjectId(crag_id)
         except Exception as e:
             logger.error(f"Invalid crag_id '{crag_id}': {e}")
-            raise HTTPException(status_code=400, detail="Invalid crag ID")
+            raise HTTPException(status_code=400, detail="INVALID_ID")
 
         skip = (page - 1) * limit
         topos = await (
@@ -311,7 +311,7 @@ class ToposCoreService(ToposBaseService):
             user_oid = PydanticObjectId(user_id)
         except Exception as e:
             logger.error(f"Invalid user_id '{user_id}': {e}")
-            raise HTTPException(status_code=400, detail="Invalid user ID")
+            raise HTTPException(status_code=400, detail="INVALID_ID")
             
         skip = (page - 1) * limit
         topos = await TopoDocument.find(

@@ -24,18 +24,18 @@ class GenericCommentsService:
         parent_oid = validate_id(parent_id)
         parent = await cls.parent_model.get(parent_oid)
         if not parent:
-            raise HTTPException(status_code=404, detail=f"{cls.not_found_label} not found")
+            raise HTTPException(status_code=404, detail=f"{cls.not_found_label.upper()}_NOT_FOUND")
 
         parent_comment_oid = None
         if payload.parent_comment_id:
             parent_comment_oid = validate_id(payload.parent_comment_id)
             parent_comment = await cls.comment_model.get(parent_comment_oid)
             if not parent_comment:
-                raise HTTPException(status_code=404, detail="Parent comment not found")
+                raise HTTPException(status_code=404, detail="PARENT_COMMENT_NOT_FOUND")
             if getattr(parent_comment, cls.parent_field) != parent_oid:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Parent comment belongs to a different {cls.not_found_label.lower()}",
+                    detail="PARENT_COMMENT_MISMATCH",
                 )
 
         comment = cls.comment_model(**{
@@ -56,7 +56,7 @@ class GenericCommentsService:
         parent_oid = validate_id(parent_id)
         parent = await cls.parent_model.get(parent_oid)
         if not parent:
-            raise HTTPException(status_code=404, detail=f"{cls.not_found_label} not found")
+            raise HTTPException(status_code=404, detail=f"{cls.not_found_label.upper()}_NOT_FOUND")
 
         return await cls.comment_model.find(
             {cls.parent_field: parent_oid, "is_deleted": False}
@@ -69,10 +69,10 @@ class GenericCommentsService:
 
         comment = await cls.comment_model.get(comment_oid)
         if not comment or getattr(comment, cls.parent_field) != parent_oid:
-            raise HTTPException(status_code=404, detail="Comment not found")
+            raise HTTPException(status_code=404, detail="COMMENT_NOT_FOUND")
 
         if comment.author_id != user.id and not getattr(user, "is_superuser", False):
-            raise HTTPException(status_code=403, detail="Not authorized")
+            raise HTTPException(status_code=403, detail="NOT_AUTHORIZED")
 
         # A hard-deleted parent would leave replies referencing a parent_comment_id
         # that no longer exists, so cascade the delete down the whole reply subtree.

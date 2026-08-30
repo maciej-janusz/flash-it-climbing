@@ -10,12 +10,14 @@ import { Button } from "@/components/ui/Button";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { CragForm, CragFormData, isCragValid } from "@/components/crag/CragForm";
 import { useToast } from "@/hooks/useToast";
-import { Link } from "@/i18n/routing";
+import { useSafeBack } from "@/hooks/useSafeBack";
 import { useTranslations } from "next-intl";
 import { routebaseApi } from "@/lib/api/routebaseApi";
+import { translateErrorCode } from "@/lib/api/errorCodes";
 
 export function AddCragClientForm({ countries, initialName }: { countries: Country[]; initialName?: string }) {
   const t = useTranslations("AddCrag");
+  const tErrors = useTranslations("Errors");
   const router = useRouter();
   const toast = useToast();
 
@@ -26,6 +28,7 @@ export function AddCragClientForm({ countries, initialName }: { countries: Count
     location: null,
   });
   const [isPending, setIsPending] = useState(false);
+  const goBack = useSafeBack("/explore");
 
   const handleSubmit = async () => {
     const result = CreateCragRequestSchema.safeParse(cragData);
@@ -42,7 +45,7 @@ export function AddCragClientForm({ countries, initialName }: { countries: Count
       toast.success(t("create_success"));
       router.push("/explore");
     } else {
-      toast.error(res.error || t("create_error"));
+      toast.error(translateErrorCode(res.error, tErrors, t("create_error")));
     }
   };
 
@@ -50,12 +53,13 @@ export function AddCragClientForm({ countries, initialName }: { countries: Count
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 py-8">
-      <Link
-        href="/explore"
+      <button
+        type="button"
+        onClick={goBack}
         className="inline-flex items-center gap-2 text-flash-text-muted hover:text-white transition-colors text-sm font-bold uppercase tracking-widest"
       >
         <ArrowLeft className="w-4 h-4" /> {t("back_to_explore")}
-      </Link>
+      </button>
 
       <header className="animate-fade-in">
         <h1 className="text-4xl font-black text-white mb-2 tracking-tighter">{t("title")}</h1>

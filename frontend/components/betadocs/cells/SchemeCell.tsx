@@ -12,6 +12,7 @@ import { SchemeCanvas, Stroke, Rect } from './scheme/SchemeCanvas';
 import { useTranslations } from "next-intl";
 import { SchemeImageUpload } from '@/components/ui/SchemeImageUpload';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { translateErrorCode } from '@/lib/api/errorCodes';
 
 interface SchemeCellProps {
   isFocused: boolean;
@@ -28,6 +29,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const [bgImage, setBgImage] = useState<string | null>(initialData?.image_url || null);
   const [mounted, setMounted] = useState(false);
   const t = useTranslations('BetaDocs');
+  const tErrors = useTranslations('Errors');
 
   const [isUploading, setIsUploading] = useState(false);
   const exportCanvasRef = useRef<(() => Promise<Blob | null>) | null>(null);
@@ -127,8 +129,8 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
       if (err instanceof Error && err.message === "ERR_ASPECT_RATIO") {
         toast.error(t('err_aspect_ratio'));
       } else {
-        const message = err instanceof Error ? err.message : t('scheme_err_upload');
-        toast.error(message);
+        const code = err instanceof Error ? err.message : undefined;
+        toast.error(translateErrorCode(code, tErrors, t('scheme_err_upload')));
       }
     } finally {
       setIsUploading(false);

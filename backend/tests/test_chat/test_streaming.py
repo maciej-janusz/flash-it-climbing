@@ -8,7 +8,7 @@ async def test_extract_unsupported_url():
     with pytest.raises(HTTPException) as exc:
         await StreamingService.extract_video_metadata("https://example.com/video")
     assert exc.value.status_code == 400
-    assert "Unsupported video streaming platform" in exc.value.detail
+    assert exc.value.detail == "UNSUPPORTED_VIDEO_PLATFORM"
 
 @pytest.mark.asyncio
 @patch("httpx.AsyncClient.get")
@@ -37,7 +37,7 @@ async def test_extract_youtube_invalid(mock_get):
     with pytest.raises(HTTPException) as exc:
         await StreamingService.extract_video_metadata("https://youtu.be/invalid")
     assert exc.value.status_code == 400
-    assert "Invalid or private YouTube URL" in exc.value.detail
+    assert exc.value.detail == "INVALID_YOUTUBE_URL"
 
 @pytest.mark.asyncio
 @patch("httpx.AsyncClient.get")
@@ -66,4 +66,4 @@ async def test_extract_vimeo_network_error(mock_get):
     with pytest.raises(HTTPException) as exc:
         await StreamingService.extract_video_metadata("https://vimeo.com/12345")
     assert exc.value.status_code == 400
-    assert "Failed to connect to Vimeo" in exc.value.detail
+    assert exc.value.detail == "VIMEO_CONNECTION_FAILED"

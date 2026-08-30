@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, Loader2, SkipForward, Upload } from "lucide-react";
 import { routebaseApi } from "@/lib/api/routebaseApi";
 import { useToast } from "@/hooks/useToast";
+import { translateErrorCode } from "@/lib/api/errorCodes";
 import type { BatchResult } from "@/types/routebase";
 
 interface BatchJsonFormProps {
@@ -17,6 +18,7 @@ type Parsed = { ok: true; value: unknown[] } | { ok: false; error: string } | { 
 
 export function BatchJsonForm({ entity, example }: BatchJsonFormProps) {
   const t = useTranslations("Admin");
+  const tErrors = useTranslations("Errors");
   const toast = useToast();
 
   const [text, setText] = useState("");
@@ -45,7 +47,8 @@ export function BatchJsonForm({ entity, example }: BatchJsonFormProps) {
       if (batch.skipped.length === 0) setText("");
       toast.success(t("batch_done", { created: batch.created.length, skipped: batch.skipped.length }));
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t("batch_failed"));
+      const code = err instanceof Error ? err.message : undefined;
+      toast.error(translateErrorCode(code, tErrors, t("batch_failed")));
     } finally {
       setSubmitting(false);
     }

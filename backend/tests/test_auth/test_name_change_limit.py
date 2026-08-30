@@ -28,11 +28,7 @@ async def test_name_change_limit_and_history(auth_client: AsyncClient, test_user
     res = await auth_client.patch("/auth/users/me", json={"full_name": "Name Four"})
     assert res.status_code == 400
     data = res.json()
-    detail = data["detail"]
-    if isinstance(detail, list):
-        assert "You can only change your name 3 times per month" in detail[0]["msg"]
-    else:
-        assert "You can only change your name 3 times per month" in detail
+    assert data["detail"][0]["msg"] == "UPDATE_USER_NAME_CHANGE_LIMIT"
 
     # Updating other fields (e.g. height) should still succeed
     res = await auth_client.patch("/auth/users/me", json={"height": 180})

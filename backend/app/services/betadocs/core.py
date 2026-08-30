@@ -43,7 +43,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         beta_id = validate_id(beta_id)
         beta = await BetaDocument.get(beta_id)
         if not beta:
-            raise HTTPException(status_code=404, detail="Beta not found")
+            raise HTTPException(status_code=404, detail="BETA_NOT_FOUND")
         
         beta_dict = beta.model_dump()
         if "author_name" not in beta_dict or not beta_dict["author_name"]:
@@ -63,10 +63,10 @@ class BetaDocsCoreService(BetaDocsBaseService):
             route = await RouteDocument.get(beta_info.route_id)
         except Exception as e:
             logger.error(f"Error fetching route {beta_info.route_id}: {e}", exc_info=True)
-            raise HTTPException(status_code=400, detail="Cannot fetch route")
+            raise HTTPException(status_code=400, detail="ROUTE_FETCH_FAILED")
 
         if route is None:
-            raise HTTPException(status_code=400, detail="Route does not exist")
+            raise HTTPException(status_code=400, detail="ROUTE_NOT_FOUND")
         
         base_name = f"{route.name} {route.grade} by {user.full_name}"
         name = base_name
@@ -88,7 +88,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
                 name = f"{base_name} {counter}"
             except Exception as e:
                 logger.error(f"Error inserting BetaDocument: {e}", exc_info=True)
-                raise HTTPException(status_code=400, detail="Invalid fields") 
+                raise HTTPException(status_code=400, detail="INVALID_FIELDS") 
                 
         await route.update({"$inc": {"beta_cnt": 1}})
         
@@ -153,7 +153,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             await beta.save()
         except Exception as e:
             logger.error(f"Error saving beta name update: {e}", exc_info=True)
-            raise HTTPException(status_code=400, detail="Beta with this name already exists in the route")
+            raise HTTPException(status_code=400, detail="BETA_NAME_ALREADY_EXISTS")
         return None
 
     @staticmethod
@@ -163,7 +163,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         if len(beta.items) >= MAX_SECTIONS_PER_DOCUMENT:
             raise HTTPException(
                 status_code=400,
-                detail=f"A beta cannot have more than {MAX_SECTIONS_PER_DOCUMENT} sections",
+                detail="MAX_SECTIONS_EXCEEDED",
             )
 
         new_item = payload.data.to_item()
@@ -191,7 +191,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             beta.items.append(new_item)
         else:
             if len(beta.items) < payload.order:
-                raise HTTPException(status_code=400, detail="Invalid order")
+                raise HTTPException(status_code=400, detail="INVALID_ORDER")
             beta.items.insert(payload.order, new_item)
 
         BetaDocsCoreService.sync_thumbnail(beta)
@@ -200,7 +200,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
+            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
         
         if new_item.item_type == "desc" and getattr(new_item, "description", None):
             tags_to_add = list(extract_tags(new_item.description))
@@ -214,7 +214,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
         if len(beta.items) <= payload.order:
-            raise HTTPException(status_code=400, detail="Invalid order")
+            raise HTTPException(status_code=400, detail="INVALID_ORDER")
         deleted_item = beta.items.pop(payload.order)
 
         BetaDocsCoreService.sync_thumbnail(beta)
@@ -223,7 +223,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
+            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
 
         if isinstance(deleted_item, RouteScheme):
             if deleted_item.image_url:
@@ -263,7 +263,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
         if len(beta.items) <= payload.old_order or len(beta.items) <= payload.new_order:
-            raise HTTPException(status_code=400, detail="Invalid order")
+            raise HTTPException(status_code=400, detail="INVALID_ORDER")
         
         item = beta.items.pop(payload.old_order)
         beta.items.insert(payload.new_order, item)
@@ -274,7 +274,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="Document was modified by another user. Please refresh and try again.")
+            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
         return None
 
     @staticmethod
@@ -283,7 +283,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             route_oid = PydanticObjectId(route_id)
         except Exception as e:
             logger.error(f"Invalid route_id '{route_id}': {e}")
-            raise HTTPException(status_code=400, detail="Invalid route ID")
+            raise HTTPException(status_code=400, detail="INVALID_ID")
 
         skip = (page - 1) * limit
         betas = await (
@@ -334,7 +334,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
             user_oid = PydanticObjectId(user_id)
         except Exception as e:
             logger.error(f"Invalid user_id '{user_id}': {e}")
-            raise HTTPException(status_code=400, detail="Invalid user ID")
+            raise HTTPException(status_code=400, detail="INVALID_ID")
             
         skip = (page - 1) * limit
         betas = await BetaDocument.find(

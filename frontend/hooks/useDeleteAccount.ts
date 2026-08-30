@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/hooks/useToast";
 import { authApi } from "@/lib/api/authApi";
+import { translateAuthError } from "@/lib/api/authErrorCodes";
 
 export function useDeleteAccount() {
   const t = useTranslations("Profile");
@@ -22,7 +23,7 @@ export function useDeleteAccount() {
         toast.success(t("account_deleted"));
         window.location.href = "/";
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : t("delete_account_error"));
+        toast.error(translateAuthError(err instanceof Error ? err.message : undefined, t, "delete_account_error"));
       }
     });
   };

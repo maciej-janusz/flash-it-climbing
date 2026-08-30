@@ -8,9 +8,11 @@ import { useTranslations } from "next-intl";
 import { MapPin, Loader2, Edit2, ExternalLink } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
 import { useToast } from "@/hooks/useToast";
+import { translateErrorCode } from "@/lib/api/errorCodes";
 
 export function CragLocationBar({ crag }: { crag: Crag }) {
   const t = useTranslations('Crag');
+  const tErrors = useTranslations('Errors');
   const { user } = useAuth();
   const toast = useToast();
   const [isEditing, setIsEditing] = useState(false);
@@ -60,7 +62,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
       setIsEditing(false);
       window.location.reload();
     } else {
-      setError(res.error || t('unexpected_error'));
+      setError(translateErrorCode(res.error, tErrors, t('unexpected_error')));
     }
   };
 
@@ -113,7 +115,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-6 text-sm">
           <div className="flex items-center gap-2 text-flash-text-muted">
-            <MapPin className="w-4 h-4" />
+            <MapPin className="w-6 h-6" />
             <span className="font-medium tracking-wide">
               {Math.abs(lat).toFixed(4)}° {lat >= 0 ? 'N' : 'S'}, {Math.abs(lng).toFixed(4)}° {lng >= 0 ? 'E' : 'W'}
             </span>
@@ -124,7 +126,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
             rel="noopener noreferrer"
             className="text-flash-primary font-bold hover:underline flex items-center gap-1"
           >
-            <ExternalLink className="w-3 h-3" /> {t('open_in_maps') || "Mapy"}
+            <ExternalLink className="w-6 h-6" /> {t('open_in_maps') || "Mapy"}
           </a>
           
           <button
@@ -137,7 +139,7 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
             }}
             className="text-flash-text-muted hover:text-white font-bold flex items-center gap-1 transition-colors"
           >
-            <Edit2 className="w-3 h-3" /> {t('edit') || "Edytuj"}
+            <Edit2 className="w-4 h-4" /> {t('edit') || "Edytuj"}
           </button>
         </div>
       </div>

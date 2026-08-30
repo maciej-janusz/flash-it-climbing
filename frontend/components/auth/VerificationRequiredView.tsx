@@ -8,7 +8,7 @@ import { useAuth } from "@/components/providers/AuthContext";
 import { useTranslations } from "next-intl";
 
 export function VerificationRequiredView() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [resending, setResending] = useState(false);
   const toast = useToast();
   const t = useTranslations("Auth");
@@ -18,7 +18,17 @@ export function VerificationRequiredView() {
     if (!user?.email) return;
     setResending(true);
     try {
-      await authApi.resendVerificationEmail(user.email);
+      const { is_verified, is_active } = await authApi.resendVerificationEmail();
+      if (is_verified) {
+        // Account was already verified (e.g. confirmed in another tab) -- refresh
+        // the session so the redirect effect on the verify-required page fires.
+        await refreshUser();
+        return;
+      }
+      if (!is_active) {
+        toast.error(t("email_resend_inactive"));
+        return;
+      }
       toast.success(t("email_resent"));
     } catch {
       toast.error(t("email_resend_error"));

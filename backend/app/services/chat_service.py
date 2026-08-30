@@ -12,7 +12,7 @@ class ChatService:
     async def get_user_conversations(user_id: PydanticObjectId) -> List[Conversation]:
         user = await UserDocument.get(user_id)
         if not user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="USER_NOT_FOUND")
             
         # Not paginated: the sidebar shows the full thread list at once. Capped so one
         # account cannot turn this into an unbounded read.
@@ -54,10 +54,10 @@ class ChatService:
     async def get_conversation(conversation_id: PydanticObjectId, user_id: PydanticObjectId) -> Conversation:
         conv = await Conversation.get(conversation_id)
         if not conv:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CONVERSATION_NOT_FOUND")
         
         if user_id not in conv.participants:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="NOT_A_PARTICIPANT")
             
         users = await UserDocument.find({"_id": {"$in": conv.participants}}).to_list()
         conv.participant_details = [
@@ -79,14 +79,14 @@ class ChatService:
         if user_id_1 == user_id_2:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, 
-                detail="Cannot create a conversation with yourself"
+                detail="CANNOT_MESSAGE_SELF"
             )
             
         user_1 = await UserDocument.get(user_id_1)
         user_2 = await UserDocument.get(user_id_2)
         
         if not user_1 or not user_2:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="USER_NOT_FOUND")
             
         conv = await Conversation.find_one({
             "participants": {"$size": 2, "$all": [user_id_1, user_id_2]}
@@ -120,11 +120,11 @@ class ChatService:
     ) -> List[Message]:
         conv = await Conversation.get(conversation_id)
         if not conv:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CONVERSATION_NOT_FOUND")
 
         part_ids = conv.participants
         if user_id not in part_ids:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="NOT_A_PARTICIPANT")
 
         query = {"conversation_id": conversation_id}
         if before is not None:
@@ -149,14 +149,14 @@ class ChatService:
         """
         conv = await Conversation.get(conversation_id)
         if not conv:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CONVERSATION_NOT_FOUND")
 
         if user_id not in conv.participants:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="NOT_A_PARTICIPANT")
 
         others = [p for p in conv.participants if p != user_id]
         if not others:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Conversation has no counterpart")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="CONVERSATION_NO_COUNTERPART")
         return others[0]
 
     @staticmethod
@@ -167,14 +167,14 @@ class ChatService:
     ) -> Message:
         conv = await Conversation.get(conversation_id)
         if not conv:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CONVERSATION_NOT_FOUND")
             
         if sender_id not in conv.participants:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="NOT_A_PARTICIPANT")
             
         sender = await UserDocument.get(sender_id)
         if not sender:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="USER_NOT_FOUND")
             
         msg = Message(
             conversation_id=conv.id,
@@ -198,10 +198,10 @@ class ChatService:
     async def mark_messages_as_read(conversation_id: PydanticObjectId, user_id: PydanticObjectId):
         conv = await Conversation.get(conversation_id)
         if not conv:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="CONVERSATION_NOT_FOUND")
 
         if user_id not in conv.participants:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a participant")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="NOT_A_PARTICIPANT")
 
         user_str = str(user_id)
         if conv.unread_counts.get(user_str, 0) > 0:
@@ -218,12 +218,12 @@ class ChatService:
     async def soft_delete_message(message_id: PydanticObjectId, user: UserDocument) -> Message:
         msg = await Message.get(message_id)
         if not msg:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MESSAGE_NOT_FOUND")
 
         if msg.sender_id != user.id and not getattr(user, "is_superuser", False):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Cannot delete someone else's message"
+                detail="CANNOT_DELETE_OTHERS_MESSAGE"
             )
 
         msg.is_deleted = True

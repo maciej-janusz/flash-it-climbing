@@ -43,6 +43,8 @@ export function BetaViewer({
     backHref: `/route/${routeId}`,
     backLabelKey: 'back_to_route',
     editLabelKey: 'edit_beta',
+    contextHref: `/route/${routeId}`,
+    contextLabelKey: 'view_route',
     api: {
       getOne: betaApi.getBeta,
       like: betaApi.likeBeta,

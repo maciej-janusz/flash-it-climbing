@@ -12,7 +12,7 @@ class StreamingService:
         elif "vimeo.com" in video_url:
             return await StreamingService._fetch_vimeo_oembed(video_url)
         else:
-            raise HTTPException(status_code=400, detail="Unsupported video streaming platform. Please provide YouTube or Vimeo URL.")
+            raise HTTPException(status_code=400, detail="UNSUPPORTED_VIDEO_PLATFORM")
 
     @staticmethod
     async def _fetch_youtube_oembed(url: str) -> dict:
@@ -21,10 +21,10 @@ class StreamingService:
             try:
                 response = await client.get(oembed_url)
             except httpx.RequestError:
-                raise HTTPException(status_code=400, detail="Failed to connect to YouTube")
+                raise HTTPException(status_code=400, detail="YOUTUBE_CONNECTION_FAILED")
                 
             if response.status_code != 200:
-                raise HTTPException(status_code=400, detail="Invalid or private YouTube URL")
+                raise HTTPException(status_code=400, detail="INVALID_YOUTUBE_URL")
                 
             data = response.json()
             # YouTube oEmbed does not provide duration, we set it to 0
@@ -41,10 +41,10 @@ class StreamingService:
             try:
                 response = await client.get(oembed_url)
             except httpx.RequestError:
-                raise HTTPException(status_code=400, detail="Failed to connect to Vimeo")
+                raise HTTPException(status_code=400, detail="VIMEO_CONNECTION_FAILED")
                 
             if response.status_code != 200:
-                raise HTTPException(status_code=400, detail="Invalid or private Vimeo URL")
+                raise HTTPException(status_code=400, detail="INVALID_VIMEO_URL")
                 
             data = response.json()
             return {
