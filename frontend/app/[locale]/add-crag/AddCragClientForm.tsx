@@ -49,7 +49,7 @@ export function AddCragClientForm({ countries, initialName }: { countries: Count
   const canSubmit = isCragValid(cragData);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 py-8 px-4">
+    <div className="max-w-4xl mx-auto space-y-8 py-8">
       <Link
         href="/explore"
         className="inline-flex items-center gap-2 text-flash-text-muted hover:text-white transition-colors text-sm font-bold uppercase tracking-widest"

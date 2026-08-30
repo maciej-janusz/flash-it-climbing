@@ -1,5 +1,5 @@
 import React from 'react';
-import { CircleDot, MousePointer2, Trash2, Edit3, Square, Eraser, XCircle } from 'lucide-react';
+import { CircleDot, MousePointer2, Trash2, Edit3, Square, Eraser, XCircle, Check } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
 import { useTranslations } from 'next-intl';
 
@@ -9,9 +9,10 @@ interface SchemeToolMenuProps {
   mode: Mode;
   setMode: (mode: Mode) => void;
   onClearAll: () => void;
+  onExitEdit: () => void;
 }
 
-export function SchemeToolMenu({ mode, setMode, onClearAll }: SchemeToolMenuProps) {
+export function SchemeToolMenu({ mode, setMode, onClearAll, onExitEdit }: SchemeToolMenuProps) {
   const t = useTranslations('BetaDocs');
   return (
     <div className="fixed z-[9999] top-[calc(var(--header-height)+0.75rem)] inset-x-0 mx-auto w-max max-w-[calc(100vw-2rem)] md:w-max md:inset-x-auto md:mx-0 md:left-6 md:top-[calc(var(--header-height)+0.75rem)] md:translate-x-0 flex flex-row md:flex-col gap-2 bg-flash-bg-secondary/70 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-2xl p-2 shadow-2xl animate-fade-in overflow-x-auto md:overflow-visible items-center justify-start [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -29,12 +30,20 @@ export function SchemeToolMenu({ mode, setMode, onClearAll }: SchemeToolMenuProp
       <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
       <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>
 
-      <button 
-        onClick={onClearAll} 
+      <button
+        onClick={onClearAll}
         title={t('scheme_menu_clear_all')}
         className="p-3 rounded-3xl md:rounded-lg transition-colors flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/10"
       >
         <XCircle className="w-5 h-5" />
+      </button>
+
+      <button
+        onClick={onExitEdit}
+        title={t('scheme_menu_exit_edit')}
+        className="p-3 rounded-3xl md:rounded-lg transition-colors flex items-center justify-center text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+      >
+        <Check className="w-5 h-5" />
       </button>
     </div>
   );

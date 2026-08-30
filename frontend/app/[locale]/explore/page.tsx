@@ -34,7 +34,7 @@ export default async function ExploreCragsPage(props: Props) {
   ]);
 
   return (
-    <div className="max-w-4xl mx-auto py-12 px-4 space-y-16">
+    <div className="max-w-4xl mx-auto py-12 space-y-16">
       <header className="animate-fade-in text-center">
         <h1 className="text-5xl md:text-7xl font-black text-white mb-4 tracking-tighter">
           {t('title')} <span className="text-flash-primary underline decoration-white/10">{t('title_highlight')}</span>

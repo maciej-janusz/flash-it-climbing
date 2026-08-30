@@ -17,7 +17,7 @@ export default async function PrivacyPolicyPage() {
   const sections = t.raw("privacy_sections") as LegalSection[];
 
   return (
-    <div className="max-w-3xl mx-auto py-12 px-4">
+    <div className="max-w-3xl mx-auto py-12">
       <header className="mb-10 text-center animate-fade-in">
         <h1 className="text-4xl md:text-5xl font-black text-white mb-3 tracking-tight">
           {t("privacy_heading")}

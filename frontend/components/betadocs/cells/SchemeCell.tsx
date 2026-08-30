@@ -20,9 +20,10 @@ interface SchemeCellProps {
   onChange?: (data: Partial<RouteScheme>) => void;
   onImageUpload?: (file: File) => Promise<{url: string, width: number, height: number} | null>;
   onCanvasSaveRequest?: (blob: Blob | null) => void;
+  onExitEdit?: () => void;
 }
 
-export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, onImageUpload, onCanvasSaveRequest }: SchemeCellProps) {
+export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, onImageUpload, onCanvasSaveRequest, onExitEdit }: SchemeCellProps) {
   const toast = useToast();
   const [bgImage, setBgImage] = useState<string | null>(initialData?.image_url || null);
   const [mounted, setMounted] = useState(false);
@@ -57,6 +58,10 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const [eraserStrokes, setEraserStrokes] = useState<Stroke[]>([]);
   const [selectedHoldId, setSelectedHoldId] = useState<string | null>(null);
   const [clearAllPending, setClearAllPending] = useState(false);
+  // Local copy of the persisted drawing layer: initialData is an immutable prop from the
+  // parent, so clearing it here (Clear All) wouldn't otherwise reach SchemeCanvas until a
+  // full refetch -- leaving the old baked-in drawing visible under the (now-empty) live strokes.
+  const [savedCanvasUrl, setSavedCanvasUrl] = useState<string | null>(initialData?.canvas_url || null);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -268,6 +273,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const handleClearAll = () => {
     setClearAllPending(false);
     setStrokes([]); setRects([]); setHolds([]); setEraserStrokes([]); setSelectedHoldId(null);
+    setSavedCanvasUrl(null);
 
     if (onChange && bgImage) {
       onChange({
@@ -288,11 +294,22 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
     <div className="w-full flex flex-col relative group/scheme">
 
       {mounted && bgImage && isFocused && createPortal(
-        <div className="scheme-menu">
+        // React bubbles synthetic events by component tree, not DOM position -- since this
+        // portal's React parent sits inside <SortableSection>, an unstopped click, pointerdown,
+        // or focus event here still reaches SortableSection's own onClick={onFocus} (its whole
+        // root div re-focuses the section on any click) and instantly re-focuses the section,
+        // undoing whatever this toolbar's own button (e.g. exit-edit) just did.
+        <div
+          className="scheme-menu"
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          onFocus={(e) => e.stopPropagation()}
+        >
           <SchemeToolMenu
             mode={mode}
             setMode={setMode}
             onClearAll={() => setClearAllPending(true)}
+            onExitEdit={() => onExitEdit?.()}
           />
 
           <SchemeOptionMenu
@@ -344,7 +361,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
           <SchemeCanvas
             exportCanvasRef={exportCanvasRef}
             bgImage={bgImage!}
-            savedCanvasUrl={initialData?.canvas_url || null}
+            savedCanvasUrl={savedCanvasUrl}
             holds={holds} setHolds={setHolds}
             strokes={strokes} setStrokes={setStrokes}
             rects={rects} setRects={setRects}

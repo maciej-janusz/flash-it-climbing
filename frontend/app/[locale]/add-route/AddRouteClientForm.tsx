@@ -82,7 +82,7 @@ export function AddRouteClientForm({ countries, initialCrag }: { countries: Coun
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
+    <div className="max-w-4xl mx-auto space-y-8">
       <header className="animate-fade-in text-center">
         <h1 className="text-4xl font-black text-white mb-2 tracking-tighter">{t('title')}</h1>
         <p className="text-flash-text-muted font-medium">{t('subtitle')}</p>

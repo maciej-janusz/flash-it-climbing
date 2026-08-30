@@ -584,6 +584,7 @@
     "scheme_menu_draw_rect": "Draw zone",
     "scheme_menu_eraser": "Eraser for drawings",
     "scheme_menu_clear_all": "Clear absolutely everything",
+    "scheme_menu_exit_edit": "Exit editing",
     "scheme_opt_left": "Left hand",
     "scheme_opt_right": "Right hand",
     "scheme_opt_foot": "Foot",

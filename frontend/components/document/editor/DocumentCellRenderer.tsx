@@ -17,6 +17,7 @@ export interface SchemeRenderCtx<Item> {
   section: DocumentSection<Item>;
   index: number;
   isFocused: boolean;
+  onExitEdit: () => void;
   updateSectionData: (id: string, partialData: Partial<Item>) => void;
   handleStatusChange: (id: string, status: { title: string; hint: string } | null) => void;
   withSaveState: <T>(fn: () => Promise<T>) => Promise<T>;
@@ -42,6 +43,7 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
   section,
   index,
   isFocused,
+  onExitEdit,
   updateSectionData,
   handleStatusChange,
   withSaveState,
@@ -102,6 +104,7 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
             section={section}
             index={index}
             isFocused={isFocused}
+            onExitEdit={onExitEdit}
             updateSectionData={updateSectionData}
             handleStatusChange={handleStatusChange}
             withSaveState={withSaveState}

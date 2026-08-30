@@ -331,6 +331,7 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
                 section={section}
                 index={index}
                 isFocused={isFocused}
+                onExitEdit={() => setFocusedId(null)}
                 updateSectionData={updateSectionData}
                 handleStatusChange={handleStatusChange}
                 withSaveState={withSaveState}

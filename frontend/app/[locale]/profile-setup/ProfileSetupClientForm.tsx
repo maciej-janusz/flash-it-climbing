@@ -118,10 +118,10 @@ export function ProfileSetupClientForm({ tags }: { tags: TagOut[] }) {
   if (loading) return null;
 
   return (
-    <div className="min-h-screen pb-24 pt-12 px-4 relative overflow-hidden">
+    <div className="min-h-screen pb-24 pt-12 relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-flash-primary/10 blur-[120px] rounded-full pointer-events-none" />
 
-      <div className="max-w-3xl mx-auto relative z-10">
+      <div className="max-w-4xl mx-auto relative z-10">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-white/60 mb-4">
             {t("title")}

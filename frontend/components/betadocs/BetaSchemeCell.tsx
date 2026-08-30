@@ -16,6 +16,7 @@ export function BetaSchemeCell({
   section,
   index,
   isFocused,
+  onExitEdit,
   updateSectionData,
   handleStatusChange,
   withSaveState,
@@ -35,6 +36,7 @@ export function BetaSchemeCell({
       initialData={section.data as RouteScheme}
       onChange={(data) => updateSectionData(section.id, data as Partial<BetaItem>)}
       isFocused={isFocused}
+      onExitEdit={onExitEdit}
       onStatusChange={(status) => handleStatusChange(section.id, status)}
       onCanvasSaveRequest={(blob) => debouncedCanvasSave(blob)}
       onImageUpload={async (file) => {
