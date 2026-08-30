@@ -9,7 +9,9 @@ from app.models.tags import TagDocument
 
 logger = logging.getLogger(__name__)
 
-COUNTRIES_API_URL = "https://restcountries.com/v3.1/all?fields=name,cca2,flag"
+# restcountries.com v3.1 is deprecated (redirects/errors); v5 needs an API key.
+# countries.dev is a free, keyless drop-in with a flat {"name", "flag"} shape.
+COUNTRIES_API_URL = "https://countries.dev/countries?fields=name,flag"
 
 
 async def seed_tags() -> None:
@@ -60,7 +62,7 @@ async def seed_countries():
 
             to_insert = [
                 CountryDocument(
-                    name=item["name"]["common"],
+                    name=item["name"],
                     flag=item.get("flag", "🏳️")
                 ) for item in countries_data
             ]

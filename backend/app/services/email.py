@@ -14,7 +14,7 @@ class EmailService:
         verification_link = f"{frontend_url}/verify-email?token={token}"
         
         params: resend.Emails.SendParams = {
-            "from": "Flash It <onboarding@resend.dev>",
+            "from": settings.email_from,
             "to": [email],
             "subject": "Verify your email address - Flash It",
             "html": f"""
@@ -39,7 +39,7 @@ class EmailService:
         reset_link = f"{frontend_url}/reset-password?token={token}"
 
         params: resend.Emails.SendParams = {
-            "from": "Flash It <onboarding@resend.dev>",
+            "from": settings.email_from,
             "to": [email],
             "subject": "Reset your password - Flash It",
             "html": f"""

@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     google_client_secret: str = Field(default="mock_google_client_secret", description="Google OAuth Client Secret")
     
     resend_api_key: str = Field(default="re_dummy_key", description="Resend API Key")
+    email_from: str = Field(
+        default="Flash It <onboarding@resend.dev>",
+        description="'From' header for outgoing emails. Resend's sandbox address "
+        "(onboarding@resend.dev) only delivers to the Resend account's own email — "
+        "switch this to an address on a domain verified in Resend to email real users.",
+    )
 
     frontend_url: str = Field(default="http://localhost:3000", description="Frontend URL")
     api_base_url: str = Field(default="http://localhost:8000", description="API base URL")

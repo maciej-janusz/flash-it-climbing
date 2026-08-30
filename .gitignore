@@ -50,3 +50,5 @@ frontend/tsconfig.tsbuildinfo
 
 # Database dumps and media snapshots — every user record in the database lives here
 backups/
+
+deploy_key*
