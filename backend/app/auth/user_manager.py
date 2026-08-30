@@ -207,6 +207,15 @@ class UserManager(BaseUserManager[UserDocument, PydanticObjectId]):
                 "oauth_accounts": [],
                 "is_active": False,
                 "deleted_at": utcnow(),
+                # Profile/preferences carry climbing history and body data — clear them
+                # along with everything else on delete, not just the identity fields.
+                "height": None,
+                "gender": None,
+                "birth_year": None,
+                "sport_level": {"os": None, "rp": None, "flash": None},
+                "boulder_level": {"flash": None, "rp": None},
+                "route_preferences": [],
+                "is_profile_completed": False,
             }
         })
         

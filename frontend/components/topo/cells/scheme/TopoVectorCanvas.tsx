@@ -175,7 +175,11 @@ export const TopoVectorCanvas = forwardRef<TopoVectorCanvasHandle, TopoVectorCan
     <div
       ref={containerRef}
       className={`absolute inset-0 w-full h-full z-10 ${activeRouteId ? (draggedPointIndex !== null ? 'cursor-grabbing' : 'cursor-crosshair') : 'cursor-default'}`}
-      style={{ touchAction: activeRouteId ? 'none' : 'auto' }}
+      // Only locked while an existing point is actually being dragged — new-point
+      // placement is a click, not a drag, so the page must stay scrollable/pannable in
+      // between taps even while a route is active (see useTouchScrollLock below, which
+      // has the same scope for the JS-level preventDefault backstop).
+      style={{ touchAction: draggedPointIndex !== null ? 'none' : 'auto' }}
       onPointerMove={handleContainerPointerMove}
       onPointerLeave={handleContainerPointerLeave}
       onClick={handleClick}

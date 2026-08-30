@@ -55,6 +55,9 @@ interface SchemeCanvasProps {
 import { HOLD_COLORS, renderHoldsOnCanvas } from "@/lib/utils/canvas";
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
+// Movement past this, between add-hold's pointer-down and pointer-up, cancels the
+// placement — it means the gesture was a scroll/swipe, not a tap.
+const ADD_HOLD_TAP_THRESHOLD_PX = 8;
 
 export function SchemeCanvas({
   bgImage, savedCanvasUrl, holds, setHolds, strokes, setStrokes, rects, setRects, eraserStrokes, setEraserStrokes,
@@ -80,6 +83,11 @@ export function SchemeCanvas({
   const [dragOffset, setDragOffset] = useState<{x: number, y: number} | null>(null);
   const [dragStartPos, setDragStartPos] = useState<{x: number, y: number} | null>(null);
   const [hoverPos, setHoverPos] = useState<Point | null>(null);
+  // add-hold placement is deferred to pointer-up (see handlePointerDown/Move/Up): this
+  // holds the down position while we wait to see whether the gesture stays a tap or
+  // turns into a scroll/swipe. Deliberately not gated through isDrawing — add-hold must
+  // keep touch-action:auto so the page can still scroll during this window.
+  const [pendingAddHoldPos, setPendingAddHoldPos] = useState<Point | null>(null);
 
   // Only blocks page scroll while a hold is actually being dragged or a line/rect/erase
   // stroke is in progress — add-hold/delete-hold are single taps and must not block it.
@@ -291,28 +299,11 @@ export function SchemeCanvas({
     const pos = getPointerPos(e);
 
     if (mode === 'add-hold') {
-      const holdX = pos.x / canvas.width;
-      const holdY = pos.y / canvas.height;
-      const holdSize = radius / canvas.width;
-
-      const newHold: BackendHold = {
-        id: generateId(),
-        x: holdX,
-        y: holdY,
-        size: holdSize,
-        angle: 0,
-        type: currentHoldType,
-        timestamp: Date.now()
-      };
-      
-      const newHolds = [...holds, newHold];
-      setHolds(newHolds);
-      emitChange(newHolds);
-
-      if (autoSwap && currentHoldType !== 'foot') {
-        setCurrentHoldType(prev => prev === 'left' ? 'right' : 'left');
-      }
-    } 
+      // Placement is deferred to pointer-up — see handlePointerMove/handlePointerUp.
+      // Adding it here on pointer-DOWN would plant a hold before the browser (or our own
+      // scroll-lock) has a chance to tell a tap apart from the start of a scroll/swipe.
+      setPendingAddHoldPos(pos);
+    }
     else if (mode === 'draw-line' || mode === 'erase-draw') {
       isDrawingRef.current = true;
       setIsDrawing(true);
@@ -382,6 +373,16 @@ export function SchemeCanvas({
     const pos = getPointerPos(e);
     setHoverPos(pos);
 
+    // Outside the isDrawing guard below: add-hold never sets isDrawing (that's what keeps
+    // the page scrollable there), so its own tap-vs-swipe check has to live here instead.
+    if (mode === 'add-hold' && pendingAddHoldPos) {
+      const dx = pos.x - pendingAddHoldPos.x;
+      const dy = pos.y - pendingAddHoldPos.y;
+      if (Math.abs(dx) > ADD_HOLD_TAP_THRESHOLD_PX || Math.abs(dy) > ADD_HOLD_TAP_THRESHOLD_PX) {
+        setPendingAddHoldPos(null);
+      }
+    }
+
     if (!isDrawing || !holdsCanvasRef.current) return;
     const canvas = holdsCanvasRef.current;
 
@@ -413,6 +414,30 @@ export function SchemeCanvas({
   };
 
   const handlePointerUp = () => {
+    if (mode === 'add-hold' && pendingAddHoldPos) {
+      const canvas = holdsCanvasRef.current;
+      if (canvas) {
+        const newHold: BackendHold = {
+          id: generateId(),
+          x: pendingAddHoldPos.x / canvas.width,
+          y: pendingAddHoldPos.y / canvas.height,
+          size: radius / canvas.width,
+          angle: 0,
+          type: currentHoldType,
+          timestamp: Date.now()
+        };
+
+        const newHolds = [...holds, newHold];
+        setHolds(newHolds);
+        emitChange(newHolds);
+
+        if (autoSwap && currentHoldType !== 'foot') {
+          setCurrentHoldType(prev => prev === 'left' ? 'right' : 'left');
+        }
+      }
+      setPendingAddHoldPos(null);
+    }
+
     if (!isDrawing) return;
 
     if (mode === 'draw-line' && currentStroke.length > 1) {

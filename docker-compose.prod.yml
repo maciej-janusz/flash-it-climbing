@@ -84,6 +84,11 @@ services:
       # NEXT_PUBLIC_ var, so unlike the build args above it isn't baked into
       # the JS bundle and can differ from build time.
       INTERNAL_API_URL: ${INTERNAL_API_URL}
+      # `next start` re-evaluates next.config.mjs on every server boot (loadConfig()
+      # is keyed per process, not baked into .next), so the image optimizer's
+      # unoptimized/remotePatterns computation needs this here too, even though it's
+      # already a build arg above for the (separate) `next build` invocation.
+      MEDIA_URL: ${MEDIA_URL}
     volumes:
       # Optimized image variants are written here on first request. Keeping them out of
       # the container's writable layer means a redeploy reuses the existing encodes
