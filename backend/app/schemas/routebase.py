@@ -48,6 +48,9 @@ class CragCreate(BasicModel):
 class CragUpdateLocation(BasicModel):
     location: GeoPoint = Field(..., description="GeoJSON Point representing coordinates")
 
+class ResolvedLocation(BasicModel):
+    location: Optional[GeoPoint] = Field(None, description="Coordinates resolved from the short link, if any")
+
 class RouteUpdate(BasicModel):
     name: Optional[str] = Field(None, min_length=2, max_length=64)
     grade: Optional[str] = Field(None, min_length=2, max_length=3, pattern=r"^[4-9][a-cA-C]\+?$")

@@ -199,3 +199,33 @@ async def test_api_searches(client, test_user):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["name"] == "Bella Vista"
+
+async def test_resolve_location_rejects_unsupported_host(client):
+    response = await client.get("/v1/routebase/resolve-location?url=https://evil.example.com/xyz")
+    assert response.status_code == 400
+
+async def test_resolve_location_follows_short_link(client, monkeypatch):
+    import httpx
+
+    class FakeResponse:
+        url = "https://www.google.com/maps/place/Some+Crag/@50.435,19.544,15z"
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url):
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeAsyncClient)
+
+    response = await client.get("/v1/routebase/resolve-location?url=https://maps.app.goo.gl/u2wcWozkCJqgC5Gg7")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["location"]["coordinates"] == [19.544, 50.435]

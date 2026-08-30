@@ -83,6 +83,10 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
+        // StarterKit bundles the Link mark with autolink/linkOnPaste on by default, which
+        // silently turns any typed or pasted URL into a live hyperlink — not something beta
+        // text is meant to carry, so the mark is dropped entirely rather than reconfigured.
+        link: false,
       }),
       Placeholder.configure({
         placeholder: t('text_placeholder'),

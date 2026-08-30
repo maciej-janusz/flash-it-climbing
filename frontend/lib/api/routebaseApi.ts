@@ -61,6 +61,17 @@ export const routebaseApi = {
     }
   },
 
+  resolveMapsShortLink: async (url: string): Promise<GeoPoint | null> => {
+    try {
+      const res = await api(`/v1/routebase/resolve-location?url=${encodeURIComponent(url)}`);
+      const data = await res.json();
+      return data.location ?? null;
+    } catch (err: unknown) {
+      console.error(`Error resolving maps link "${url}":`, err);
+      return null;
+    }
+  },
+
   getCountries: async (): Promise<Country[]> => {
     try {
       const res = await api(`/v1/routebase/countries`);

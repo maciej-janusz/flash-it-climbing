@@ -1,9 +1,9 @@
 "use client";
 import { routebaseApi } from "@/lib/api/routebaseApi";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Crag, GeoPoint } from "@/types/api";
-import { parseCoordinates } from "@/lib/utils/geo";
+import { parseCoordinates, isMapsShortLink } from "@/lib/utils/geo";
 import { useTranslations } from "next-intl";
 import { MapPin, Loader2, Edit2, ExternalLink } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthContext";
@@ -18,9 +18,11 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
   const [parsedLocation, setParsedLocation] = useState<GeoPoint | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const latestInputRef = useRef("");
 
   const handleInputChange = (val: string) => {
     setInputValue(val);
+    latestInputRef.current = val;
     setError("");
     const parsed = parseCoordinates(val);
     if (parsed) {
@@ -28,8 +30,19 @@ export function CragLocationBar({ crag }: { crag: Crag }) {
         type: "Point",
         coordinates: [parsed.longitude, parsed.latitude]
       });
-    } else {
-      setParsedLocation(null);
+      return;
+    }
+
+    setParsedLocation(null);
+
+    if (isMapsShortLink(val)) {
+      routebaseApi.resolveMapsShortLink(val).then((location) => {
+        // The input may have changed (or been cleared) while the request was in
+        // flight -- only apply a result that still matches what's on screen.
+        if (latestInputRef.current === val && location) {
+          setParsedLocation(location);
+        }
+      });
     }
   };
 

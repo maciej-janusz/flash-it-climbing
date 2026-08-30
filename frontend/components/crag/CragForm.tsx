@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CreateCragRequestSchema, type Country, type GeoPoint } from "@/types/api";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { useTranslations } from "next-intl";
-import { parseCoordinates } from "@/lib/utils/geo";
+import { parseCoordinates, isMapsShortLink } from "@/lib/utils/geo";
+import { routebaseApi } from "@/lib/api/routebaseApi";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 
 export interface CragFormData {
@@ -27,6 +28,12 @@ interface CragFormProps {
 
 export function CragForm({ countries, value, onChange }: CragFormProps) {
   const [coordsInput, setCoordsInput] = useState("");
+  const latestCoordsInputRef = useRef("");
+  // Mirrors the `value` prop so the short-link resolution below can merge into
+  // whatever the other fields currently are, not whatever they were when the
+  // coordinates field was typed into.
+  const latestValueRef = useRef(value);
+  latestValueRef.current = value;
 
   const t = useTranslations('CragForm');
 
@@ -36,12 +43,23 @@ export function CragForm({ countries, value, onChange }: CragFormProps) {
 
   const handleCoordsChange = (val: string) => {
     setCoordsInput(val);
+    latestCoordsInputRef.current = val;
     const parsed = parseCoordinates(val);
-    
+
     onChange({
       ...value,
       location: parsed ? { type: "Point", coordinates: [parsed.longitude, parsed.latitude] } : null
     });
+
+    if (!parsed && isMapsShortLink(val)) {
+      routebaseApi.resolveMapsShortLink(val).then((location) => {
+        // The field may have changed (or been cleared) while the request was in
+        // flight -- only apply a result that still matches what's on screen.
+        if (latestCoordsInputRef.current === val && location) {
+          onChange({ ...latestValueRef.current, location });
+        }
+      });
+    }
   };
 
   return (

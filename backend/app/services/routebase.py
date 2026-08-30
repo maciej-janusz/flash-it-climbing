@@ -7,7 +7,7 @@ from pymongo.errors import BulkWriteError, DuplicateKeyError
 from pydantic import ValidationError
 from app.schemas.routebase import (
     BatchCragResult, BatchRouteResult, BatchSkip, BatchSkipReason,
-    RouteCreate, CragCreate, RouteUpdate, CragUpdate, BoundsBox,
+    RouteCreate, CragCreate, RouteUpdate, CragUpdate, BoundsBox, GeoPoint,
 )
 from beanie import PydanticObjectId
 from app.schemas.utils import MAX_COMPLETE_SET
@@ -18,8 +18,22 @@ from app.services.betadocs.core import BetaDocsCoreService
 from app.services.topos.core import ToposCoreService
 import logging
 import re
+import httpx
+from urllib.parse import urlparse, unquote
 
 logger = logging.getLogger(__name__)
+
+# Google Maps short links (e.g. https://maps.app.goo.gl/xyz) carry no coordinates
+# themselves -- they only appear in the URL after the server-side redirect -- so
+# resolving them has to happen here rather than in the browser. Restricted to
+# Google's own short-link hosts so this can't double as an open URL-fetch proxy.
+ALLOWED_SHORT_LINK_HOSTS = {"maps.app.goo.gl", "goo.gl"}
+
+_COORD_URL_PATTERNS = [
+    re.compile(r'@(-?\d+\.\d+),(-?\d+\.\d+)'),
+    re.compile(r'!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)'),
+    re.compile(r'[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)'),
+]
 
 class RoutebaseService:
     @staticmethod
@@ -276,7 +290,40 @@ class RoutebaseService:
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid fields")
         return crag
-    
+
+    @staticmethod
+    def _extract_coords_from_url(url: str) -> Optional[GeoPoint]:
+        # Google sometimes resolves a short link to a consent.google.com interstitial
+        # instead of the maps URL directly, with the real destination -- coordinates
+        # included -- percent-encoded inside its `continue=` parameter (e.g. `q%3D50.1..`
+        # instead of `q=50.1..`). Decoding first lets the same patterns match either way.
+        url = unquote(url)
+        for pattern in _COORD_URL_PATTERNS:
+            match = pattern.search(url)
+            if match:
+                lat, lng = float(match.group(1)), float(match.group(2))
+                if -90 <= lat <= 90 and -180 <= lng <= 180:
+                    return GeoPoint(coordinates=[lng, lat])
+        return None
+
+    @staticmethod
+    async def resolve_short_maps_link(url: str) -> Optional[GeoPoint]:
+        """Follow a Google Maps short link server-side and pull coordinates out of
+        the resolved URL. See ALLOWED_SHORT_LINK_HOSTS for why this only accepts
+        Google's own short-link hosts.
+        """
+        host = urlparse(url).hostname or ""
+        if host not in ALLOWED_SHORT_LINK_HOSTS:
+            raise HTTPException(status_code=400, detail="Unsupported link host")
+
+        try:
+            async with httpx.AsyncClient(follow_redirects=True, max_redirects=5, timeout=5.0) as http_client:
+                response = await http_client.get(url)
+        except httpx.HTTPError:
+            return None
+
+        return RoutebaseService._extract_coords_from_url(str(response.url))
+
     @staticmethod
     async def add_crag(country_id: str, name: str, area: str, description: Optional[str], location: Optional[Any], user: UserDocument) -> CragDocument:
         """Add a new crag to the database."""

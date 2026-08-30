@@ -185,6 +185,9 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
                 <button
                   key={tabName}
                   type="button"
+                  // Buttons take focus on mousedown by default, which would pull it away
+                  // from the query input mid-search (and dismiss the mobile keyboard).
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setTab(tabName)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all ${
                     tab === tabName
@@ -204,6 +207,7 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
               <button
                 key={tabName}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setTab(tabName)}
                 className={`flex-1 py-2 text-xs font-black transition-all ${
                   tab === tabName

@@ -74,3 +74,18 @@ export function parseCoordinates(input: string): GeoCoordinates | null {
 function isValidCoord(lat: number, lng: number): boolean {
   return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
 }
+
+/**
+ * Google Maps short links (e.g. https://maps.app.goo.gl/xyz) carry no coordinates
+ * in the URL itself -- only the destination after a server-side redirect does --
+ * so parseCoordinates can never resolve them. Callers should detect this case and
+ * ask the backend to follow the redirect instead (see routebaseApi.resolveMapsShortLink).
+ */
+export function isMapsShortLink(input: string): boolean {
+  try {
+    const host = new URL(input.trim()).hostname;
+    return host === "maps.app.goo.gl" || host === "goo.gl";
+  } catch {
+    return false;
+  }
+}

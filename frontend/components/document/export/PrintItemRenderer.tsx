@@ -1,6 +1,7 @@
 import React from 'react';
 import { PrintMedia } from './PrintMedia';
 import type { DescItemLike, MediaItemLike } from '../types';
+import { descriptionSanitizeConfig } from '../sanitize';
 import DOMPurify from 'isomorphic-dompurify';
 
 export interface PrintItemRendererConfig<Item> {
@@ -33,7 +34,7 @@ export function PrintItemRenderer<Item extends { item_type: string; ref_id?: str
           {desc.description ? (
             <div
               className="viewer-prose text-gray-800 leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(desc.description) }}
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(desc.description, descriptionSanitizeConfig) }}
             />
           ) : null}
         </div>

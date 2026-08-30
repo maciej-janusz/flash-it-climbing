@@ -9,9 +9,9 @@ interface GlassCardProps {
 
 export function GlassCard({ children, className = "", title, icon }: GlassCardProps) {
   return (
-    <div className={`glass-card p-8 rounded-[2rem] ${className}`}>
+    <div className={`glass-card p-5 md:p-8 rounded-[2rem] ${className}`}>
       {(title || icon) && (
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+        <h2 className="text-lg md:text-xl font-bold mb-4 md:mb-6 flex items-center gap-2">
           {icon && <span className="text-flash-primary">{icon}</span>}
           {title}
         </h2>

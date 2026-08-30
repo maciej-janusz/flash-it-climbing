@@ -55,11 +55,11 @@ interface SchemeCanvasProps {
 import { HOLD_COLORS, renderHoldsOnCanvas } from "@/lib/utils/canvas";
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
-// Movement past this, between add-hold's pointer-down and pointer-up, cancels the
-// placement — it means the gesture was a scroll/swipe, not a tap. In screen (CSS) pixels;
-// scaled up to canvas pixels via getScale() before comparing, since schemes are often
-// rendered at a fraction of their natural resolution.
-const ADD_HOLD_TAP_THRESHOLD_PX = 8;
+// Movement past this, between pointer-down and pointer-up, cancels a pending add-hold
+// placement or delete-hold removal — it means the gesture was a scroll/swipe, not a tap.
+// In screen (CSS) pixels; scaled up to canvas pixels via getScale() before comparing,
+// since schemes are often rendered at a fraction of their natural resolution.
+const TAP_THRESHOLD_PX = 8;
 
 export function SchemeCanvas({
   bgImage, savedCanvasUrl, holds, setHolds, strokes, setStrokes, rects, setRects, eraserStrokes, setEraserStrokes,
@@ -90,6 +90,11 @@ export function SchemeCanvas({
   // turns into a scroll/swipe. Deliberately not gated through isDrawing — add-hold must
   // keep touch-action:auto so the page can still scroll during this window.
   const [pendingAddHoldPos, setPendingAddHoldPos] = useState<Point | null>(null);
+  // Same deferred-tap treatment as pendingAddHoldPos, for delete-hold: the hold under
+  // the finger is only removed on pointer-up if the touch never moved past the tap
+  // threshold, so starting a scroll on top of a hold doesn't delete it.
+  const [pendingDeleteHoldId, setPendingDeleteHoldId] = useState<string | null>(null);
+  const [pendingDeletePos, setPendingDeletePos] = useState<Point | null>(null);
 
   // Only blocks page scroll while a hold is actually being dragged or a line/rect/erase
   // stroke is in progress — add-hold/delete-hold are single taps and must not block it.
@@ -380,14 +385,11 @@ export function SchemeCanvas({
       });
 
       if (holdToDelete) {
-        // Same reason as add-hold's preventDefault in handlePointerUp: without it, the
-        // browser replays this tap as a synthetic mousedown and re-runs this branch —
-        // harmless here since it just no-ops on an already-deleted id, but worth closing
-        // off since it's the same root cause.
-        if ('touches' in e) e.preventDefault();
-        const newHolds = holds.filter(h => h.id !== holdToDelete);
-        setHolds(newHolds);
-        emitChange(newHolds);
+        // Deletion is deferred to pointer-up — see handlePointerMove/handlePointerUp.
+        // Deleting here on pointer-DOWN meant a hold sitting under the starting touch of
+        // a scroll gesture got removed before the page had a chance to scroll instead.
+        setPendingDeleteHoldId(holdToDelete);
+        setPendingDeletePos(pos);
       }
     }
   };
@@ -402,8 +404,19 @@ export function SchemeCanvas({
       const { scaleX, scaleY } = getScale();
       const dx = pos.x - pendingAddHoldPos.x;
       const dy = pos.y - pendingAddHoldPos.y;
-      if (Math.abs(dx) > ADD_HOLD_TAP_THRESHOLD_PX * scaleX || Math.abs(dy) > ADD_HOLD_TAP_THRESHOLD_PX * scaleY) {
+      if (Math.abs(dx) > TAP_THRESHOLD_PX * scaleX || Math.abs(dy) > TAP_THRESHOLD_PX * scaleY) {
         setPendingAddHoldPos(null);
+      }
+    }
+
+    // Same tap-vs-swipe check as add-hold above, for a pending delete-hold removal.
+    if (mode === 'delete-hold' && pendingDeleteHoldId && pendingDeletePos) {
+      const { scaleX, scaleY } = getScale();
+      const dx = pos.x - pendingDeletePos.x;
+      const dy = pos.y - pendingDeletePos.y;
+      if (Math.abs(dx) > TAP_THRESHOLD_PX * scaleX || Math.abs(dy) > TAP_THRESHOLD_PX * scaleY) {
+        setPendingDeleteHoldId(null);
+        setPendingDeletePos(null);
       }
     }
 
@@ -465,6 +478,19 @@ export function SchemeCanvas({
         }
       }
       setPendingAddHoldPos(null);
+    }
+
+    if (mode === 'delete-hold' && pendingDeleteHoldId) {
+      // Same reason as add-hold's preventDefault above: without it, the browser replays
+      // this tap as a synthetic mousedown/mouseup and re-runs handlePointerDown — harmless
+      // here since it just no-ops on an already-deleted id, but worth closing off since
+      // it's the same root cause.
+      if (e && 'touches' in e) e.preventDefault();
+      const newHolds = holds.filter(h => h.id !== pendingDeleteHoldId);
+      setHolds(newHolds);
+      emitChange(newHolds);
+      setPendingDeleteHoldId(null);
+      setPendingDeletePos(null);
     }
 
     if (!isDrawing) return;

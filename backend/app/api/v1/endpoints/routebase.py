@@ -5,7 +5,7 @@ from app.services.routebase import RoutebaseService
 from app.schemas.routebase import (
     BatchCragResult, BatchEntries, BatchRouteResult,
     RouteCreate, RouteOut, CragCreate, CragOut, CountryOut, CragUpdateLocation, RouteUpdate, CragUpdate,
-    BoundsBox,
+    BoundsBox, ResolvedLocation,
 )
 from app.auth.auth_config import fastapi_users
 from app.schemas.utils import Limit, Page, SearchQuery
@@ -60,6 +60,14 @@ async def get_all_crags(page: Page = 1, limit: Limit = 100):
 async def get_crag_by_id(crag_id: str):
     """Fetch a single crag by its ID."""
     return await RoutebaseService.fetch_crag(crag_id)
+
+@router.get("/resolve-location", response_model=ResolvedLocation)
+async def resolve_location(url: str = Query(..., max_length=2048)):
+    """Resolve a Google Maps short link (maps.app.goo.gl) to coordinates by
+    following the redirect server-side -- the short link carries no coordinates
+    itself, so a client-side regex can never parse it."""
+    location = await RoutebaseService.resolve_short_maps_link(url)
+    return ResolvedLocation(location=location)
 
 @router.get("/countries", response_model=List[CountryOut])
 async def get_countries() :

@@ -149,7 +149,7 @@ export function SchemeOptionMenu({
                 <div className="hidden md:block w-full h-px bg-flash-border/50 my-1"></div>
                 <div className="md:hidden w-px h-full bg-flash-border/50 mx-1"></div>
 
-                <div className="flex flex-col md:flex-col gap-1 items-center shrink-0" title={t('scheme_opt_change_number')}>
+                <div className="flex flex-row md:flex-col gap-1 items-center shrink-0" title={t('scheme_opt_change_number')}>
                   <button 
                     onClick={() => moveHoldOrder(-1)} 
                     disabled={!canMove(selectedHoldId, -1)}

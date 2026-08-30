@@ -253,3 +253,56 @@ async def test_batch_add_crags_reports_malformed_entries(db, test_user):
         (1, "X", BatchSkipReason.INVALID),
         (2, "(unnamed)", BatchSkipReason.INVALID),
     ]
+
+
+async def test_extract_coords_from_url_supports_known_shapes():
+    at_sign = RoutebaseService._extract_coords_from_url(
+        "https://www.google.com/maps/place/Some+Crag/@50.435,19.544,15z"
+    )
+    assert (at_sign.coordinates[1], at_sign.coordinates[0]) == (50.435, 19.544)
+
+    # Patterns are tried in order, so @lat,lng wins over a !3d!4d pair later in the
+    # same URL.
+    data_param = RoutebaseService._extract_coords_from_url(
+        "https://www.google.com/maps/place/Some+Crag/@50.4,19.5,15z/data=!4m6!3m5!1s0x0:0x0!8m2!3d50.436!4d19.545"
+    )
+    assert (data_param.coordinates[1], data_param.coordinates[0]) == (50.4, 19.5)
+
+    query_param = RoutebaseService._extract_coords_from_url(
+        "https://consent.google.com/ml?continue=https://maps.google.com/?q=50.1,19.2"
+    )
+    assert (query_param.coordinates[1], query_param.coordinates[0]) == (50.1, 19.2)
+
+    assert RoutebaseService._extract_coords_from_url("https://www.google.com/maps/place/Some+Crag") is None
+
+
+async def test_resolve_short_maps_link_rejects_unknown_host():
+    with pytest.raises(HTTPException) as exc_info:
+        await RoutebaseService.resolve_short_maps_link("https://evil.example.com/xyz")
+    assert exc_info.value.status_code == 400
+
+
+async def test_resolve_short_maps_link_follows_redirect(monkeypatch):
+    import httpx
+
+    class FakeResponse:
+        url = "https://www.google.com/maps/place/Some+Crag/@50.435,19.544,15z"
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url):
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeAsyncClient)
+
+    location = await RoutebaseService.resolve_short_maps_link("https://maps.app.goo.gl/u2wcWozkCJqgC5Gg7")
+    assert location is not None
+    assert (location.coordinates[1], location.coordinates[0]) == (50.435, 19.544)

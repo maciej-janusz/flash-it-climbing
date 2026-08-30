@@ -44,12 +44,14 @@ body {
 /* iOS Safari zooms the whole page when a focused field's text is under 16px, and
    never zooms back out — which is what makes a form feel like it "breaks" the layout
    on an iPhone. Enforce the threshold on touch-primary devices; pointer-precise
-   screens keep the designed sizes. */
+   screens keep the designed sizes. !important is needed because plenty of inputs
+   carry Tailwind text-sm/text-xs utility classes, whose class-selector specificity
+   otherwise beats this bare element selector and lets those fields slip under 16px. */
 @media (pointer: coarse) {
   input,
   select,
   textarea {
-    font-size: max(1rem, 100%);
+    font-size: max(1rem, 100%) !important;
   }
 }
 
