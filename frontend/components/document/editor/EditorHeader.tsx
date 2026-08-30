@@ -1,7 +1,8 @@
 import { Loader2, CheckCircle2, AlertCircle, ArrowLeft, Trash2, Eye } from 'lucide-react';
 import { cn } from "@/lib/utils/utils";
-import { Link, useRouter } from "@/i18n/routing";
+import { Link, useRouter, usePathname } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
+import { useSafeBack } from "@/hooks/useSafeBack";
 
 interface EditorHeaderProps {
   namespace?: string;
@@ -23,7 +24,9 @@ export function EditorHeader({
   onDelete
 }: EditorHeaderProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const t = useTranslations(namespace ?? 'BetaDocs');
+  const goBack = useSafeBack(viewHref ?? '/');
 
   return (
     <div className="doc-title mb-8 md:mb-12 border-b border-flash-border pb-6 px-4 md:px-0">
@@ -36,7 +39,7 @@ export function EditorHeader({
       >
         <div style={{ gridArea: "nav" }} className="flex items-center gap-4">
           <button
-            onClick={() => { router.refresh(); setTimeout(() => router.back(), 50); }}
+            onClick={() => { router.refresh(); setTimeout(() => goBack(), 50); }}
             title={t('header_back')}
             className="flex items-center justify-center w-12 h-12 bg-flash-primary/10 hover:bg-flash-primary/20 rounded-xl border border-flash-primary/20 shrink-0 transition-colors cursor-pointer"
           >
@@ -44,7 +47,7 @@ export function EditorHeader({
           </button>
           {viewHref && (
             <Link
-              href={viewHref}
+              href={{ pathname: viewHref, query: { returnTo: pathname } }}
               title={t('view_document')}
               className="flex items-center justify-center w-12 h-12 bg-white/5 hover:bg-white/10 rounded-xl border border-white/10 shrink-0 transition-colors cursor-pointer"
             >

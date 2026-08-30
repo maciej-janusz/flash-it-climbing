@@ -6,6 +6,7 @@ import { User as UserIcon, ArrowLeft } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter, usePathname } from "@/i18n/routing";
 import { Avatar } from "@/components/ui/Avatar";
+import { useSafeBack } from "@/hooks/useSafeBack";
 
 interface ChatListProps {
   conversations: Conversation[];
@@ -18,12 +19,13 @@ export function ChatList({ conversations, currentUserId }: ChatListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("returnTo");
-  
+  const safeBack = useSafeBack("/");
+
   const handleBack = () => {
     if (returnTo) {
       router.push(returnTo);
     } else {
-      router.back();
+      safeBack();
     }
   };
 

@@ -7,6 +7,7 @@ import { Message } from "@/types/chat";
 import { useChat } from "@/hooks/useChat";
 import { useRouter } from "@/i18n/routing";
 import { useSearchParams } from "next/navigation";
+import { useSafeBack } from "@/hooks/useSafeBack";
 import { ChatHeader } from "./chat-header";
 import { MessageBubble } from "./message-bubble";
 import { ChatInput } from "./chat-input";
@@ -32,6 +33,7 @@ export function ChatWindow({
   const searchParams = useSearchParams();
   const [inputValue, setInputValue] = useState("");
   const [pendingDeleteMessageId, setPendingDeleteMessageId] = useState<string | null>(null);
+  const safeBack = useSafeBack("/chat");
   const {
     messages,
     hasMoreOlder,
@@ -125,7 +127,7 @@ export function ChatWindow({
       router.refresh();
       router.push(returnTo);
     } else {
-      router.back();
+      safeBack();
     }
   };
 

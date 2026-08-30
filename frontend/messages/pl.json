@@ -624,7 +624,7 @@
     "scheme_grade": "Wycena",
     "scheme_type_lead": "Lina",
     "scheme_type_boulder": "Bouldery",
-    "scheme_btn_create": "Dodaj nową",
+    "scheme_btn_create": "Dodaj",
     "scheme_err_already_added": "Ta droga jest już dodana do schematu",
     "scheme_err_save_line": "Błąd zapisu linii",
     "scheme_err_name_short": "Nazwa musi mieć min. 2 znaki",

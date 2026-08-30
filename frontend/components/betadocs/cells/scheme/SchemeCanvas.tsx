@@ -56,7 +56,9 @@ import { HOLD_COLORS, renderHoldsOnCanvas } from "@/lib/utils/canvas";
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
 // Movement past this, between add-hold's pointer-down and pointer-up, cancels the
-// placement — it means the gesture was a scroll/swipe, not a tap.
+// placement — it means the gesture was a scroll/swipe, not a tap. In screen (CSS) pixels;
+// scaled up to canvas pixels via getScale() before comparing, since schemes are often
+// rendered at a fraction of their natural resolution.
 const ADD_HOLD_TAP_THRESHOLD_PX = 8;
 
 export function SchemeCanvas({
@@ -266,13 +268,27 @@ export function SchemeCanvas({
     renderHolds();
   }, [renderHolds]);
 
+  // canvas pixels per CSS pixel — hit-test/tap-vs-swipe tolerances are authored in screen
+  // pixels, but positions live in canvas space, so those tolerances must be scaled up by
+  // this factor before comparison (schemes are often much higher-res than their on-screen
+  // size, e.g. a 4x scale means a fixed 8-canvas-px tolerance is really under 2 screen px).
+  const getScale = () => {
+    if (!containerRef.current || !drawCanvasRef.current) return { scaleX: 1, scaleY: 1 };
+    const rect = containerRef.current.getBoundingClientRect();
+    const canvas = drawCanvasRef.current;
+    return {
+      scaleX: canvas.width / rect.width,
+      scaleY: canvas.height / rect.height
+    };
+  };
+
   const getPointerPos = (e: React.MouseEvent | React.TouchEvent) => {
     if (!containerRef.current || !drawCanvasRef.current) return { x: 0, y: 0 };
     const rect = containerRef.current.getBoundingClientRect();
     const canvas = drawCanvasRef.current;
-    
+
     let clientX, clientY;
-    
+
     if ('touches' in e) {
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
@@ -280,10 +296,10 @@ export function SchemeCanvas({
       clientX = (e as React.MouseEvent).clientX;
       clientY = (e as React.MouseEvent).clientY;
     }
-    
+
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
-    
+
     return {
       x: (clientX - rect.left) * scaleX,
       y: (clientY - rect.top) * scaleY
@@ -315,15 +331,16 @@ export function SchemeCanvas({
       setCurrentRect({ startX: pos.x, startY: pos.y, endX: pos.x, endY: pos.y });
     }
     else if (mode === 'edit-hold') {
+      const { scaleX } = getScale();
       let holdToSelect: string | null = null;
       let minDist = Infinity;
-      
+
       holds.forEach(h => {
         const pxX = h.x * canvas.width;
         const pxY = h.y * canvas.height;
         const pxRadius = h.size * canvas.width;
         const dist = Math.sqrt(Math.pow(pos.x - pxX, 2) + Math.pow(pos.y - pxY, 2));
-        if (dist <= pxRadius + 10 && dist < minDist) {
+        if (dist <= pxRadius + 10 * scaleX && dist < minDist) {
           minDist = dist;
           holdToSelect = h.id;
         }
@@ -347,6 +364,7 @@ export function SchemeCanvas({
       }
     }
     else if (mode === 'delete-hold') {
+      const { scaleX } = getScale();
       let holdToDelete: string | null = null;
       let minDist = Infinity;
 
@@ -355,13 +373,18 @@ export function SchemeCanvas({
         const pxY = h.y * canvas.height;
         const pxRadius = h.size * canvas.width;
         const dist = Math.sqrt(Math.pow(pos.x - pxX, 2) + Math.pow(pos.y - pxY, 2));
-        if (dist <= pxRadius + 5 && dist < minDist) {
+        if (dist <= pxRadius + 5 * scaleX && dist < minDist) {
           minDist = dist;
           holdToDelete = h.id;
         }
       });
 
       if (holdToDelete) {
+        // Same reason as add-hold's preventDefault in handlePointerUp: without it, the
+        // browser replays this tap as a synthetic mousedown and re-runs this branch —
+        // harmless here since it just no-ops on an already-deleted id, but worth closing
+        // off since it's the same root cause.
+        if ('touches' in e) e.preventDefault();
         const newHolds = holds.filter(h => h.id !== holdToDelete);
         setHolds(newHolds);
         emitChange(newHolds);
@@ -376,9 +399,10 @@ export function SchemeCanvas({
     // Outside the isDrawing guard below: add-hold never sets isDrawing (that's what keeps
     // the page scrollable there), so its own tap-vs-swipe check has to live here instead.
     if (mode === 'add-hold' && pendingAddHoldPos) {
+      const { scaleX, scaleY } = getScale();
       const dx = pos.x - pendingAddHoldPos.x;
       const dy = pos.y - pendingAddHoldPos.y;
-      if (Math.abs(dx) > ADD_HOLD_TAP_THRESHOLD_PX || Math.abs(dy) > ADD_HOLD_TAP_THRESHOLD_PX) {
+      if (Math.abs(dx) > ADD_HOLD_TAP_THRESHOLD_PX * scaleX || Math.abs(dy) > ADD_HOLD_TAP_THRESHOLD_PX * scaleY) {
         setPendingAddHoldPos(null);
       }
     }
@@ -413,8 +437,13 @@ export function SchemeCanvas({
     }
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e?: React.MouseEvent | React.TouchEvent) => {
     if (mode === 'add-hold' && pendingAddHoldPos) {
+      // Without this, the browser replays the tap as a synthetic mousedown/mouseup
+      // ~0-300ms later (since nothing in this touch's lifecycle prevents it — see
+      // touchAction above), re-running this branch and adding a second hold.
+      if (e && 'touches' in e) e.preventDefault();
+
       const canvas = holdsCanvasRef.current;
       if (canvas) {
         const newHold: BackendHold = {

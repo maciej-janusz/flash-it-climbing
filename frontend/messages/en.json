@@ -836,7 +836,7 @@
     "scheme_grade": "Grade",
     "scheme_type_lead": "Lead",
     "scheme_type_boulder": "Boulder",
-    "scheme_btn_create": "Add new",
+    "scheme_btn_create": "Add",
     "scheme_err_already_added": "This route is already added to the scheme",
     "scheme_err_save_line": "Error saving line",
     "scheme_err_name_short": "Name must be min. 2 characters",
