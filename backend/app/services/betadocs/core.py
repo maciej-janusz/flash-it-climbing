@@ -10,6 +10,7 @@ from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, Secti
 from app.services.storage import StorageService
 from app.services.utils import validate_id, extract_tags
 from app.services.tags_aggregator import TagsAggregator
+from app.core.time import utcnow
 from .base import BetaDocsBaseService
 from beanie import PydanticObjectId
 import logging
@@ -197,7 +198,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         BetaDocsCoreService.sync_thumbnail(beta)
         result = await BetaDocument.get_motor_collection().update_one(
             {"_id": beta.id, "version": beta.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
@@ -220,7 +221,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         BetaDocsCoreService.sync_thumbnail(beta)
         result = await BetaDocument.get_motor_collection().update_one(
             {"_id": beta.id, "version": beta.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
@@ -271,7 +272,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         BetaDocsCoreService.sync_thumbnail(beta)
         result = await BetaDocument.get_motor_collection().update_one(
             {"_id": beta.id, "version": beta.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url}, "$inc": {"version": 1}}
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")

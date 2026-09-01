@@ -263,10 +263,10 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
 
           <div className="relative w-full rounded-none md:rounded-xl overflow-hidden bg-black/10 flex items-center justify-center min-h-[200px]">
             {mediaType === 'image' ? (
-              <img 
-                src={mediaUrl} 
-                alt="Media content" 
-                className="w-full h-auto max-h-[70vh] object-contain rounded-none md:rounded-xl block"
+              <img
+                src={mediaUrl}
+                alt="Media content"
+                className="max-w-full h-auto max-h-[70vh] object-contain rounded-none md:rounded-xl block"
               />
             ) : getEmbedUrl(mediaUrl) && (
               <iframe 

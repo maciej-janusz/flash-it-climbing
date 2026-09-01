@@ -58,6 +58,11 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [rects, setRects] = useState<Rect[]>([]);
   const [eraserStrokes, setEraserStrokes] = useState<Stroke[]>([]);
+  // Starts unselected — the mode-change effect below is what latches focus onto the
+  // newest hold, and only once edit-hold mode is actually entered. Pre-selecting here
+  // too would draw the newest hold's glow on the canvas immediately on mount, in
+  // whatever mode the editor happens to open in (always 'add-hold'), before the user
+  // has done anything.
   const [selectedHoldId, setSelectedHoldId] = useState<string | null>(null);
   const [clearAllPending, setClearAllPending] = useState(false);
   // Local copy of the persisted drawing layer: initialData is an immutable prop from the
@@ -76,6 +81,17 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
       emitChange(holds);
     }
   }, []);
+
+  // Entering edit-hold mode latches focus onto the newest hold, but only when nothing
+  // is already selected — it fills in a starting point, it doesn't steal focus from
+  // whatever the user had selected the last time this mode was active.
+  useEffect(() => {
+    if (mode === 'edit-hold') {
+      setSelectedHoldId(prev => prev ?? (holds.length > 0 ? holds[holds.length - 1].id : null));
+    }
+    // Only the mode transition itself should trigger the re-latch, not every holds change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   const emitChange = (newHolds: BackendHold[]) => {
     if (onChange) {
@@ -341,7 +357,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
       <div 
         ref={containerRef}
         className={cn(
-          "relative w-full rounded-none md:rounded-xl overflow-hidden bg-flash-bg-secondary/30 transition-all",
+          "relative w-full overflow-hidden bg-flash-bg-secondary/30 transition-all",
           bgImage ? "h-fit" : ""
         )}
       >

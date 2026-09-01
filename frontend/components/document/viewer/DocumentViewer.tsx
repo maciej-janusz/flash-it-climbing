@@ -174,7 +174,7 @@ export function DocumentViewer({
 
       <div className="mb-12 px-4 md:px-0">
         <h1 className="text-4xl md:text-5xl font-black text-white mb-4 tracking-tight">{name}</h1>
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           {authorName && (
             <div className="flex items-center gap-2">
               <Link href={`/users/${authorId}`} className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 bg-white/5 rounded-full border border-white/10 text-flash-text-muted hover:text-white hover:bg-white/10 transition-colors">

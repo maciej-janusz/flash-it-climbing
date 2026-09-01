@@ -17,9 +17,10 @@ type TopoSchemeCellProps = {
   cragId: string;
   initialScheme: TopoScheme;
   onChange?: (scheme: TopoScheme) => void;
+  withSaveState: <T>(fn: () => Promise<T>) => Promise<T>;
 };
 
-export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, onChange }: TopoSchemeCellProps) {
+export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, onChange, withSaveState }: TopoSchemeCellProps) {
   const t = useTranslations("Topo");
   const [scheme, setScheme] = useState<TopoScheme>(initialScheme);
   const [isUploading, setIsUploading] = useState(false);
@@ -121,7 +122,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
     updateSchemeState(prev => ({ ...prev, lines: newLines }));
 
     try {
-      await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
+      await withSaveState(() => topoApi.updateSchemeLines(topoId, sectionIndex, newLines));
     } catch {
       updateSchemeState(previousScheme); // Rollback on error
       showToast(t("scheme_err_save_line"), "error");
@@ -179,7 +180,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
 
             <div className="relative w-full flex justify-center">
               <div 
-                className="relative w-full rounded-none md:rounded-xl overflow-hidden bg-flash-bg-secondary/20 md:border border-flash-border/50 select-none shadow-md"
+                className="relative w-full overflow-hidden bg-flash-bg-secondary/20 select-none"
                 style={{ 
                   aspectRatio: scheme.width && scheme.height ? `${scheme.width} / ${scheme.height}` : 'auto',
                 }}

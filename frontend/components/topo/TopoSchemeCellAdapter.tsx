@@ -17,6 +17,7 @@ export function TopoSchemeCellAdapter({
   section,
   index,
   updateSectionData,
+  withSaveState,
   cragId,
 }: TopoSchemeCellAdapterProps) {
   return (
@@ -26,6 +27,7 @@ export function TopoSchemeCellAdapter({
       cragId={cragId!}
       initialScheme={section.data as TopoScheme}
       onChange={(newSchemeData) => updateSectionData(section.id, newSchemeData as Partial<TopoItem>)}
+      withSaveState={withSaveState}
     />
   );
 }

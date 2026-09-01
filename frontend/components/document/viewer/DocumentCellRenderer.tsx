@@ -7,6 +7,8 @@ import type { DescItemLike, MediaItemLike } from '../types';
 export interface DocumentViewerCellRendererConfig<Item> {
   /** The one part that isn't generic — beta renders holds, topo renders numbered lines. */
   renderScheme: (item: Item) => React.ReactNode;
+  /** Optional per-scheme control rendered on the right side of the header row (e.g. a holds-opacity slider). */
+  renderSchemeHeaderExtra?: (item: Item) => React.ReactNode;
 }
 
 interface DocumentViewerCellRendererProps<Item extends { item_type: string; ref_id?: string }> {
@@ -50,6 +52,7 @@ export function DocumentViewerCellRenderer<Item extends { item_type: string; ref
             </span>
           )}
         </div>
+        {item.item_type === 'scheme' && config.renderSchemeHeaderExtra?.(item)}
       </div>
       <div className="w-full flex-1 flex flex-col bg-flash-bg-secondary/20">
         {renderContent()}

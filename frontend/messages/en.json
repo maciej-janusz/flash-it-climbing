@@ -657,7 +657,8 @@
     "scheme_alt": "Scheme",
     "drawings_alt": "Drawings",
     "view_document": "View Beta",
-    "comments_count": "comments"
+    "comments_count": "comments",
+    "holds_opacity": "Opacity"
   },
   "Tags": {
     "overhang": "overhang",

@@ -9,6 +9,7 @@ from app.models.comments import TopoComment
 from app.schemas.topos import TopoCreate, SectionInsert, SectionDelete, SectionReorder, TopoSetName, TopoScheme, TopoMedia, ImageMedia, VideoMedia, TopoItem
 from app.services.storage import StorageService
 from app.services.utils import validate_id
+from app.core.time import utcnow
 from beanie import PydanticObjectId
 from .base import ToposBaseService
 import logging
@@ -147,7 +148,7 @@ class ToposCoreService(ToposBaseService):
         ToposCoreService.sync_thumbnail(topo)
         result = await TopoDocument.get_motor_collection().update_one(
             {"_id": topo.id, "version": topo.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
@@ -205,7 +206,7 @@ class ToposCoreService(ToposBaseService):
         ToposCoreService.sync_thumbnail(topo)
         result = await TopoDocument.get_motor_collection().update_one(
             {"_id": topo.id, "version": topo.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
@@ -247,7 +248,7 @@ class ToposCoreService(ToposBaseService):
         ToposCoreService.sync_thumbnail(topo)
         result = await TopoDocument.get_motor_collection().update_one(
             {"_id": topo.id, "version": topo.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url}, "$inc": {"version": 1}}
+            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
         )
         if result.modified_count == 0:
             raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")

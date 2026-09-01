@@ -451,6 +451,13 @@ export function SchemeCanvas({
   };
 
   const handlePointerUp = (e?: React.MouseEvent | React.TouchEvent) => {
+    // Touch has no persistent hover state once the finger lifts — without this the
+    // add-hold/draw preview circle freezes at the last touchmove position, e.g. after
+    // the browser takes a drag over as a page scroll and only fires touchend/touchcancel.
+    if (e && 'touches' in e) {
+      setHoverPos(null);
+    }
+
     if (mode === 'add-hold' && pendingAddHoldPos) {
       // Without this, the browser replays the tap as a synthetic mousedown/mouseup
       // ~0-300ms later (since nothing in this touch's lifecycle prevents it — see
@@ -472,6 +479,7 @@ export function SchemeCanvas({
         const newHolds = [...holds, newHold];
         setHolds(newHolds);
         emitChange(newHolds);
+        setSelectedHoldId(newHold.id);
 
         if (autoSwap && currentHoldType !== 'foot') {
           setCurrentHoldType(prev => prev === 'left' ? 'right' : 'left');
@@ -489,6 +497,11 @@ export function SchemeCanvas({
       const newHolds = holds.filter(h => h.id !== pendingDeleteHoldId);
       setHolds(newHolds);
       emitChange(newHolds);
+      // Deleting the currently-focused hold would otherwise leave selectedHoldId
+      // pointing at a hold that no longer exists — fall back to the new newest.
+      if (selectedHoldId === pendingDeleteHoldId) {
+        setSelectedHoldId(newHolds.length > 0 ? newHolds[newHolds.length - 1].id : null);
+      }
       setPendingDeleteHoldId(null);
       setPendingDeletePos(null);
     }
@@ -607,24 +620,25 @@ export function SchemeCanvas({
       onTouchStart={handlePointerDown}
       onTouchMove={handlePointerMove}
       onTouchEnd={handlePointerUp}
+      onTouchCancel={handlePointerLeave}
     >
       {renderPreview()}
       <img 
         ref={bgRef}
         src={bgImage} 
         alt="Scheme Background" 
-        className="w-full h-auto block select-none pointer-events-none rounded-xl"
+        className="w-full h-auto block select-none pointer-events-none"
         onLoad={(e) => handleImageLoad(e.target as HTMLImageElement)}
       />
       
       <canvas 
         ref={drawCanvasRef}
-        className="absolute top-0 left-0 w-full h-full pointer-events-none rounded-xl"
+        className="absolute top-0 left-0 w-full h-full pointer-events-none"
       />
       
       <canvas 
         ref={holdsCanvasRef}
-        className="absolute top-0 left-0 w-full h-full pointer-events-none rounded-xl"
+        className="absolute top-0 left-0 w-full h-full pointer-events-none"
       />
     </div>
   );

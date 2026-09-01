@@ -1,13 +1,35 @@
 "use client";
 
+import { useState } from 'react';
 import { betaApi } from "@/lib/api/betaApi";
 import { DocumentViewer, type DocumentViewerConfig } from '@/components/document/viewer/DocumentViewer';
 import { DocumentViewerCellRenderer } from '@/components/document/viewer/DocumentCellRenderer';
 import { PrintDocumentLayout } from '@/components/document/export/PrintDocumentLayout';
 import { PrintScheme } from '@/components/document/export/PrintScheme';
 import { ReadOnlyScheme } from './viewer/ReadOnlyScheme';
+import { HoldsOpacityControl } from './viewer/HoldsOpacityControl';
 import type { BetaItem, RouteScheme } from '@/types/betadocs';
 import { useDocumentPdfExport } from '@/hooks/useDocumentPdfExport';
+
+// The holds-opacity slider lives in the section header while the canvas it controls
+// lives in the body below — both rendered from the same DocumentViewerCellRenderer
+// call, so the value has to be owned here and threaded into both render props.
+function BetaDocumentCell({ item, items }: { item: BetaItem; items: BetaItem[] }) {
+  const [holdsOpacity, setHoldsOpacity] = useState(1);
+  return (
+    <DocumentViewerCellRenderer
+      item={item}
+      config={{
+        renderScheme: (schemeItem) => (
+          <ReadOnlyScheme item={schemeItem as RouteScheme} items={items} holdsOpacity={holdsOpacity} />
+        ),
+        renderSchemeHeaderExtra: () => (
+          <HoldsOpacityControl value={holdsOpacity} onChange={setHoldsOpacity} />
+        ),
+      }}
+    />
+  );
+}
 
 interface BetaViewerProps {
   name: string;
@@ -74,11 +96,7 @@ export function BetaViewer({
       isExportingPdf={isExporting}
     >
       {items.map((item, index) => (
-        <DocumentViewerCellRenderer
-          key={index}
-          item={item}
-          config={{ renderScheme: (schemeItem) => <ReadOnlyScheme item={schemeItem as RouteScheme} /> }}
-        />
+        <BetaDocumentCell key={index} item={item} items={items} />
       ))}
 
       {isExporting && (

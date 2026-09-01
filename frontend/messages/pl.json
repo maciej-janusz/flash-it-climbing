@@ -656,7 +656,8 @@
     "scheme_alt": "Schemat",
     "drawings_alt": "Rysunki",
     "view_document": "Zobacz Betę",
-    "comments_count": "komentarzy"
+    "comments_count": "komentarzy",
+    "holds_opacity": "Krycie"
   },
   "Tags": {
     "overhang": "overhang",

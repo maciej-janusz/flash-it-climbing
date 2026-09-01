@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from "next/image";
-import { RouteScheme } from '@/types/betadocs';
+import { BetaItem, RouteScheme } from '@/types/betadocs';
 import { renderHoldsOnCanvas } from "@/lib/utils/canvas";
+import { getHoldMentionSnippet } from "@/lib/utils/holdMention";
+import { HoldMentionBubble } from './HoldMentionBubble';
 import { useTranslations } from 'next-intl';
 
 // Schemes predating the width/height fields store 0; next/image needs a positive box,
@@ -12,10 +14,34 @@ const FALLBACK_HEIGHT = 900;
 // The viewer column is max-w-4xl (896px), full-bleed below that.
 const SCHEME_SIZES = "(min-width: 896px) 896px, 100vw";
 
-export function ReadOnlyScheme({ item }: { item: RouteScheme }) {
+// How far (in CSS px, beyond the hold's own radius) a tap is still counted as hitting
+// the hold — mirrors the editor's edit-hold hit-test tolerance.
+const HIT_TEST_PADDING = 10;
+
+export function ReadOnlyScheme({
+  item,
+  items,
+  holdsOpacity = 1,
+}: {
+  item: RouteScheme;
+  items?: BetaItem[];
+  holdsOpacity?: number;
+}) {
   const t = useTranslations('BetaDocs');
   const imgRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [selectedHoldId, setSelectedHoldId] = useState<string | null>(null);
+  const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
+
+  const selectedHold = item.holds?.find(h => h.id === selectedHoldId) ?? null;
+  // Re-parsing every "desc" item's HTML to find the mention is real work — memoized so
+  // it only reruns when the selection (or the underlying text) actually changes, not
+  // on every unrelated re-render (e.g. holdsOpacity changing while dragging the slider).
+  const bubbleSegments = useMemo(
+    () => (selectedHold && items ? getHoldMentionSnippet(items, selectedHold.id) : null),
+    [selectedHold, items]
+  );
 
   // Holds are drawn in the image's rendered pixel space, so the overlay has to be
   // redrawn whenever that box changes size.
@@ -28,11 +54,20 @@ export function ReadOnlyScheme({ item }: { item: RouteScheme }) {
     const height = img.clientHeight;
     if (!width || !height) return;
 
-    canvas.width = width;
-    canvas.height = height;
+    setContainerSize({ width, height });
+
+    // Backing store must match device pixels, not CSS pixels, or the overlay looks
+    // soft/pixelated on high-DPR screens (most phones run 2-3x) even though the photo
+    // beneath it renders crisply.
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
     const ctx = canvas.getContext('2d');
-    if (ctx) renderHoldsOnCanvas(ctx, item.holds, width, height, null);
-  }, [item.holds]);
+    if (ctx) {
+      ctx.scale(dpr, dpr);
+      renderHoldsOnCanvas(ctx, item.holds, width, height, selectedHoldId);
+    }
+  }, [item.holds, selectedHoldId]);
 
   // A ResizeObserver on the image covers every case that matters in one place: the
   // initial layout, the image finishing (possibly lazy) loading, and later viewport
@@ -49,12 +84,48 @@ export function ReadOnlyScheme({ item }: { item: RouteScheme }) {
     return () => observer.disconnect();
   }, [drawHolds, item.image_url]);
 
+  // Tapping a hold focuses it (glow, like the editor's selection state) and, if it's
+  // @mentioned in the beta text, shows a preview bubble. Tapping anywhere else —
+  // including outside the scheme entirely — clears the focus.
+  useEffect(() => {
+    if (!selectedHoldId) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (containerRef.current?.contains(e.target as Node)) return;
+      setSelectedHoldId(null);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [selectedHoldId]);
+
+  const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !item.holds?.length) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    let hitHoldId: string | null = null;
+    let minDist = Infinity;
+    item.holds.forEach(h => {
+      const pxX = h.x * rect.width;
+      const pxY = h.y * rect.height;
+      const pxRadius = h.size * rect.width;
+      const dist = Math.hypot(x - pxX, y - pxY);
+      if (dist <= pxRadius + HIT_TEST_PADDING && dist < minDist) {
+        minDist = dist;
+        hitHoldId = h.id;
+      }
+    });
+    setSelectedHoldId(hitHoldId);
+  }, [item.holds]);
+
   if (!item.image_url) {
     return <div className="p-8 text-center text-flash-text-muted">{t('no_scheme_image')}</div>;
   }
 
   return (
-    <div className="relative w-full rounded-2xl overflow-hidden border border-white/10 bg-black/40">
+    <div ref={containerRef} className="relative w-full overflow-hidden bg-black/40">
       <Image
         ref={imgRef}
         src={item.image_url}
@@ -76,8 +147,13 @@ export function ReadOnlyScheme({ item }: { item: RouteScheme }) {
       )}
       <canvas
         ref={canvasRef}
-        className="absolute top-0 left-0 w-full h-full pointer-events-none"
+        onClick={handleCanvasClick}
+        className="absolute top-0 left-0 w-full h-full"
+        style={{ opacity: holdsOpacity }}
       />
+      {selectedHold && bubbleSegments && (
+        <HoldMentionBubble hold={selectedHold} segments={bubbleSegments} containerSize={containerSize} />
+      )}
     </div>
   );
 }
