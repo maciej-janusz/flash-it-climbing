@@ -141,7 +141,7 @@
     "login_title": "Witaj ponownie",
     "register_title": "Dołącz do nas",
     "register_legal_consent": "Zakładając konto, akceptujesz nasz <terms>Regulamin</terms> oraz <privacy>Politykę Prywatności</privacy>.",
-    "full_name_label": "Pełne imię i nazwisko",
+    "full_name_label": "Imię i nazwisko",
     "full_name_placeholder": "Twoje imię i nazwisko",
     "email_label": "Email",
     "email_placeholder": "twoj@email.com",

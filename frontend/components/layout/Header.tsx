@@ -36,7 +36,7 @@ export function Header() {
       {/* Height comes from --header-height so that everything which has to sit below the
           header — the mobile menu overlay, the mobile search panel, the scheme editor
           toolbars — reads the same single value instead of repeating the number. */}
-      <header className="sticky top-0 z-50 h-[var(--header-height)] glass border-b border-white/5 shadow-sm">
+      <header className="sticky top-0 z-[10001] h-[var(--header-height)] glass border-b border-white/5 shadow-sm">
         <div className="relative z-50 mx-auto flex h-full max-w-7xl items-center justify-between px-4 md:px-8 bg-transparent">
         <Link
           href="/"
@@ -135,7 +135,7 @@ export function Header() {
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-40 bg-black/95 backdrop-blur-3xl animate-fade-in flex flex-col pt-[var(--header-height)]">
+        <div className="md:hidden fixed inset-0 z-[10000] bg-black/95 backdrop-blur-3xl animate-fade-in flex flex-col pt-[var(--header-height)]">
           <div className="p-6 flex flex-col flex-1 overflow-y-auto gap-8">
             
             <nav className="flex flex-col gap-6 flex-1">
