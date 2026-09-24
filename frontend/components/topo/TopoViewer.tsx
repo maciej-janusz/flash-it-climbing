@@ -8,6 +8,25 @@ import { PrintTopoScheme } from '@/components/document/export/PrintTopoScheme';
 import { ReadOnlyTopoScheme } from './viewer/ReadOnlyTopoScheme';
 import type { TopoItem, TopoScheme } from '@/types/topo';
 import { useDocumentPdfExport } from '@/hooks/useDocumentPdfExport';
+import { useZoomPan } from '@/hooks/useZoomPan';
+
+// The zoom control renders as its own bar below the image inside
+// ReadOnlyTopoScheme, not in the shared card header. useZoomPan is cheap to call
+// even for non-scheme items (desc/media) — its listeners only attach once its
+// viewportRef is actually mounted.
+function TopoDocumentCell({ item, cragId }: { item: TopoItem; cragId: string }) {
+  const zoomPan = useZoomPan({ singlePointerPan: true, resetKey: (item as TopoScheme).image_url });
+  return (
+    <DocumentViewerCellRenderer
+      item={item}
+      config={{
+        renderScheme: (schemeItem) => (
+          <ReadOnlyTopoScheme item={schemeItem as TopoScheme} cragId={cragId} zoomPan={zoomPan} />
+        ),
+      }}
+    />
+  );
+}
 
 interface TopoViewerProps {
   name: string;
@@ -75,11 +94,7 @@ export function TopoViewer({
       isExportingPdf={isExporting}
     >
       {items.map((item, index) => (
-        <DocumentViewerCellRenderer
-          key={index}
-          item={item}
-          config={{ renderScheme: (schemeItem) => <ReadOnlyTopoScheme item={schemeItem as TopoScheme} cragId={cragId} /> }}
-        />
+        <TopoDocumentCell key={index} item={item} cragId={cragId} />
       ))}
 
       {isExporting && (

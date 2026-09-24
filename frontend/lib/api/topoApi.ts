@@ -47,10 +47,11 @@ export const topoApi = {
     }
   },
 
-  updateTopoName: async (id: string, name: string) => {
+  updateTopoName: async (id: string, name: string, signal?: AbortSignal) => {
     await api(`/v1/topos/${id}/name`, {
       method: "PUT",
-      body: JSON.stringify({ name })
+      body: JSON.stringify({ name }),
+      signal
     });
   },
 
@@ -76,18 +77,20 @@ export const topoApi = {
     });
   },
 
-  updateTopoText: async (id: string, section_index: number, description: string) => {
+  updateTopoText: async (id: string, section_index: number, description: string, signal?: AbortSignal) => {
     const res = await api(`/v1/topos/${id}/section/${section_index}/text`, {
       method: "PUT",
-      body: JSON.stringify({ description })
+      body: JSON.stringify({ description }),
+      signal
     });
     return res;
   },
 
-  updateSchemeLines: async (id: string, section_index: number, lines: TopoLine[]) => {
+  updateSchemeLines: async (id: string, section_index: number, lines: TopoLine[], signal?: AbortSignal) => {
     const res = await api(`/v1/topos/${id}/section/${section_index}/lines`, {
       method: "PUT",
-      body: JSON.stringify({ lines })
+      body: JSON.stringify({ lines }),
+      signal
     });
     return res;
   },

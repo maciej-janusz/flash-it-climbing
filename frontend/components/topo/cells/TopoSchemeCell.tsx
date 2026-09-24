@@ -9,7 +9,10 @@ import { topoApi } from "@/lib/api/topoApi";
 import { showToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
 import { useFileDrop } from "@/hooks/useFileDrop";
+import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { SchemeImageUpload } from "@/components/ui/SchemeImageUpload";
+import { useZoomPan } from "@/hooks/useZoomPan";
+import { ZoomControl } from "@/components/betadocs/viewer/ZoomControl";
 
 type TopoSchemeCellProps = {
   topoId: string;
@@ -17,10 +20,11 @@ type TopoSchemeCellProps = {
   cragId: string;
   initialScheme: TopoScheme;
   onChange?: (scheme: TopoScheme) => void;
-  withSaveState: <T>(fn: () => Promise<T>) => Promise<T>;
+  saveField: <T>(key: string, run: (signal: AbortSignal) => Promise<T>) => Promise<T>;
+  saveUpload: <T>(run: () => Promise<T>) => Promise<T>;
 };
 
-export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, onChange, withSaveState }: TopoSchemeCellProps) {
+export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, onChange, saveField, saveUpload }: TopoSchemeCellProps) {
   const t = useTranslations("Topo");
   const [scheme, setScheme] = useState<TopoScheme>(initialScheme);
   const [isUploading, setIsUploading] = useState(false);
@@ -29,6 +33,9 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
   const isFirstRender = useRef(true);
   const onChangeRef = useRef(onChange);
   const vectorCanvasRef = useRef<TopoVectorCanvasHandle>(null);
+  // Single pointer stays reserved for point placement/dragging — zoom/pan only
+  // responds to a two-finger touch gesture or Ctrl/Cmd+scroll.
+  const zoomPan = useZoomPan({ singlePointerPan: false, resetKey: scheme.image_url });
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -63,7 +70,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
       const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
       // The API endpoint returns { image_url, width, height }
-      const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile);
+      const response = await saveUpload(() => topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile));
       updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,
@@ -93,7 +100,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
       const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
       const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
-      const response = await topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile);
+      const response = await saveUpload(() => topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile));
       updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,
@@ -111,26 +118,33 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
     }
   });
 
-  const handleUpdateLine = async (lineId: string, newPoints: TopoPoint[]) => {
+  // Debounced so a quick run of point edits coalesces into one request instead of one per
+  // drag-end/click; saveField's own keyed coalescing (same key for the whole section's
+  // lines) already guarantees correctness even without this, this just cuts request volume.
+  const debouncedSaveLines = useDebouncedCallback((newLines: TopoScheme['lines'], previousScheme: TopoScheme) => {
+    saveField(`lines:${sectionIndex}`, signal => topoApi.updateSchemeLines(topoId, sectionIndex, newLines, signal))
+      .catch(() => {
+        // No local toast here: saveField already surfaces this failure via the shared
+        // save-error toast + header badge, so a second one here would just duplicate it.
+        updateSchemeState(previousScheme); // Rollback on error
+      });
+  }, 1000);
+
+  const handleUpdateLine = (lineId: string, newPoints: TopoPoint[]) => {
     const lineIndex = scheme.lines.findIndex(l => l.id === lineId);
     if (lineIndex === -1) return;
 
     const newLines = [...scheme.lines];
     newLines[lineIndex] = { ...newLines[lineIndex], points: newPoints };
-    
+
     const previousScheme = scheme; // Save for rollback
     updateSchemeState(prev => ({ ...prev, lines: newLines }));
 
-    try {
-      await withSaveState(() => topoApi.updateSchemeLines(topoId, sectionIndex, newLines));
-    } catch {
-      updateSchemeState(previousScheme); // Rollback on error
-      showToast(t("scheme_err_save_line"), "error");
-    }
+    debouncedSaveLines(newLines, previousScheme);
   };
 
   return (
-    <div className="w-full flex flex-col gap-4 relative group/scheme">
+    <div className="w-full flex flex-col relative group/scheme">
       {/* 1. Vector Workspace / Image Uploader */}
       <div className="w-full bg-transparent relative flex flex-col group">
         {!scheme.image_url ? (
@@ -179,27 +193,33 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
             )}
 
             <div className="relative w-full flex justify-center">
-              <div 
+              <div
+                ref={zoomPan.viewportRef}
                 className="relative w-full overflow-hidden bg-flash-bg-secondary/20 select-none"
-                style={{ 
+                style={{
                   aspectRatio: scheme.width && scheme.height ? `${scheme.width} / ${scheme.height}` : 'auto',
+                  ...zoomPan.viewportStyle,
                 }}
               >
-                <img 
-                  src={scheme.image_url} 
-                  alt="Topo Scheme" 
-                  className="w-full h-full object-cover pointer-events-none block"
-                />
-                
-                <TopoVectorCanvas
-                  ref={vectorCanvasRef}
-                  scheme={scheme}
-                  activeRouteId={activeRouteId}
-                  onUpdateLine={handleUpdateLine}
-                  onFinishDrawing={() => setActiveRouteId(null)}
-                />
+                <div className="absolute inset-0" style={zoomPan.transformStyle}>
+                  <img
+                    src={scheme.image_url}
+                    alt="Topo Scheme"
+                    className="w-full h-full object-cover pointer-events-none block"
+                  />
+
+                  <TopoVectorCanvas
+                    ref={vectorCanvasRef}
+                    scheme={scheme}
+                    activeRouteId={activeRouteId}
+                    onUpdateLine={handleUpdateLine}
+                    onFinishDrawing={() => setActiveRouteId(null)}
+                  />
+                </div>
               </div>
             </div>
+
+            <ZoomControl zoomPan={zoomPan} />
           </div>
         )}
       </div>

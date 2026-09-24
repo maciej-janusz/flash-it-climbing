@@ -1,99 +1,249 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from "@/lib/api/api";
 
 const MAX_RETRIES = 3;
+const RETRY_DELAY_MS = 5000;
 
+type SaveDisplayState = 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
+type EntryKind = 'field' | 'structural' | 'upload';
+
+interface Waiter {
+  resolve: (value: unknown) => void;
+  reject: (err: unknown) => void;
+}
+
+interface QueueEntry {
+  kind: EntryKind;
+  run: (signal: AbortSignal) => Promise<unknown>;
+  waiters: Waiter[];
+  // Set the moment this entry fails and is kept around for retry — drain() skips it
+  // until RETRY_DELAY_MS has passed, so a single failure doesn't get hammered every tick.
+  failedAt: number | null;
+}
+
+let uidCounter = 0;
+const nextUid = () => `__unkeyed_${++uidCounter}`;
+
+const isValidationError = (err: unknown) => err instanceof ApiError && (err.status === 422 || err.status === 400);
+const isConflictError = (err: unknown) => err instanceof ApiError && err.status === 409;
+const isAbortError = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
+
+/**
+ * One save queue per document. Guarantees at most one write in flight for the whole
+ * document at a time (closes the "two concurrent saves stomp each other" race — see
+ * betadocs/topos .save() calls, which do a full-document replace with no version guard),
+ * and that field-level saves (text/holds/lines/canvas/name) always converge on the latest
+ * value rather than whichever network response happens to land last.
+ *
+ * Three entry kinds, keyed differently:
+ * - 'field'  : keyed by a stable string (e.g. `text:2`). A newer save for the same key
+ *              replaces a still-queued one, or aborts one already in flight and takes its
+ *              slot immediately — only the latest value for a key is ever sent.
+ * - 'structural' : add/delete/reorder section. Never coalesced. If one fails, it blocks
+ *              everything queued after it (own retry included) — everything else's
+ *              indices assume it already landed, so nothing downstream is safe to send
+ *              until it resolves. A 409 (DOCUMENT_VERSION_CONFLICT) means blind retry is
+ *              actively unsafe (our own view of the document may be stale), so that stops
+ *              retrying entirely and freezes the queue — the header surfaces this distinctly.
+ * - 'upload' : unkeyed, queued in order, never blocks anything else.
+ */
 export function useSaveState() {
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const [failedTasks, setFailedTasks] = useState<Array<() => Promise<unknown>>>([]);
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [saveState, setSaveState] = useState<SaveDisplayState>('idle');
+  const [pendingCount, setPendingCount] = useState(0);
+
+  const pendingRef = useRef<Map<string, QueueEntry>>(new Map());
+  const currentRef = useRef<{ key: string; controller: AbortController } | null>(null);
+  const conflictRef = useRef(false);
   const retryCountRef = useRef(0);
+  const idleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const syncPendingCount = () => setPendingCount(pendingRef.current.size);
+
+  const scheduleIdle = () => {
+    if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
+    setSaveState('saved');
+    idleTimeoutRef.current = setTimeout(() => setSaveState('idle'), 2500);
+  };
+
+  const scheduleRetryTimer = () => {
+    if (retryTimerRef.current || retryCountRef.current >= MAX_RETRIES) return;
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null;
+      retryCountRef.current += 1;
+      drain();
+    }, RETRY_DELAY_MS);
+  };
+
+  function settleSuccess(key: string, controller: AbortController, result: unknown) {
+    if (currentRef.current?.controller !== controller) return; // superseded already
+    currentRef.current = null;
+
+    const entry = pendingRef.current.get(key);
+    pendingRef.current.delete(key);
+    retryCountRef.current = 0;
+    entry?.waiters.forEach(w => w.resolve(result));
+    syncPendingCount();
+
+    if (pendingRef.current.size === 0) {
+      scheduleIdle();
+    }
+    drain();
+  }
+
+  function settleFailure(key: string, controller: AbortController, err: unknown) {
+    if (currentRef.current?.controller !== controller) return; // superseded already
+    currentRef.current = null;
+
+    if (isAbortError(err)) {
+      // Deliberately cancelled because a newer value for this key took its place —
+      // nothing to reject, the newer entry is already queued under the same key.
+      drain();
+      return;
+    }
+
+    const entry = pendingRef.current.get(key);
+    if (!entry) { drain(); return; }
+
+    if (entry.kind === 'structural' && isConflictError(err)) {
+      // Our view of the document is stale (or an earlier retry landed ambiguously) —
+      // resending the same indices could silently corrupt the document, so we stop
+      // retrying and freeze the whole queue instead of guessing.
+      conflictRef.current = true;
+      entry.waiters.forEach(w => w.reject(err));
+      pendingRef.current.delete(key);
+      syncPendingCount();
+      setSaveState('conflict');
+      return;
+    }
+
+    entry.waiters.forEach(w => w.reject(err));
+    entry.waiters = [];
+
+    if (isValidationError(err)) {
+      // Retrying won't help — the value itself is invalid, not the connection.
+      pendingRef.current.delete(key);
+      syncPendingCount();
+      drain();
+      return;
+    }
+
+    entry.failedAt = Date.now();
+    setSaveState('error');
+    drain();
+    scheduleRetryTimer();
+  }
+
+  function drain() {
+    if (conflictRef.current || currentRef.current !== null) return;
+    const pending = pendingRef.current;
+    if (pending.size === 0) return;
+
+    const now = Date.now();
+    let chosenKey: string | null = null;
+
+    for (const [key, entry] of pending) {
+      const cooling = entry.failedAt !== null && now - entry.failedAt < RETRY_DELAY_MS;
+      if (entry.kind === 'structural') {
+        // A structural op always occupies the front of the line while it's unresolved —
+        // nothing after it in the queue can be safely addressed by index until it lands.
+        if (cooling) return;
+        chosenKey = key;
+        break;
+      }
+      if (cooling) continue; // a cooling-down field/upload doesn't block unrelated work
+      chosenKey = key;
+      break;
+    }
+
+    if (chosenKey === null) {
+      // Everything left is cooling down from a recent failure — nothing to run right now,
+      // but don't leave the display stuck on whatever it showed before (e.g. still 'saving'
+      // from an unrelated entry that just finished): there's real unresolved work pending.
+      setSaveState('error');
+      return;
+    }
+
+    const entry = pending.get(chosenKey)!;
+    const controller = new AbortController();
+    currentRef.current = { key: chosenKey, controller };
+    setSaveState('saving');
+
+    entry.run(controller.signal).then(
+      (result) => settleSuccess(chosenKey!, controller, result),
+      (err) => settleFailure(chosenKey!, controller, err)
+    );
+  }
+
+  function enqueue<T>(kind: EntryKind, key: string, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const waiter: Waiter = { resolve: resolve as (v: unknown) => void, reject };
+      const pending = pendingRef.current;
+      const existing = pending.get(key);
+
+      if (existing) {
+        existing.run = run as (signal: AbortSignal) => Promise<unknown>;
+        existing.waiters.push(waiter);
+        existing.failedAt = null; // a fresh value supersedes any cooldown from a prior failed attempt
+      } else {
+        pending.set(key, { kind, run: run as (signal: AbortSignal) => Promise<unknown>, waiters: [waiter], failedAt: null });
+      }
+
+      if (kind === 'field' && currentRef.current?.key === key) {
+        // Same field is in flight right now — cancel it and take its slot immediately
+        // rather than waiting for the stale request to finish first.
+        currentRef.current.controller.abort();
+        currentRef.current = null;
+      }
+
+      if (idleTimeoutRef.current) { clearTimeout(idleTimeoutRef.current); idleTimeoutRef.current = null; }
+      syncPendingCount();
+      drain();
+    });
+  }
+
+  // enqueue/drain are plain functions redefined every render, but they only ever touch
+  // refs — never render-scoped state or props — so their identity is irrelevant and an
+  // empty deps array is intentional here, not a staleness bug.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const saveField = useCallback(<T,>(key: string, run: (signal: AbortSignal) => Promise<T>) => enqueue<T>('field', key, run), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const saveStructural = useCallback(<T,>(run: () => Promise<T>) => enqueue<T>('structural', nextUid(), () => run()), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const saveUpload = useCallback(<T,>(run: () => Promise<T>) => enqueue<T>('upload', nextUid(), () => run()), []);
+
+  const retryNow = useCallback(() => {
+    if (conflictRef.current) return; // only a reload can resolve this, see settleFailure
+    retryCountRef.current = 0;
+    for (const entry of pendingRef.current.values()) entry.failedAt = null;
+    drain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (saveState === 'saving' || saveState === 'error' || failedTasks.length > 0) {
+      if (currentRef.current !== null || pendingRef.current.size > 0) {
         e.preventDefault();
         e.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [saveState, failedTasks.length]);
-
-  const withSaveState = useCallback(async <T,>(action: () => Promise<T>) => {
-    setSaveState('saving');
-    try {
-      const result = await action();
-      setSaveState('saved');
-      retryCountRef.current = 0;
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = setTimeout(() => setSaveState('idle'), 2500);
-      return result;
-    } catch (err) {
-      setSaveState('error');
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-      
-      const isValidationError = err instanceof ApiError && (err.status === 422 || err.status === 400);
-      if (!isValidationError) {
-        setFailedTasks(prev => [...prev, action]);
-      }
-      
-      throw err;
-    }
   }, []);
 
-  // Retries whatever is currently queued. Used both by the 5s auto-retry timer and by
-  // the header badge's manual "click to retry" — a manual click always attempts,
-  // regardless of how many auto-retries already failed, since it means a person is
-  // looking at the screen right now (e.g. right after logging back in).
-  const retryFailedTasks = useCallback(async () => {
-    if (failedTasks.length === 0) return;
-
-    setSaveState('saving');
-    const tasksToRetry = [...failedTasks];
-    setFailedTasks([]);
-    let hasError = false;
-
-    for (const task of tasksToRetry) {
-      try {
-        await task();
-      } catch (err) {
-        hasError = true;
-        const isValidationError = err instanceof ApiError && (err.status === 422 || err.status === 400);
-        if (!isValidationError) {
-          setFailedTasks(prev => [...prev, task]);
-        }
-      }
-    }
-
-    if (hasError) {
-      setSaveState('error');
-    } else {
-      retryCountRef.current = 0;
-      setSaveState('saved');
-      saveTimeoutRef.current = setTimeout(() => setSaveState('idle'), 2500);
-    }
-  }, [failedTasks]);
-
-  // Auto-retry after 5 seconds, capped at MAX_RETRIES consecutive attempts (e.g. a dead
-  // session keeps producing 401s). Past the cap, the queue is left alone rather than
-  // dropped — nothing here ever throws work away silently. The error badge stays up and
-  // a manual click on it still retries immediately, e.g. once the user logs back in.
   useEffect(() => {
-    if (failedTasks.length > 0 && saveState === 'error' && retryCountRef.current < MAX_RETRIES) {
-      const timer = setTimeout(() => {
-        retryCountRef.current += 1;
-        retryFailedTasks();
-      }, 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [failedTasks.length, saveState, retryFailedTasks]);
+    return () => {
+      if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, []);
 
   return {
     saveState,
-    setSaveState,
-    withSaveState,
-    retryFailedTasks,
-    failedTasks
+    pendingCount,
+    saveField,
+    saveStructural,
+    saveUpload,
+    retryNow,
   };
 }

@@ -34,7 +34,7 @@ export function CookieConsent() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 p-4 sm:p-6" style={{ zIndex: 9990 }}>
+    <div className="fixed bottom-0 inset-x-0 p-4 sm:p-6" style={{ zIndex: "var(--z-banner)" }}>
       <div className="max-w-3xl mx-auto glass-card rounded-2xl border border-white/10 p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-4 shadow-2xl">
         <p className="text-sm text-flash-text-muted flex-1">
           {t.rich("message", {

@@ -13,6 +13,8 @@ import { useTranslations } from "next-intl";
 import { SchemeImageUpload } from '@/components/ui/SchemeImageUpload';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { translateErrorCode } from '@/lib/api/errorCodes';
+import { useZoomPan } from '@/hooks/useZoomPan';
+import { ZoomControl } from '@/components/betadocs/viewer/ZoomControl';
 
 interface SchemeCellProps {
   isFocused: boolean;
@@ -71,6 +73,9 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const [savedCanvasUrl, setSavedCanvasUrl] = useState<string | null>(initialData?.canvas_url || null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  // Single pointer stays reserved for the active edit tool (add/drag hold, draw,
+  // erase) — zoom/pan only responds to a two-finger touch gesture or Ctrl/Cmd+scroll.
+  const zoomPan = useZoomPan({ singlePointerPan: false, resetKey: bgImage });
 
   useEffect(() => {
     setMounted(true);
@@ -354,57 +359,62 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
         document.body
       )}
 
-      <div 
-        ref={containerRef}
+      <div
+        ref={zoomPan.viewportRef}
         className={cn(
           "relative w-full overflow-hidden bg-flash-bg-secondary/30 transition-all",
           bgImage ? "h-fit" : ""
         )}
+        style={zoomPan.viewportStyle}
       >
-        {!bgImage ? (
-          <SchemeImageUpload
-            isUploading={isUploading}
-            isDragging={isDragging}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onUploadImage={handleImageUpload}
-            title={t('scheme_upload_title')}
-            hint={t('scheme_upload_hint')}
-            btnText={t('scheme_upload_btn')}
-            processingText={t('scheme_processing')}
-            className="min-h-[400px]"
-          />
-        ) : (
-          <SchemeCanvas
-            exportCanvasRef={exportCanvasRef}
-            bgImage={bgImage!}
-            savedCanvasUrl={savedCanvasUrl}
-            holds={holds} setHolds={setHolds}
-            strokes={strokes} setStrokes={setStrokes}
-            rects={rects} setRects={setRects}
-            eraserStrokes={eraserStrokes} setEraserStrokes={setEraserStrokes}
-            mode={mode}
-            currentHoldType={currentHoldType} setCurrentHoldType={setCurrentHoldType}
-            autoSwap={autoSwap}
-            radius={radius}
-            drawColor={drawColor} drawSize={drawSize}
-            eraserSize={eraserSize}
-            selectedHoldId={selectedHoldId} setSelectedHoldId={setSelectedHoldId}
-            onCanvasInit={(w, h) => {
-              setCanvasWidth(w);
-              setCanvasHeight(h);
-              const scale = w / 800;
-              setRadius(Math.round(15 * scale));
-              setDrawSize(Math.round(3 * scale));
-              setEraserSize(Math.round(20 * scale));
-            }}
-            emitChange={emitChange}
-            isFocused={isFocused}
-            containerRef={containerRef}
-          />
-        )}
+        <div ref={containerRef} className="relative w-full" style={zoomPan.transformStyle}>
+          {!bgImage ? (
+            <SchemeImageUpload
+              isUploading={isUploading}
+              isDragging={isDragging}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onUploadImage={handleImageUpload}
+              title={t('scheme_upload_title')}
+              hint={t('scheme_upload_hint')}
+              btnText={t('scheme_upload_btn')}
+              processingText={t('scheme_processing')}
+              className="min-h-[400px]"
+            />
+          ) : (
+            <SchemeCanvas
+              exportCanvasRef={exportCanvasRef}
+              bgImage={bgImage!}
+              savedCanvasUrl={savedCanvasUrl}
+              holds={holds} setHolds={setHolds}
+              strokes={strokes} setStrokes={setStrokes}
+              rects={rects} setRects={setRects}
+              eraserStrokes={eraserStrokes} setEraserStrokes={setEraserStrokes}
+              mode={mode}
+              currentHoldType={currentHoldType} setCurrentHoldType={setCurrentHoldType}
+              autoSwap={autoSwap}
+              radius={radius}
+              drawColor={drawColor} drawSize={drawSize}
+              eraserSize={eraserSize}
+              selectedHoldId={selectedHoldId} setSelectedHoldId={setSelectedHoldId}
+              onCanvasInit={(w, h) => {
+                setCanvasWidth(w);
+                setCanvasHeight(h);
+                const scale = w / 800;
+                setRadius(Math.round(15 * scale));
+                setDrawSize(Math.round(3 * scale));
+                setEraserSize(Math.round(20 * scale));
+              }}
+              emitChange={emitChange}
+              isFocused={isFocused}
+              containerRef={containerRef}
+            />
+          )}
+        </div>
       </div>
+
+      {bgImage && <ZoomControl zoomPan={zoomPan} />}
 
       <ConfirmModal
         isOpen={clearAllPending}

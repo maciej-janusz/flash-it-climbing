@@ -19,11 +19,12 @@ export function BetaSchemeCell({
   onExitEdit,
   updateSectionData,
   handleStatusChange,
-  withSaveState,
+  saveField,
+  saveUpload,
 }: SchemeRenderCtx<BetaItem>) {
   const debouncedCanvasSave = useDebouncedCallback((blob: Blob | null) => {
-    withSaveState(async () => {
-      const response = await betaApi.uploadBetaCanvas(documentId, index, blob);
+    saveField(`canvas:${index}`, async (signal) => {
+      const response = await betaApi.uploadBetaCanvas(documentId, index, blob, signal);
       if (response && response.canvas_url !== undefined) {
         updateSectionData(section.id, { canvas_url: response.canvas_url } as Partial<BetaItem>);
       }
@@ -43,7 +44,7 @@ export function BetaSchemeCell({
         const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
         const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
         const processed = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
-        const result = await withSaveState(() => betaApi.uploadBetaImage(documentId, index, processed));
+        const result = await saveUpload(() => betaApi.uploadBetaImage(documentId, index, processed));
         return { url: result.image_url, width: result.width, height: result.height };
       }}
     />

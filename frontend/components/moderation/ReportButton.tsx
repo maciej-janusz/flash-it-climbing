@@ -85,7 +85,7 @@ export function ReportButton({ targetType, targetId, className, iconOnly = true 
       {isOpen && createPortal(
         <div
           className="fixed inset-0 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-          style={{ zIndex: 9995 }}
+          style={{ zIndex: "var(--z-modal)" }}
         >
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={handleClose} />
 

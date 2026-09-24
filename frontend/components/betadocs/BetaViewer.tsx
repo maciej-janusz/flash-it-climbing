@@ -10,18 +10,24 @@ import { ReadOnlyScheme } from './viewer/ReadOnlyScheme';
 import { HoldsOpacityControl } from './viewer/HoldsOpacityControl';
 import type { BetaItem, RouteScheme } from '@/types/betadocs';
 import { useDocumentPdfExport } from '@/hooks/useDocumentPdfExport';
+import { useZoomPan } from '@/hooks/useZoomPan';
 
 // The holds-opacity slider lives in the section header while the canvas it controls
 // lives in the body below — both rendered from the same DocumentViewerCellRenderer
-// call, so the value has to be owned here and threaded into both render props.
+// call, so the value has to be owned here and threaded into both render props. The
+// zoom control instead renders as its own bottom bar inside ReadOnlyScheme, so it
+// doesn't fight the opacity slider for header space on narrow screens. useZoomPan is
+// cheap to call even for non-scheme items (desc/media) — its listeners only attach
+// once its viewportRef is mounted.
 function BetaDocumentCell({ item, items }: { item: BetaItem; items: BetaItem[] }) {
   const [holdsOpacity, setHoldsOpacity] = useState(1);
+  const zoomPan = useZoomPan({ singlePointerPan: true, resetKey: (item as RouteScheme).image_url });
   return (
     <DocumentViewerCellRenderer
       item={item}
       config={{
         renderScheme: (schemeItem) => (
-          <ReadOnlyScheme item={schemeItem as RouteScheme} items={items} holdsOpacity={holdsOpacity} />
+          <ReadOnlyScheme item={schemeItem as RouteScheme} items={items} holdsOpacity={holdsOpacity} zoomPan={zoomPan} />
         ),
         renderSchemeHeaderExtra: () => (
           <HoldsOpacityControl value={holdsOpacity} onChange={setHoldsOpacity} />

@@ -20,7 +20,8 @@ export interface SchemeRenderCtx<Item> {
   onExitEdit: () => void;
   updateSectionData: (id: string, partialData: Partial<Item>) => void;
   handleStatusChange: (id: string, status: { title: string; hint: string } | null) => void;
-  withSaveState: <T>(fn: () => Promise<T>) => Promise<T>;
+  saveField: <T>(key: string, run: (signal: AbortSignal) => Promise<T>) => Promise<T>;
+  saveUpload: <T>(run: () => Promise<T>) => Promise<T>;
   allSections: DocumentSection<Item>[];
 }
 
@@ -46,7 +47,8 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
   onExitEdit,
   updateSectionData,
   handleStatusChange,
-  withSaveState,
+  saveField,
+  saveUpload,
   allSections,
   config,
 }: DocumentCellRendererProps<Item>) {
@@ -76,7 +78,7 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
                 const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
                 const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.MEDIA;
                 const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
-                const response = await withSaveState(() => config.uploadMediaImage(documentId, index, processedFile, config.mediaAltText));
+                const response = await saveUpload(() => config.uploadMediaImage(documentId, index, processedFile, config.mediaAltText));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err: unknown) {
                 console.error("Failed to upload media image:", err);
@@ -85,7 +87,7 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
             }}
             onVideoUpdate={async (url) => {
               try {
-                const response = await withSaveState(() => config.updateMediaVideo(documentId, index, url));
+                const response = await saveUpload(() => config.updateMediaVideo(documentId, index, url));
                 return { video_url: response.video_url };
               } catch (err) {
                 console.error("Failed to update media video:", err);
@@ -107,7 +109,8 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
             onExitEdit={onExitEdit}
             updateSectionData={updateSectionData}
             handleStatusChange={handleStatusChange}
-            withSaveState={withSaveState}
+            saveField={saveField}
+            saveUpload={saveUpload}
             allSections={allSections}
             {...config.schemeExtraProps}
           />

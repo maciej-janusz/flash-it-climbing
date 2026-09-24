@@ -24,8 +24,9 @@ function cn(...inputs: ClassValue[]) {
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
 export interface FieldSaver<Item> {
+  key: string;
   matches: (partial: Partial<Item>) => boolean;
-  save: (documentId: string, sectionIndex: number, partial: Partial<Item>) => Promise<unknown>;
+  save: (documentId: string, sectionIndex: number, partial: Partial<Item>, signal?: AbortSignal) => Promise<unknown>;
 }
 
 export interface DocumentEditorConfig<Item extends { item_type: string; ref_id?: string }> extends DocumentCellRendererConfig<Item> {
@@ -35,11 +36,11 @@ export interface DocumentEditorConfig<Item extends { item_type: string; ref_id?:
   deletedRedirect: string;
   authorId?: string;
   api: {
-    updateName: (documentId: string, name: string) => Promise<unknown>;
+    updateName: (documentId: string, name: string, signal?: AbortSignal) => Promise<unknown>;
     addSection: (documentId: string, order: number, data: Item) => Promise<Item>;
     deleteSection: (documentId: string, index: number) => Promise<unknown>;
     reorderSection: (documentId: string, oldIndex: number, newIndex: number) => Promise<unknown>;
-    updateText: (documentId: string, sectionIndex: number, description: string) => Promise<unknown>;
+    updateText: (documentId: string, sectionIndex: number, description: string, signal?: AbortSignal) => Promise<unknown>;
     deleteDocument: (documentId: string) => Promise<unknown>;
   };
   defaultItemFor: (type: SectionType) => Item;
@@ -102,31 +103,45 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     }))
   );
 
-  const { saveState, withSaveState, retryFailedTasks } = useSaveState();
+  const { saveState, saveField, saveStructural, saveUpload, retryNow } = useSaveState();
 
   // Content autosave only surfaces failures through the small header badge — toast once
-  // per failure so a dead session (401) isn't silent while the user keeps typing.
-  // Edge-triggered on the idle/saved -> error transition so it doesn't re-fire on every
-  // 5s auto-retry attempt.
-  const prevSaveStateRef = useRef(saveState);
+  // per outage so a dead session (401) isn't silent while the user keeps typing. Latched
+  // on saveState rather than edge-triggered off the previous render: under a flaky
+  // connection, every autosave attempt cycles error -> saving -> error, and an edge check
+  // would re-fire on each of those cycles. The latch only clears once a save actually
+  // succeeds (saved/idle), so a whole outage produces exactly one toast.
+  const hasNotifiedSaveErrorRef = useRef(false);
+  const hasNotifiedConflictRef = useRef(false);
   useEffect(() => {
-    if (saveState === 'error' && prevSaveStateRef.current !== 'error') {
-      refreshUser().then((currentUser) => {
-        if (!currentUser) {
-          toast.error(t('content_save_failed_logged_out'), () => openAuthModal('login'));
-        } else {
-          toast.error(t('content_save_failed'));
-        }
-      });
+    if (saveState === 'conflict') {
+      if (!hasNotifiedConflictRef.current) {
+        hasNotifiedConflictRef.current = true;
+        toast.error(t('content_save_conflict'));
+      }
+      return;
     }
-    prevSaveStateRef.current = saveState;
+    if (saveState === 'error') {
+      if (!hasNotifiedSaveErrorRef.current) {
+        hasNotifiedSaveErrorRef.current = true;
+        refreshUser().then((currentUser) => {
+          if (!currentUser) {
+            toast.error(t('content_save_failed_logged_out'), () => openAuthModal('login'));
+          } else {
+            toast.error(t('content_save_failed'));
+          }
+        });
+      }
+    } else if (saveState === 'saved' || saveState === 'idle') {
+      hasNotifiedSaveErrorRef.current = false;
+    }
   }, [saveState, t, toast, refreshUser, openAuthModal]);
 
   const lastSavedName = useRef(initialName);
 
   const debouncedNameSave = useDebouncedCallback(async (name: string) => {
     try {
-      await withSaveState(() => config.api.updateName(documentId, name));
+      await saveField('name', signal => config.api.updateName(documentId, name, signal));
       lastSavedName.current = name;
     } catch (err: unknown) {
       if (err instanceof Error && err.message.includes("NAME_ALREADY_EXISTS")) {
@@ -169,14 +184,14 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     sections,
     setSections,
     async (oldIndex, newIndex) => {
-      await withSaveState(() => config.api.reorderSection(documentId, oldIndex, newIndex));
+      await saveStructural(() => config.api.reorderSection(documentId, oldIndex, newIndex));
     }
   );
 
   const addSection = async (type: SectionType) => {
     const newData = config.defaultItemFor(type);
     try {
-      const addedItem = await withSaveState(() => config.api.addSection(documentId, -1, newData));
+      const addedItem = await saveStructural(() => config.api.addSection(documentId, -1, newData));
       const newId = generateId();
       setSections(prev => [...prev, { id: newId, type, data: addedItem }]);
       setFocusedId(newId);
@@ -189,9 +204,25 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
   const debouncedTextSave = useDebouncedCallback((id: string, description: string) => {
     const sectionIndex = sectionsRef.current.findIndex(s => s.id === id);
     if (sectionIndex !== -1) {
-      withSaveState(() => config.api.updateText(documentId, sectionIndex, description)).catch(console.error);
+      saveField(`text:${sectionIndex}`, signal => config.api.updateText(documentId, sectionIndex, description, signal)).catch(console.error);
     }
   }, 1000);
+
+  // Per-key debounce for extraFieldSavers (e.g. beta's holds) — useDebouncedCallback only
+  // tracks one timer per hook instance, but different sections/savers need independent
+  // timers so dragging a hold in section 2 doesn't reset the pending save for section 5.
+  // `new globalThis.Map()`, not `new Map()` — the `Map` identifier in this file is the
+  // lucide-react icon imported above, which shadows the built-in Map constructor.
+  const extraFieldTimersRef = useRef<globalThis.Map<string, ReturnType<typeof setTimeout>>>(new globalThis.Map());
+  const scheduleExtraFieldSave = useCallback((debounceKey: string, run: () => void) => {
+    const timers = extraFieldTimersRef.current;
+    const existing = timers.get(debounceKey);
+    if (existing) clearTimeout(existing);
+    timers.set(debounceKey, setTimeout(() => {
+      timers.delete(debounceKey);
+      run();
+    }, 1000));
+  }, []);
 
   const updateSectionData = useCallback((id: string, partialData: Partial<Item>) => {
     setSections(prev => {
@@ -219,12 +250,15 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
       if (sectionIndex === -1) return;
       for (const saver of config.extraFieldSavers) {
         if (saver.matches(partialData)) {
-          withSaveState(() => saver.save(documentId, sectionIndex, partialData)).catch(console.error);
+          const key = `${saver.key}:${sectionIndex}`;
+          scheduleExtraFieldSave(key, () => {
+            saveField(key, signal => saver.save(documentId, sectionIndex, partialData, signal)).catch(console.error);
+          });
         }
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedTextSave]);
+  }, [debouncedTextSave, scheduleExtraFieldSave]);
 
   const [pendingDeleteSectionId, setPendingDeleteSectionId] = useState<string | null>(null);
 
@@ -237,10 +271,10 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     const id = pendingDeleteSectionId;
     setPendingDeleteSectionId(null);
     if (!id) return;
-    const index = sections.findIndex(s => s.id === id);
+    const index = sectionsRef.current.findIndex(s => s.id === id);
     if (index === -1) return;
     try {
-      await withSaveState(() => config.api.deleteSection(documentId, index));
+      await saveStructural(() => config.api.deleteSection(documentId, index));
       setSections(prev => prev.filter(s => s.id !== id));
       if (focusedId === id) setFocusedId(null);
     } catch (err) {
@@ -297,7 +331,7 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
         documentName={documentName}
         handleNameChange={handleNameChange}
         saveState={saveState}
-        retryFailedTasks={retryFailedTasks}
+        retryNow={retryNow}
         onDelete={() => setDocumentDeletePending(true)}
       />
 
@@ -334,7 +368,8 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
                 onExitEdit={() => setFocusedId(null)}
                 updateSectionData={updateSectionData}
                 handleStatusChange={handleStatusChange}
-                withSaveState={withSaveState}
+                saveField={saveField}
+                saveUpload={saveUpload}
                 allSections={sections}
                 config={config}
               />

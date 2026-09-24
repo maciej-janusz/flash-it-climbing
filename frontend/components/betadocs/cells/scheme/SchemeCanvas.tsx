@@ -95,6 +95,9 @@ export function SchemeCanvas({
   // threshold, so starting a scroll on top of a hold doesn't delete it.
   const [pendingDeleteHoldId, setPendingDeleteHoldId] = useState<string | null>(null);
   const [pendingDeletePos, setPendingDeletePos] = useState<Point | null>(null);
+  // Set once a second finger lands (pinch-zoom/pan, handled by useZoomPan) and held
+  // until every finger is up, so no touch of that gesture draws or places anything.
+  const multiTouchRef = useRef(false);
 
   // Only blocks page scroll while a hold is actually being dragged or a line/rect/erase
   // stroke is in progress — add-hold/delete-hold are single taps and must not block it.
@@ -311,7 +314,40 @@ export function SchemeCanvas({
     };
   };
 
+  // Throws away whatever the first finger of a pinch already started — its stroke,
+  // rect, pending tap, or hold drag (restored to where it was picked up).
+  const cancelInteraction = () => {
+    if (draggedHoldId && dragOffset && holdsCanvasRef.current) {
+      const canvas = holdsCanvasRef.current;
+      setHolds(prev => prev.map(h => h.id === draggedHoldId
+        ? { ...h, x: dragOffset.x / canvas.width, y: dragOffset.y / canvas.height }
+        : h));
+    }
+    setCurrentStroke([]);
+    setCurrentRect(null);
+    setPendingAddHoldPos(null);
+    setPendingDeleteHoldId(null);
+    setPendingDeletePos(null);
+    setDraggedHoldId(null);
+    setHoverPos(null);
+    isDrawingRef.current = false;
+    setIsDrawing(false);
+    setIsDraggingReal(false);
+  };
+
+  // True for any touch event belonging to a multi-finger gesture; the first time a
+  // second finger shows up it also cancels what the first finger started.
+  const isMultiTouch = (e?: React.MouseEvent | React.TouchEvent) => {
+    if (!e || !('touches' in e)) return false;
+    if (e.touches.length > 1 && !multiTouchRef.current) {
+      multiTouchRef.current = true;
+      cancelInteraction();
+    }
+    return multiTouchRef.current;
+  };
+
   const handlePointerDown = (e: React.MouseEvent | React.TouchEvent) => {
+    if (isMultiTouch(e)) return;
     if (!bgImage || !holdsCanvasRef.current) return;
     const canvas = holdsCanvasRef.current;
     
@@ -395,6 +431,7 @@ export function SchemeCanvas({
   };
 
   const handlePointerMove = (e: React.MouseEvent | React.TouchEvent) => {
+    if (isMultiTouch(e)) return;
     const pos = getPointerPos(e);
     setHoverPos(pos);
 
@@ -451,6 +488,10 @@ export function SchemeCanvas({
   };
 
   const handlePointerUp = (e?: React.MouseEvent | React.TouchEvent) => {
+    if (isMultiTouch(e)) {
+      if (e && 'touches' in e && e.touches.length === 0) multiTouchRef.current = false;
+      return;
+    }
     // Touch has no persistent hover state once the finger lifts — without this the
     // add-hold/draw preview circle freezes at the last touchmove position, e.g. after
     // the browser takes a drag over as a page scroll and only fires touchend/touchcancel.
@@ -545,8 +586,12 @@ export function SchemeCanvas({
     setIsDraggingReal(false);
   };
 
-  const handlePointerLeave = () => {
+  const handlePointerLeave = (e?: React.MouseEvent | React.TouchEvent) => {
     setHoverPos(null);
+    if (multiTouchRef.current) {
+      if (e && 'touches' in e && e.touches.length === 0) multiTouchRef.current = false;
+      return;
+    }
     handlePointerUp();
   };
 

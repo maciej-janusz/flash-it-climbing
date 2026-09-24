@@ -74,7 +74,7 @@ export function SchemeOptionMenu({
   };
 
   return (
-    <div className="fixed z-[9999] bottom-6 inset-x-0 mx-auto w-max max-w-[calc(100vw-2rem)] h-14 md:h-auto md:w-14 md:bottom-auto md:top-[calc(var(--header-height)+0.75rem)] md:inset-x-auto md:mx-0 md:right-6 md:translate-x-0 flex flex-row md:flex-col gap-2 bg-flash-bg-secondary/70 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-2xl p-2 shadow-2xl animate-fade-in overflow-x-auto md:overflow-visible items-center justify-start md:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="fixed z-[var(--z-toolbar)] bottom-6 inset-x-0 mx-auto w-max max-w-[calc(100vw-2rem)] h-14 md:h-auto md:w-14 md:bottom-auto md:top-[calc(var(--header-height)+0.75rem)] md:inset-x-auto md:mx-0 md:right-6 md:translate-x-0 flex flex-row md:flex-col gap-2 bg-flash-bg-secondary/70 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-2xl p-2 shadow-2xl animate-fade-in overflow-x-auto md:overflow-visible items-center justify-start md:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {/* Contextual Options for Add Hold */}
       {mode === 'add-hold' && (
         <>

@@ -31,10 +31,11 @@ export const betaApi = {
     }
   },
 
-  updateBetaName: async (id: string, name: string) => {
+  updateBetaName: async (id: string, name: string, signal?: AbortSignal) => {
     await api(`/v1/betadocs/name/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ name })
+      body: JSON.stringify({ name }),
+      signal
     });
   },
 
@@ -60,18 +61,20 @@ export const betaApi = {
     });
   },
 
-  updateBetaText: async (id: string, section_index: number, description: string) => {
+  updateBetaText: async (id: string, section_index: number, description: string, signal?: AbortSignal) => {
     const res = await api(`/v1/betadocs/${id}/section/${section_index}/text`, {
       method: "PUT",
-      body: JSON.stringify({ description })
+      body: JSON.stringify({ description }),
+      signal
     });
     return res;
   },
 
-  updateBetaHolds: async (id: string, section_index: number, holds: Hold[]) => {
+  updateBetaHolds: async (id: string, section_index: number, holds: Hold[], signal?: AbortSignal) => {
     const res = await api(`/v1/betadocs/${id}/section/${section_index}/holds`, {
       method: "PUT",
-      body: JSON.stringify({ holds })
+      body: JSON.stringify({ holds }),
+      signal
     });
     return res;
   },
@@ -94,7 +97,7 @@ export const betaApi = {
     return await res.json();
   },
 
-  uploadBetaCanvas: async (id: string, section_index: number, blob: Blob | null) => {
+  uploadBetaCanvas: async (id: string, section_index: number, blob: Blob | null, signal?: AbortSignal) => {
     const formData = new FormData();
     if (blob) {
       formData.append("file", blob, "canvas.png");
@@ -104,6 +107,7 @@ export const betaApi = {
       method: "PUT",
       body: formData,
       credentials: "include",
+      signal
     });
 
     if (!res.ok) {

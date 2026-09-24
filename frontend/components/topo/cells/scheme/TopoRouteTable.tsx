@@ -325,9 +325,9 @@ export function TopoRouteTable({
                   <td className="px-4 py-3 align-middle">
                     <button
                       onClick={() => onSelectRoute(isActive ? null : line.id)}
-                      className={`btn-primary flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-xs border w-full max-w-[120px] ${
-                        isActive 
-                          ? 'btn-primary border-flash-primary' 
+                      className={`flex items-center justify-center gap-2 px-3 py-1.5 rounded-full text-xs border w-full max-w-[120px] ${
+                        isActive
+                          ? 'btn-primary border-flash-primary'
                           : 'btn-ghost border-flash-border hover:border-flash-primary'
                       }`}
                     >
@@ -431,7 +431,7 @@ export function TopoRouteTable({
       </div>
 
       {isMounted && isAddModalOpen && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-flash-background border border-flash-border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
             
             <div className="p-4 border-b border-flash-border/50 flex items-center justify-between bg-black/20">
@@ -545,9 +545,9 @@ export function TopoRouteTable({
 
       {isMounted && openTagsPopover && createPortal(
         <>
-          <div className="fixed inset-0 z-[99998]" onClick={() => setOpenTagsPopover(null)} />
-          <div 
-            className="fixed z-[99999] p-3 bg-[#111] border border-flash-border rounded-xl shadow-2xl min-w-[200px] max-w-[250px] animate-in fade-in duration-100"
+          <div className="fixed inset-0 z-[var(--z-modal)]" onClick={() => setOpenTagsPopover(null)} />
+          <div
+            className="fixed z-[calc(var(--z-modal)+1)] p-3 bg-[#111] border border-flash-border rounded-xl shadow-2xl min-w-[200px] max-w-[250px] animate-in fade-in duration-100"
             style={{ top: openTagsPopover.top, left: openTagsPopover.left, boxShadow: '0 10px 40px rgba(0,0,0,0.8)' }}
           >
             <div className="flex justify-between items-center mb-2">

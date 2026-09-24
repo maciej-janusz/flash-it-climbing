@@ -10,8 +10,10 @@ import { Layers } from 'lucide-react';
 import { Link } from '@/i18n/routing';
 import Image from "next/image";
 import { metadataApi } from "@/lib/api/metadataApi";
+import type { UseZoomPanResult } from '@/hooks/useZoomPan';
+import { ZoomControl } from '@/components/betadocs/viewer/ZoomControl';
 
-export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId: string }) {
+export function ReadOnlyTopoScheme({ item, cragId, zoomPan }: { item: TopoScheme; cragId: string; zoomPan: UseZoomPanResult }) {
   const t = useTranslations("Topo");
   const locale = useLocale();
   const [routes, setRoutes] = useState<Route[]>([]);
@@ -31,20 +33,23 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
     <div className="w-full flex flex-col gap-4 relative">
       {/* 1. Image and SVG */}
       <div className="relative w-full flex justify-center">
-        <div 
+        <div
+          ref={zoomPan.viewportRef}
           className="relative w-full overflow-hidden bg-flash-bg-secondary/20 select-none"
-          style={{ 
+          style={{
             aspectRatio: item.width && item.height ? `${item.width} / ${item.height}` : 'auto',
+            ...zoomPan.viewportStyle,
           }}
         >
-          <Image 
+          <div className="absolute inset-0" style={zoomPan.transformStyle}>
+          <Image
             src={item.image_url}
             alt={t("scheme_alt")}
             fill
             sizes="(min-width: 896px) 896px, 100vw"
             className="object-cover pointer-events-none block"
           />
-          
+
           <svg className="absolute inset-0 w-full h-full z-10 pointer-events-none">
             {item.lines.map((line) => {
               const isActive = line.id === activeRouteId;
@@ -103,8 +108,10 @@ export function ReadOnlyTopoScheme({ item, cragId }: { item: TopoScheme; cragId:
               );
             })}
           </svg>
+          </div>
         </div>
       </div>
+      <ZoomControl zoomPan={zoomPan} />
 
       {/* 2. Routes Table */}
       {item.lines.length > 0 && (

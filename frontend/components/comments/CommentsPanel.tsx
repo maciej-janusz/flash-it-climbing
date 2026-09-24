@@ -16,7 +16,7 @@ export function CommentsPanel({ isOpen, onClose, domain, targetId, onCountChange
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-x-0 bottom-0 z-40 bg-flash-bg overflow-y-auto animate-fade-in" style={{ top: "var(--header-height)" }}>
+    <div className="fixed inset-x-0 bottom-0 z-[var(--z-overlay)] bg-flash-bg overflow-y-auto animate-fade-in" style={{ top: "var(--header-height)" }}>
       <button
         onClick={onClose}
         className="fixed top-6 right-6 z-10 p-2 bg-white/5 hover:bg-white/10 rounded-full text-flash-text-muted hover:text-white transition-colors"

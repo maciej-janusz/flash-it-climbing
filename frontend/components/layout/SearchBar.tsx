@@ -130,6 +130,11 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
     const updateRect = () => {
       if (anchorRef.current) {
         const r = anchorRef.current.getBoundingClientRect();
+        // anchorRect.top: the panel is meant to cover the compact search box in
+        // place (it stops rendering while the panel's open — see the button below —
+        // so nothing is left showing under it) and expand downward from there. That
+        // only reads correctly if the panel's z-index actually clears the header's
+        // (see the z-[var(--z-modal)] on the portal below); it does not on its own.
         setAnchorRect({ top: r.top, left: r.left, width: r.width });
       }
     };
@@ -140,32 +145,42 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
 
   return (
     <div ref={anchorRef} className="relative flex-1 max-w-xl w-full">
-      {!isOpen ? (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="flex md:w-full items-center justify-center md:justify-between gap-2 rounded-full md:rounded-2xl border border-white/5 bg-white/5 p-3 md:px-4 md:py-2.5 text-left text-sm text-flash-text-muted transition-all hover:bg-white/10 hover:border-white/10 shadow-sm"
-        >
-          <div className="flex items-center gap-3">
-            <Search className="w-5 h-5 md:w-4 md:h-4 text-flash-primary opacity-80" />
-            <span className="hidden md:inline">{t('placeholder_all')}</span>
-          </div>
-          <kbd className="hidden md:inline-flex h-5 items-center gap-1 rounded border border-white/10 bg-black/30 px-1.5 font-mono text-[10px] font-medium text-flash-text-disabled">
-            <span className="text-xs">⌘</span>K
-          </kbd>
-        </button>
-      ) : createPortal(
+      {/* Always rendered, even while open — only hidden via `invisible` (which,
+          unlike unmounting or `hidden`, keeps its layout box). The desktop panel
+          below anchors itself to this element's own rect; if it unmounted instead,
+          the wrapper would collapse to zero height the moment it did, and every
+          later resize-triggered remeasurement would then anchor to that collapsed
+          box instead of where the button actually sits. */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        tabIndex={isOpen ? -1 : 0}
+        aria-hidden={isOpen}
+        className={`flex md:w-full items-center justify-center md:justify-between gap-2 rounded-full md:rounded-2xl border border-white/5 bg-white/5 p-3 md:px-4 md:py-2.5 text-left text-sm text-flash-text-muted transition-all hover:bg-white/10 hover:border-white/10 shadow-sm ${isOpen ? "invisible pointer-events-none" : ""}`}
+      >
+        <div className="flex items-center gap-3">
+          <Search className="w-5 h-5 md:w-4 md:h-4 text-flash-primary opacity-80" />
+          <span className="hidden md:inline">{t('placeholder_all')}</span>
+        </div>
+        <kbd className="hidden md:inline-flex h-5 items-center gap-1 rounded border border-white/10 bg-black/30 px-1.5 font-mono text-[10px] font-medium text-flash-text-disabled">
+          <span className="text-xs">⌘</span>K
+        </kbd>
+      </button>
+      {isOpen && createPortal(
         <>
           <div
-            className="md:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm animate-fade-in"
+            className="md:hidden fixed inset-0 z-[var(--z-modal)] bg-black/60 backdrop-blur-sm animate-fade-in"
             onClick={() => setIsOpen(false)}
           />
           <div
             ref={portalRef}
             className={
               isDesktop
-                ? "fixed z-50 rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col"
-                : "fixed inset-x-4 top-[calc(var(--header-height)+0.75rem)] z-50 rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col"
+                // Deliberately covers the header's own search box in place (see the
+                // anchorRect.top comment above) — needs to clear the header's own
+                // z-[var(--z-header)], not just sit in the --z-overlay tier below it.
+                ? "fixed z-[var(--z-modal)] rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col"
+                : "fixed inset-x-4 top-[calc(var(--header-height)+0.75rem)] z-[var(--z-modal)] rounded-[2rem] border border-white/10 bg-black/95 backdrop-blur-md shadow-[0_0_60px_-15px_rgba(0,0,0,1)] animate-slide-down overflow-hidden flex flex-col"
             }
             style={isDesktop && anchorRect ? { top: anchorRect.top, left: anchorRect.left, width: anchorRect.width } : undefined}
           >

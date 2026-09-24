@@ -4,6 +4,8 @@ import { BetaItem, RouteScheme } from '@/types/betadocs';
 import { renderHoldsOnCanvas } from "@/lib/utils/canvas";
 import { getHoldMentionSnippet } from "@/lib/utils/holdMention";
 import { HoldMentionBubble } from './HoldMentionBubble';
+import { ZoomControl } from './ZoomControl';
+import type { UseZoomPanResult } from '@/hooks/useZoomPan';
 import { useTranslations } from 'next-intl';
 
 // Schemes predating the width/height fields store 0; next/image needs a positive box,
@@ -22,15 +24,16 @@ export function ReadOnlyScheme({
   item,
   items,
   holdsOpacity = 1,
+  zoomPan,
 }: {
   item: RouteScheme;
   items?: BetaItem[];
   holdsOpacity?: number;
+  zoomPan: UseZoomPanResult;
 }) {
   const t = useTranslations('BetaDocs');
   const imgRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const [selectedHoldId, setSelectedHoldId] = useState<string | null>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
@@ -90,12 +93,12 @@ export function ReadOnlyScheme({
   useEffect(() => {
     if (!selectedHoldId) return;
     const handlePointerDown = (e: PointerEvent) => {
-      if (containerRef.current?.contains(e.target as Node)) return;
+      if (zoomPan.viewportEl?.contains(e.target as Node)) return;
       setSelectedHoldId(null);
     };
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [selectedHoldId]);
+  }, [selectedHoldId, zoomPan.viewportEl]);
 
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -125,35 +128,40 @@ export function ReadOnlyScheme({
   }
 
   return (
-    <div ref={containerRef} className="relative w-full overflow-hidden bg-black/40">
-      <Image
-        ref={imgRef}
-        src={item.image_url}
-        alt={t('scheme_alt')}
-        width={item.width || FALLBACK_WIDTH}
-        height={item.height || FALLBACK_HEIGHT}
-        sizes={SCHEME_SIZES}
-        onLoad={drawHolds}
-        className="w-full h-auto block"
-      />
-      {item.canvas_url && (
+    <div className="w-full flex flex-col">
+    <div ref={zoomPan.viewportRef} className="relative w-full overflow-hidden bg-black/40" style={zoomPan.viewportStyle}>
+      <div style={zoomPan.transformStyle}>
         <Image
-          src={item.canvas_url}
-          alt={t('drawings_alt')}
-          fill
+          ref={imgRef}
+          src={item.image_url}
+          alt={t('scheme_alt')}
+          width={item.width || FALLBACK_WIDTH}
+          height={item.height || FALLBACK_HEIGHT}
           sizes={SCHEME_SIZES}
-          className="object-cover pointer-events-none"
+          onLoad={drawHolds}
+          className="w-full h-auto block"
         />
-      )}
-      <canvas
-        ref={canvasRef}
-        onClick={handleCanvasClick}
-        className="absolute top-0 left-0 w-full h-full"
-        style={{ opacity: holdsOpacity }}
-      />
-      {selectedHold && bubbleSegments && (
+        {item.canvas_url && (
+          <Image
+            src={item.canvas_url}
+            alt={t('drawings_alt')}
+            fill
+            sizes={SCHEME_SIZES}
+            className="object-cover pointer-events-none"
+          />
+        )}
+        <canvas
+          ref={canvasRef}
+          onClick={handleCanvasClick}
+          className="absolute top-0 left-0 w-full h-full"
+          style={{ opacity: holdsOpacity }}
+        />
+      </div>
+      {selectedHold && bubbleSegments && !zoomPan.isZoomed && (
         <HoldMentionBubble hold={selectedHold} segments={bubbleSegments} containerSize={containerSize} />
       )}
+    </div>
+      <ZoomControl zoomPan={zoomPan} />
     </div>
   );
 }

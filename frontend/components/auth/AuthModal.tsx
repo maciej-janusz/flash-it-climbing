@@ -29,7 +29,7 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center p-4 sm:p-6 overflow-y-auto" style={{ zIndex: 9999 }}>
+    <div className="fixed inset-0 flex items-center justify-center p-4 sm:p-6 overflow-y-auto" style={{ zIndex: "var(--z-modal)" }}>
       <div 
         className="fixed inset-0 bg-black/60 backdrop-blur-sm animate-fade-in"
         onClick={onClose}

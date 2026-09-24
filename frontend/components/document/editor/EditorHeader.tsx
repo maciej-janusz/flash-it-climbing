@@ -10,8 +10,8 @@ interface EditorHeaderProps {
   viewHref?: string;
   documentName: string;
   handleNameChange: (name: string) => void;
-  saveState: 'idle' | 'saving' | 'saved' | 'error';
-  retryFailedTasks: () => void;
+  saveState: 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
+  retryNow: () => void;
   onDelete?: () => void;
 }
 
@@ -21,7 +21,7 @@ export function EditorHeader({
   documentName,
   handleNameChange,
   saveState,
-  retryFailedTasks,
+  retryNow,
   onDelete
 }: EditorHeaderProps) {
   const router = useRouter();
@@ -85,13 +85,14 @@ export function EditorHeader({
             saveState === 'idle' ? "opacity-0 invisible" : "opacity-100 visible",
             saveState === 'saving' ? "bg-flash-primary/10 text-flash-primary border border-flash-primary/20" : "",
             saveState === 'saved' ? "bg-green-500/10 text-green-500 border border-green-500/20" : "",
-            saveState === 'error' ? "bg-red-500/10 text-red-500 border border-red-500/20" : ""
+            saveState === 'error' ? "bg-red-500/10 text-red-500 border border-red-500/20" : "",
+            saveState === 'conflict' ? "bg-amber-500/10 text-amber-500 border border-amber-500/20" : ""
           )}>
             {saveState === 'saving' && <Loader2 className="w-3.5 h-3.5 md:w-4 md:h-4 animate-spin" />}
             {saveState === 'saved' && <CheckCircle2 className="w-3.5 h-3.5 md:w-4 md:h-4" />}
             {saveState === 'error' && (
               <button
-                onClick={retryFailedTasks}
+                onClick={retryNow}
                 className="flex items-center gap-1.5 hover:bg-red-500/20 px-2 py-1 -mx-2 -my-1 rounded-md transition-colors"
                 title={t('header_save_error_hint')}
               >
@@ -99,7 +100,19 @@ export function EditorHeader({
                 <span className="hidden md:inline">{t('header_save_error')}</span>
               </button>
             )}
-            {saveState !== 'error' && (
+            {saveState === 'conflict' && (
+              // A version conflict means our local state is provably stale (see useSaveState) —
+              // unlike a plain error, retrying with the same data isn't safe, only a reload is.
+              <button
+                onClick={() => window.location.reload()}
+                className="flex items-center gap-1.5 hover:bg-amber-500/20 px-2 py-1 -mx-2 -my-1 rounded-md transition-colors"
+                title={t('header_save_conflict_hint')}
+              >
+                <AlertCircle className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                <span className="hidden md:inline">{t('header_save_conflict')}</span>
+              </button>
+            )}
+            {saveState !== 'error' && saveState !== 'conflict' && (
               <span className="hidden md:inline">
                 {saveState === 'saving' && t('header_saving')}
                 {saveState === 'saved' && t('header_saved')}

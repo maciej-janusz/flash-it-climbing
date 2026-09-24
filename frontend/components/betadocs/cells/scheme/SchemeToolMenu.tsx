@@ -15,7 +15,7 @@ interface SchemeToolMenuProps {
 export function SchemeToolMenu({ mode, setMode, onClearAll, onExitEdit }: SchemeToolMenuProps) {
   const t = useTranslations('BetaDocs');
   return (
-    <div className="fixed z-[9999] top-[calc(var(--header-height)+0.75rem)] inset-x-0 mx-auto w-max max-w-[calc(100vw-2rem)] md:w-max md:inset-x-auto md:mx-0 md:left-6 md:top-[calc(var(--header-height)+0.75rem)] md:translate-x-0 flex flex-row md:flex-col gap-2 bg-flash-bg-secondary/70 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-2xl p-2 shadow-2xl animate-fade-in overflow-x-auto md:overflow-visible items-center justify-start [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="fixed z-[var(--z-toolbar)] top-[calc(var(--header-height)+0.75rem)] inset-x-0 mx-auto w-max max-w-[calc(100vw-2rem)] md:w-max md:inset-x-auto md:mx-0 md:left-6 md:top-[calc(var(--header-height)+0.75rem)] md:translate-x-0 flex flex-row md:flex-col gap-2 bg-flash-bg-secondary/70 backdrop-blur-xl border border-white/10 rounded-[2rem] md:rounded-2xl p-2 shadow-2xl animate-fade-in overflow-x-auto md:overflow-visible items-center justify-start [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <ToolbarBtn active={mode === 'add-hold'} onClick={() => setMode('add-hold')} icon={<CircleDot />} title={t('scheme_menu_add_holds')} />
       <ToolbarBtn active={mode === 'edit-hold'} onClick={() => setMode('edit-hold')} icon={<MousePointer2 />} title={t('scheme_menu_edit')} />
       <ToolbarBtn active={mode === 'delete-hold'} onClick={() => setMode('delete-hold')} icon={<Trash2 />} title={t('scheme_menu_delete_hold')} />

@@ -31,9 +31,10 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
     },
     extraFieldSavers: [
       {
+        key: 'holds',
         matches: (partial) => 'holds' in partial && (partial as Partial<RouteScheme>).holds !== undefined,
-        save: (documentId, sectionIndex, partial) =>
-          betaApi.updateBetaHolds(documentId, sectionIndex, (partial as Partial<RouteScheme>).holds!),
+        save: (documentId, sectionIndex, partial, signal) =>
+          betaApi.updateBetaHolds(documentId, sectionIndex, (partial as Partial<RouteScheme>).holds!, signal),
       },
     ],
     deleteDialog: {

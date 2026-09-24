@@ -14,16 +14,31 @@ export interface Toast {
 
 let toastListeners: ((toasts: Toast[]) => void)[] = [];
 let toasts: Toast[] = [];
+const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+const scheduleDismiss = (id: string) => {
+  const existingTimer = toastTimers.get(id);
+  if (existingTimer) clearTimeout(existingTimer);
+  toastTimers.set(id, setTimeout(() => {
+    toasts = toasts.filter((t) => t.id !== id);
+    toastTimers.delete(id);
+    toastListeners.forEach((listener) => listener(toasts));
+  }, 5000));
+};
 
 export const showToast = (message: string, type: ToastType = "info", onClick?: () => void) => {
+  // Repeated failures (e.g. autosave retries on a flaky connection) shouldn't stack
+  // duplicate toasts — refresh the existing one's lifetime instead of piling on new ones.
+  const existing = toasts.find((t) => t.message === message && t.type === type);
+  if (existing) {
+    scheduleDismiss(existing.id);
+    return;
+  }
+
   const id = Math.random().toString(36).substring(2, 9);
   toasts = [...toasts, { id, message, type, onClick }];
   toastListeners.forEach((listener) => listener(toasts));
-  
-  setTimeout(() => {
-    toasts = toasts.filter((t) => t.id !== id);
-    toastListeners.forEach((listener) => listener(toasts));
-  }, 5000);
+  scheduleDismiss(id);
 };
 
 export function ToastContainer() {
@@ -40,7 +55,7 @@ export function ToastContainer() {
   return (
     // Pinned to both edges on phones: anchoring only to the right with a 300px
     // minimum pushed the toast off the left of a 320px screen.
-    <div className="fixed bottom-4 inset-x-4 sm:bottom-8 sm:right-8 sm:left-auto sm:inset-x-auto z-[999999] flex flex-col gap-3 pointer-events-none">
+    <div className="fixed bottom-4 inset-x-4 sm:bottom-8 sm:right-8 sm:left-auto sm:inset-x-auto z-[var(--z-toast)] flex flex-col gap-3 pointer-events-none">
       {activeToasts.map((toast) => (
         <div
           key={toast.id}

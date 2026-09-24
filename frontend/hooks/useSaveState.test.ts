@@ -1,0 +1,220 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import { useSaveState } from './useSaveState';
+import { ApiError } from '@/lib/api/api';
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (err: unknown) => void;
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
+// Advances fake timers *and* lets already-pending microtasks (promise .then chains) settle
+// in between — plain vi.advanceTimersByTime doesn't flush microtasks, which is what our
+// queue's success/failure handlers run on.
+const tick = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+describe('useSaveState', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('runs a field save and settles saving -> saved -> idle', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const d = deferred<string>();
+
+    let savePromise!: Promise<string>;
+    act(() => {
+      savePromise = result.current.saveField('name', async () => d.promise);
+    });
+
+    expect(result.current.saveState).toBe('saving');
+    expect(result.current.pendingCount).toBe(1);
+
+    await act(async () => {
+      d.resolve('ok');
+      await savePromise;
+    });
+
+    expect(result.current.saveState).toBe('saved');
+    expect(result.current.pendingCount).toBe(0);
+
+    await tick(2500);
+    expect(result.current.saveState).toBe('idle');
+  });
+
+  it('a newer save for the same key aborts one already in flight and both callers resolve to the latest value', async () => {
+    const { result } = renderHook(() => useSaveState());
+
+    const firstGate = deferred<void>();
+    const firstRun = vi.fn((signal: AbortSignal) => new Promise<string>((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      firstGate.promise.then(() => resolve('first-value'));
+    }));
+    const secondRun = vi.fn(async () => 'second-value');
+
+    let p1!: Promise<string>;
+    let p2!: Promise<string>;
+    act(() => { p1 = result.current.saveField('text:0', firstRun); });
+    expect(firstRun).toHaveBeenCalledTimes(1);
+
+    act(() => { p2 = result.current.saveField('text:0', secondRun); });
+    expect(secondRun).toHaveBeenCalledTimes(1); // started immediately, didn't wait for the first to finish
+
+    await tick(0);
+
+    await expect(p1).resolves.toBe('second-value');
+    await expect(p2).resolves.toBe('second-value');
+    expect(result.current.pendingCount).toBe(0);
+  });
+
+  it('a save for a different key is not blocked by a cooling-down failure on another key', async () => {
+    const { result } = renderHook(() => useSaveState());
+
+    const runA = vi.fn(async () => { throw new Error('network down'); });
+    act(() => { result.current.saveField('text:1', runA).catch(() => {}); });
+    await tick(0);
+
+    expect(runA).toHaveBeenCalledTimes(1);
+    expect(result.current.saveState).toBe('error');
+    expect(result.current.pendingCount).toBe(1);
+
+    const runB = vi.fn(async () => 'b-ok');
+    act(() => { result.current.saveField('text:2', runB); });
+    await tick(0);
+
+    expect(runB).toHaveBeenCalledTimes(1);
+    expect(result.current.pendingCount).toBe(1); // only text:1 remains
+
+    await tick(5000); // auto-retry timer
+    expect(runA).toHaveBeenCalledTimes(2);
+  });
+
+  it('regression: an unrelated successful save does not mask a still-pending failure', async () => {
+    // This is the exact bug fixed earlier: saveState/pendingCount must reflect the queue
+    // as a whole, not just whichever save last happened to settle.
+    const { result } = renderHook(() => useSaveState());
+
+    const runA = vi.fn(async () => { throw new Error('fails'); });
+    act(() => { result.current.saveField('text:1', runA).catch(() => {}); });
+    await tick(0);
+    expect(result.current.saveState).toBe('error');
+
+    const runB = vi.fn(async () => 'ok');
+    let pB!: Promise<string>;
+    act(() => { pB = result.current.saveField('text:2', runB); });
+    await act(async () => { await pB; });
+
+    expect(result.current.saveState).toBe('error');
+    expect(result.current.pendingCount).toBe(1);
+  });
+
+  it('a failed structural op blocks later structural and field saves until it resolves', async () => {
+    const { result } = renderHook(() => useSaveState());
+
+    const structRun = vi.fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce('done');
+
+    act(() => { result.current.saveStructural(structRun).catch(() => {}); });
+    await tick(0);
+    expect(structRun).toHaveBeenCalledTimes(1);
+    expect(result.current.saveState).toBe('error');
+
+    const fieldRun = vi.fn(async () => 'field-ok');
+    act(() => { result.current.saveField('text:0', fieldRun); });
+    await tick(0);
+    expect(fieldRun).not.toHaveBeenCalled(); // stuck behind the structural op
+
+    await tick(5000); // auto-retry of the structural op
+    expect(structRun).toHaveBeenCalledTimes(2);
+
+    await tick(0);
+    expect(fieldRun).toHaveBeenCalledTimes(1); // unblocked now that it succeeded
+  });
+
+  it('a 409 on a structural op freezes the whole queue and retryNow becomes a no-op', async () => {
+    const { result } = renderHook(() => useSaveState());
+
+    const structRun = vi.fn(async () => { throw new ApiError('DOCUMENT_VERSION_CONFLICT', 409); });
+    act(() => { result.current.saveStructural(structRun).catch(() => {}); });
+    await tick(0);
+
+    expect(result.current.saveState).toBe('conflict');
+
+    const fieldRun = vi.fn(async () => 'x');
+    act(() => { result.current.saveField('text:0', fieldRun); });
+    await tick(10000);
+    expect(fieldRun).not.toHaveBeenCalled();
+
+    act(() => { result.current.retryNow(); });
+    await tick(0);
+    expect(structRun).toHaveBeenCalledTimes(1); // retryNow does nothing while in conflict
+    expect(result.current.saveState).toBe('conflict');
+  });
+
+  it('a validation error (400/422) drops the entry instead of retrying', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const runA = vi.fn(async () => { throw new ApiError('BETA_NAME_ALREADY_EXISTS', 400); });
+
+    let p!: Promise<unknown>;
+    act(() => { p = result.current.saveField('name', runA).catch(e => e); });
+    await act(async () => { await p; });
+
+    expect(result.current.pendingCount).toBe(0);
+    expect(result.current.saveState).not.toBe('error');
+
+    await tick(5000);
+    expect(runA).toHaveBeenCalledTimes(1); // never retried
+  });
+
+  it('caps auto-retries at MAX_RETRIES and re-arms them on manual retryNow', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const runA = vi.fn(async () => { throw new Error('down'); });
+
+    act(() => { result.current.saveField('name', runA).catch(() => {}); });
+    await tick(0);
+    expect(runA).toHaveBeenCalledTimes(1);
+
+    await tick(5000);
+    await tick(5000);
+    await tick(5000);
+    expect(runA).toHaveBeenCalledTimes(4); // 1 initial + 3 auto-retries
+
+    await tick(20000);
+    expect(runA).toHaveBeenCalledTimes(4); // capped — no more automatic attempts
+
+    act(() => { result.current.retryNow(); });
+    await tick(0);
+    expect(runA).toHaveBeenCalledTimes(5); // manual retry re-arms the counter
+  });
+
+  it('warns on beforeunload while something is pending, and stops once settled', async () => {
+    const { result } = renderHook(() => useSaveState());
+
+    const dispatch = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(dispatch()).toBe(false);
+
+    const d = deferred<string>();
+    let savePromise!: Promise<string>;
+    act(() => { savePromise = result.current.saveField('name', () => d.promise); });
+    expect(dispatch()).toBe(true);
+
+    await act(async () => {
+      d.resolve('ok');
+      await savePromise;
+    });
+    expect(result.current.pendingCount).toBe(0);
+    expect(dispatch()).toBe(false);
+  });
+});

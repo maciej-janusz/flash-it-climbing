@@ -31,6 +31,32 @@
      value. Change it here and the whole set moves together; nothing repeats the
      number, so nothing can drift out of sync with it. */
   --header-height: 96px;
+
+  /* The shared z-index scale for every overlay-ish piece of chrome in the app —
+     back to front, each tier 100 apart so there's room to insert one later without
+     renumbering everything else. Every fixed/portaled overlay should reference one
+     of these tokens instead of hand-picking a number: that's what let the search
+     panel silently end up rendering behind the header/menu after only the header's
+     own number got bumped in isolation. Add a new tier here, in this comment, and
+     nowhere else, the same way --header-height works.
+       --z-toolbar : in-page floating editor toolbars (scheme editor tool menus)
+       --z-banner  : passive, low-urgency banners (cookie consent)
+       --z-overlay : full-viewport navigation overlays (mobile menu, comments panel)
+       --z-header  : the sticky site header — above --z-overlay on purpose: the
+                     header stays painted on top of a full-screen overlay it
+                     triggered (e.g. the mobile menu), so its own close/search
+                     controls in that same row stay visible and clickable
+       --z-modal   : blocking dialogs and popovers (confirm/report/auth modals, the
+                     add-route modal, the formations/styles tags popover, the
+                     search panel — it's deliberately drawn covering the header's
+                     own search box, so it has to clear --z-header too)
+       --z-toast   : toast notifications — always the topmost layer */
+  --z-toolbar: 400;
+  --z-banner: 450;
+  --z-overlay: 500;
+  --z-header: 600;
+  --z-modal: 700;
+  --z-toast: 800;
 }
 
 body {
