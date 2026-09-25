@@ -172,6 +172,7 @@ class BetaDocsCoreService(BetaDocsBaseService):
         if isinstance(new_item, RouteMedia) and isinstance(new_item.content, VideoMedia):
             from app.services.streaming import StreamingService
             metadata = await StreamingService.extract_video_metadata(new_item.content.video_url)
+            new_item.content.video_url = metadata["video_url"]
             new_item.content.thumbnail_url = metadata.get("thumbnail_url") or ""
             new_item.content.duration_seconds = metadata.get("duration_seconds", 0)
 

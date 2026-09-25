@@ -8,6 +8,8 @@ import { useFileDrop } from '@/hooks/useFileDrop';
 import { useTranslations } from "next-intl";
 
 import { MediaItemLike } from '@/components/document/types';
+import { VideoPlayer } from '@/components/document/VideoPlayer';
+import { parseVideoUrl } from '@/lib/utils/videoEmbed';
 
 interface MediaCellProps {
   namespace?: string;
@@ -17,22 +19,6 @@ interface MediaCellProps {
   onChange?: (data: MediaItemLike) => void;
   onMediaUpload?: (file: File) => Promise<{ url: string, width: number, height: number } | null>;
   onVideoUpdate?: (url: string) => Promise<{ video_url: string } | null>;
-}
-
-function getEmbedUrl(url: string) {
-  // YouTube
-  const ytRegExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const ytMatch = url.match(ytRegExp);
-  if (ytMatch && ytMatch[2].length === 11) {
-    return `https://www.youtube.com/embed/${ytMatch[2]}`;
-  }
-  // Vimeo
-  const vimeoRegExp = /(?:www\.|player\.)?vimeo.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)(?:[a-zA-Z0-9_\-]+)?/i;
-  const vimeoMatch = url.match(vimeoRegExp);
-  if (vimeoMatch && vimeoMatch[1]) {
-    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
-  }
-  return null; // fallback
 }
 
 export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, initialData, onChange, onMediaUpload, onVideoUpdate }: MediaCellProps) {
@@ -133,11 +119,7 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
     const url = videoInput.trim();
     if (!url) return;
     
-    // Quick validation
-    const ytRegExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const vimeoRegExp = /(?:www\.|player\.)?vimeo.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)(?:[a-zA-Z0-9_\-]+)?/i;
-    
-    if (!url.match(ytRegExp) && !url.match(vimeoRegExp)) {
+    if (!parseVideoUrl(url)) {
       toast.error(t('media_err_video_link'));
       return;
     }
@@ -218,7 +200,7 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
                   type="text" 
                   value={videoInput}
                   onChange={e => setVideoInput(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=..."
+                  placeholder={t('media_video_placeholder')}
                   className="flex-1 bg-flash-bg-secondary border border-flash-border rounded-lg px-4 py-2 text-sm text-flash-text focus:outline-none focus:border-flash-primary"
                   autoFocus
                 />
@@ -268,13 +250,8 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
                 alt="Media content"
                 className="max-w-full h-auto max-h-[70vh] object-contain rounded-none md:rounded-xl block"
               />
-            ) : getEmbedUrl(mediaUrl) && (
-              <iframe 
-                src={getEmbedUrl(mediaUrl)!} 
-                className={cn("w-full aspect-video rounded-none md:rounded-xl border-0", !isFocused && "pointer-events-none")}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                allowFullScreen
-              />
+            ) : (
+              <VideoPlayer url={mediaUrl} interactive={isFocused} className="rounded-none md:rounded-xl" />
             )}
           </div>
         </div>

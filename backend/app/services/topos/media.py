@@ -48,7 +48,7 @@ class ToposMediaService(ToposBaseService):
             
         metadata = await StreamingService.extract_video_metadata(payload.video_url)
         item.content = VideoMedia(
-            video_url=payload.video_url, 
+            video_url=metadata["video_url"],
             thumbnail_url=metadata.get("thumbnail_url") or "",
             duration_seconds=metadata.get("duration_seconds", 0)
         )

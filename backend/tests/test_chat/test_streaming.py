@@ -67,3 +67,38 @@ async def test_extract_vimeo_network_error(mock_get):
         await StreamingService.extract_video_metadata("https://vimeo.com/12345")
     assert exc.value.status_code == 400
     assert exc.value.detail == "VIMEO_CONNECTION_FAILED"
+
+@pytest.mark.asyncio
+async def test_extract_spoofed_host_is_unsupported():
+    with pytest.raises(HTTPException) as exc:
+        await StreamingService.extract_video_metadata("https://evil.com/?v=youtube.com")
+    assert exc.value.detail == "UNSUPPORTED_VIDEO_PLATFORM"
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("url, expected", [
+    ("https://www.instagram.com/reel/C8QwN1dy0qR/", "https://www.instagram.com/reel/C8QwN1dy0qR/"),
+    ("https://www.instagram.com/reel/C8QwN1dy0qR/?igsh=MWx0bG9kZ2Zk", "https://www.instagram.com/reel/C8QwN1dy0qR/"),
+    ("https://instagram.com/reels/C8QwN1dy0qR", "https://www.instagram.com/reel/C8QwN1dy0qR/"),
+    ("https://m.instagram.com/p/C8Qw-N1_y0q/?utm_source=ig_web", "https://www.instagram.com/p/C8Qw-N1_y0q/"),
+    ("https://www.instagram.com/some.climber/reel/C8QwN1dy0qR/", "https://www.instagram.com/reel/C8QwN1dy0qR/"),
+    ("  https://www.instagram.com/p/C8QwN1dy0qR/  ", "https://www.instagram.com/p/C8QwN1dy0qR/"),
+])
+async def test_extract_instagram_valid(url, expected):
+    with patch("httpx.AsyncClient.get") as mock_get:
+        result = await StreamingService.extract_video_metadata(url)
+        mock_get.assert_not_called()
+
+    assert result == {"video_url": expected, "thumbnail_url": "", "duration_seconds": 0}
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("url", [
+    "https://www.instagram.com/some.climber/",
+    "https://www.instagram.com/reel/",
+    "https://www.instagram.com/stories/some.climber/123/",
+    "ftp://www.instagram.com/reel/C8QwN1dy0qR/",
+])
+async def test_extract_instagram_invalid(url):
+    with pytest.raises(HTTPException) as exc:
+        await StreamingService.extract_video_metadata(url)
+    assert exc.value.status_code == 400
+    assert exc.value.detail == "INVALID_INSTAGRAM_URL"

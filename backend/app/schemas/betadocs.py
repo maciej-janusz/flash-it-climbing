@@ -88,7 +88,7 @@ class ImageMediaCreate(BasicModel):
 class VideoMediaCreate(BasicModel):
     """Only the platform URL; thumbnail and duration are resolved from the provider."""
     media_type: Literal[MediaType.VIDEO] = MediaType.VIDEO
-    video_url: str = Field(..., max_length=2048, description="YouTube or Vimeo URL")
+    video_url: str = Field(..., max_length=2048, description="YouTube, Vimeo or Instagram URL")
 
     def to_content(self) -> VideoMedia:
         return VideoMedia(video_url=self.video_url, thumbnail_url="", duration_seconds=0)

@@ -40,6 +40,10 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
   const t = useTranslations('SearchBar');
 
   useEffect(() => {
+    // Responses can land out of order (a slow "ma" after a fast "marie", or a routes
+    // request after switching to crags) — only the latest query/tab may write results.
+    let stale = false;
+
     async function performSearch() {
       const q = debouncedQuery.trim();
       if (q.length < 2) {
@@ -51,21 +55,19 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
       setLoading(true);
       setSearched(true);
       try {
-        if (tab === "routes") {
-          const data = await routebaseApi.searchRoutes(q);
-          setResults(data);
-        } else {
-          const data = await routebaseApi.searchCrags(q);
-          setResults(data);
-        }
+        const data = tab === "routes"
+          ? await routebaseApi.searchRoutes(q)
+          : await routebaseApi.searchCrags(q);
+        if (!stale) setResults(data);
       } catch (err) {
         console.error("Search failed:", err);
-        setResults([]);
+        if (!stale) setResults([]);
       } finally {
-        setLoading(false);
+        if (!stale) setLoading(false);
       }
     }
     performSearch();
+    return () => { stale = true; };
   }, [debouncedQuery, tab]);
 
   useEffect(() => {

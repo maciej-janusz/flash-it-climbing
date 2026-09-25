@@ -194,6 +194,44 @@ describe('useSaveState', () => {
     expect(runA).toHaveBeenCalledTimes(5); // manual retry re-arms the counter
   });
 
+  it('a structural op keeps its caller waiting through transient failures and resolves once a retry lands', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const structRun = vi.fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce('landed');
+    const settled = vi.fn();
+
+    act(() => { result.current.saveStructural(structRun).then(v => settled('ok', v), e => settled('err', e)); });
+    await tick(0);
+    expect(result.current.saveState).toBe('error');
+    expect(settled).not.toHaveBeenCalled();
+
+    await tick(5000);
+    expect(settled).toHaveBeenCalledWith('ok', 'landed');
+  });
+
+  it('a structural op rejects its caller once dropped by a validation error', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const err = new ApiError('INVALID_SECTION_INDEX', 400);
+    const settled = vi.fn();
+
+    act(() => { result.current.saveStructural(async () => { throw err; }).then(v => settled('ok', v), e => settled('err', e)); });
+    await tick(0);
+
+    expect(settled).toHaveBeenCalledWith('err', err);
+    expect(result.current.pendingCount).toBe(0);
+  });
+
+  it('a field save still rejects its caller on every transient failure', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const settled = vi.fn();
+
+    act(() => { result.current.saveField('name', async () => { throw new Error('network'); }).catch(settled); });
+    await tick(0);
+
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
   it('warns on beforeunload while something is pending, and stops once settled', async () => {
     const { result } = renderHook(() => useSaveState());
 

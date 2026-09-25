@@ -28,7 +28,11 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
   useEffect(() => {
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
     const wsUrl = baseUrl.replace(/^http/, 'ws') + '/v1/chat/ws';
-    
+    // Set on cleanup: close() below fires onclose asynchronously, which must not schedule
+    // a reconnect for a conversation we've already left (it would leave a second,
+    // orphaned connection registered server-side).
+    let disposed = false;
+
     const connect = () => {
       const socket = new WebSocket(wsUrl);
       ws.current = socket;
@@ -90,6 +94,7 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
 
       socket.onclose = () => {
         setIsConnected(false);
+        if (disposed) return;
         if (reconnectAttempts.current < MAX_RECONNECT_ATTEMPTS) {
           const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 30000);
           reconnectTimeoutRef.current = setTimeout(() => {
@@ -103,6 +108,7 @@ export function useChat({ conversationId, initialMessages, recipientId, currentU
     connect();
 
     return () => {
+      disposed = true;
       if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
       ws.current?.close();
     };

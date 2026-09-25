@@ -2,11 +2,12 @@
 
 import { Link, usePathname } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { Flag, Upload } from "lucide-react";
+import { Flag, Mail, Upload } from "lucide-react";
 
 const SECTIONS = [
   { href: "/admin/reports", key: "nav_reports", Icon: Flag },
   { href: "/admin/routes", key: "nav_routes", Icon: Upload },
+  { href: "/admin/notifications", key: "nav_notifications", Icon: Mail },
 ] as const;
 
 export function AdminNav() {

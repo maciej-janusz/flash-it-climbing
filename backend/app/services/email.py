@@ -55,3 +55,38 @@ class EmailService:
             logger.info(f"Password reset email sent to {email}. Response: {response}")
         except Exception as e:
             logger.error(f"Failed to send password reset email to {email}: {e}")
+
+    @staticmethod
+    async def send_bulk_notification(subject: str, body_html: str, recipients: list[str]):
+        settings = get_settings()
+        resend.api_key = settings.resend_api_key
+
+        params_template: resend.Emails.SendParams = {
+            "from": settings.email_from,
+            "subject": subject,
+            "html": body_html,
+        }
+
+        sent_count = 0
+        failed_emails: list[str] = []
+
+        # Sent one-by-one in small chunks with a pause between them to stay under
+        # Resend's per-second rate limit instead of firing the whole list at once.
+        chunk_size = 10
+        for i in range(0, len(recipients), chunk_size):
+            chunk = recipients[i : i + chunk_size]
+            for email in chunk:
+                try:
+                    await asyncio.to_thread(resend.Emails.send, {**params_template, "to": [email]})
+                    sent_count += 1
+                except Exception as e:
+                    failed_emails.append(email)
+                    logger.error(f"Failed to send admin notification email to {email}: {e}")
+            if i + chunk_size < len(recipients):
+                await asyncio.sleep(1)
+
+        logger.info(
+            f"Admin notification broadcast finished: {sent_count} sent, {len(failed_emails)} failed."
+        )
+        if failed_emails:
+            logger.error(f"Admin notification failed recipients: {failed_emails}")

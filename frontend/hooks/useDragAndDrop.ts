@@ -43,7 +43,10 @@ export function useDragAndDrop<T>(
   };
 
   const commitDrop = useCallback(async (oldIndex: number, newIndex: number) => {
-    const newItems = [...itemsRef.current];
+    // Snapshot before the optimistic update — by the time onReorder rejects, the effect
+    // above has already synced itemsRef to the reordered list.
+    const previousItems = itemsRef.current;
+    const newItems = [...previousItems];
     const [draggedItem] = newItems.splice(oldIndex, 1);
     newItems.splice(newIndex, 0, draggedItem);
     setItems(newItems);
@@ -52,8 +55,7 @@ export function useDragAndDrop<T>(
       await onReorder(oldIndex, newIndex);
     } catch (err) {
       console.error("Failed to reorder:", err);
-      // Revert if failed
-      setItems(itemsRef.current);
+      setItems(previousItems);
     }
   }, [onReorder, setItems]);
 

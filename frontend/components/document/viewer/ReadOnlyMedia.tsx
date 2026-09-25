@@ -1,5 +1,7 @@
 import { MediaItemLike } from '@/components/document/types';
 import Image from "next/image";
+import { VideoPlayer } from '@/components/document/VideoPlayer';
+import { parseVideoUrl } from '@/lib/utils/videoEmbed';
 import { useTranslations } from 'next-intl';
 
 export function ReadOnlyMedia({ item }: { item: MediaItemLike }) {
@@ -7,7 +9,7 @@ export function ReadOnlyMedia({ item }: { item: MediaItemLike }) {
   const t = useTranslations('BetaDocs');
 
   const hasImage = content.media_type === 'image' && typeof content.url === 'string' && content.url.trim() !== '' && content.url !== 'string';
-  const hasVideo = content.media_type === 'video' && typeof content.video_url === 'string' && content.video_url.trim() !== '';
+  const hasVideo = content.media_type === 'video' && typeof content.video_url === 'string' && parseVideoUrl(content.video_url) !== null;
 
   return (
     <div className="w-full">
@@ -23,16 +25,8 @@ export function ReadOnlyMedia({ item }: { item: MediaItemLike }) {
           />
         </div>
       ) : hasVideo ? (
-        <div className="aspect-video bg-black/50 overflow-hidden flex items-center justify-center">
-          {content.video_url!.includes('youtube') || content.video_url!.includes('youtu.be') ? (
-            <iframe
-              src={content.video_url!.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/')}
-              className="w-full h-full border-0"
-              allowFullScreen
-            />
-          ) : (
-            <video src={content.video_url} controls className="w-full h-full" />
-          )}
+        <div className="bg-black/50 overflow-hidden">
+          <VideoPlayer url={content.video_url!} />
         </div>
       ) : content.media_type === 'video' ? (
         <div className="p-5 md:p-8 flex items-center justify-center min-h-[140px]">

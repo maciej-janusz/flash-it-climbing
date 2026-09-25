@@ -180,9 +180,11 @@ export function TopoRouteTable({
 
   const removeLine = async (lineId: string) => {
     setPendingRemoveLineId(null);
-    const newLines = scheme.lines.filter(l => l.id !== lineId);
-    
-    newLines.forEach((l, idx) => { l.number = idx + 1; });
+    // New objects, not in-place renumbering — the lines are shared with `scheme`, which
+    // is what the catch below reverts to.
+    const newLines = scheme.lines
+      .filter(l => l.id !== lineId)
+      .map((l, idx) => ({ ...l, number: idx + 1 }));
     
     const updatedScheme = { ...scheme, lines: newLines };
     onSchemeUpdated(updatedScheme);

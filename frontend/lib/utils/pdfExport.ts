@@ -100,6 +100,7 @@ export function slugify(name: string): string {
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
+    .replace(/ł/g, "l") // ł has no NFKD decomposition, so the diacritic strip above misses it
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return slug || "document";

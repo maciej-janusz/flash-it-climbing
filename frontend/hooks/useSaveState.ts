@@ -24,7 +24,8 @@ interface QueueEntry {
 let uidCounter = 0;
 const nextUid = () => `__unkeyed_${++uidCounter}`;
 
-const isValidationError = (err: unknown) => err instanceof ApiError && (err.status === 422 || err.status === 400);
+/** A 400/422 drops the entry for good; any other failure stays queued and is retried. */
+export const isValidationError = (err: unknown) => err instanceof ApiError && (err.status === 422 || err.status === 400);
 const isConflictError = (err: unknown) => err instanceof ApiError && err.status === 409;
 const isAbortError = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
 
@@ -42,7 +43,8 @@ const isAbortError = (err: unknown) => err instanceof DOMException && err.name =
  * - 'structural' : add/delete/reorder section. Never coalesced. If one fails, it blocks
  *              everything queued after it (own retry included) — everything else's
  *              indices assume it already landed, so nothing downstream is safe to send
- *              until it resolves. A 409 (DOCUMENT_VERSION_CONFLICT) means blind retry is
+ *              until it resolves. Its promise settles only on the final outcome: it
+ *              resolves once a retry lands, and rejects only on 400/422 (dropped) or 409. A 409 (DOCUMENT_VERSION_CONFLICT) means blind retry is
  *              actively unsafe (our own view of the document may be stale), so that stops
  *              retrying entirely and freezes the queue — the header surfaces this distinctly.
  * - 'upload' : unkeyed, queued in order, never blocks anything else.
@@ -117,15 +119,21 @@ export function useSaveState() {
       return;
     }
 
-    entry.waiters.forEach(w => w.reject(err));
-    entry.waiters = [];
-
     if (isValidationError(err)) {
       // Retrying won't help — the value itself is invalid, not the connection.
+      entry.waiters.forEach(w => w.reject(err));
       pendingRef.current.delete(key);
       syncPendingCount();
       drain();
       return;
+    }
+
+    // A structural op stays queued and is retried until it lands, so its callers keep
+    // waiting for that final outcome — rejecting them now would make them undo a change
+    // the server is still going to apply. Field/upload callers hear about each failure.
+    if (entry.kind !== 'structural') {
+      entry.waiters.forEach(w => w.reject(err));
+      entry.waiters = [];
     }
 
     entry.failedAt = Date.now();

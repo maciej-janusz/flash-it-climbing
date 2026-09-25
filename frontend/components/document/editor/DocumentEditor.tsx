@@ -10,7 +10,7 @@ import { SortableSection } from './SortableSection';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import type { SectionType, DescItemLike } from '../types';
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
-import { useSaveState } from '@/hooks/useSaveState';
+import { useSaveState, isValidationError } from '@/hooks/useSaveState';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -22,6 +22,10 @@ function cn(...inputs: ClassValue[]) {
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 9);
+
+// Mirrors MAX_SECTIONS_PER_DOCUMENT in the backend's betadocs/topos services — checked up
+// front so an optimistic add never has to be rolled back for hitting the limit.
+const MAX_SECTIONS = 100;
 
 export interface FieldSaver<Item> {
   key: string;
@@ -173,6 +177,31 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     });
   }, []);
 
+  // One failure policy for every structural op (add/delete/reorder). saveStructural keeps
+  // retrying transient failures until they land and only rejects once an op is settled
+  // for good: a 400/422 means it was dropped — undo its optimistic change and say so; a
+  // 409 froze the queue and is surfaced by the conflict toast above (the document needs
+  // a reload either way), so the UI is left as is. Returns undefined when it didn't land.
+  const runStructural = async <T,>(run: () => Promise<T>, onDropped: () => void, failKey: string): Promise<T | undefined> => {
+    try {
+      return await saveStructural(run);
+    } catch (err) {
+      console.error(`Structural save failed (${failKey}):`, err);
+      if (isValidationError(err)) {
+        onDropped();
+        toast.error(t(failKey));
+      }
+      return undefined;
+    }
+  };
+
+  const moveSection = (list: DocumentSection<Item>[], from: number, to: number) => {
+    const next = [...list];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    return next;
+  };
+
   const {
     draggedIndex,
     dragOverIndex,
@@ -184,44 +213,63 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     sections,
     setSections,
     async (oldIndex, newIndex) => {
-      await saveStructural(() => config.api.reorderSection(documentId, oldIndex, newIndex));
+      // useDragAndDrop already applied the move; runStructural never rejects, so its own
+      // revert stays unused and a dropped reorder is undone here instead.
+      await runStructural(
+        () => config.api.reorderSection(documentId, oldIndex, newIndex),
+        () => setSections(prev => moveSection(prev, newIndex, oldIndex)),
+        'section_reorder_failed',
+      );
     }
   );
 
   const addSection = async (type: SectionType) => {
-    const newData = config.defaultItemFor(type);
-    try {
-      const addedItem = await saveStructural(() => config.api.addSection(documentId, -1, newData));
-      const newId = generateId();
-      setSections(prev => [...prev, { id: newId, type, data: addedItem }]);
-      setFocusedId(newId);
-    } catch (err) {
-      console.error("Failed to add section:", err);
-      toast.error(t('section_add_failed'));
-    }
+    if (sectionsRef.current.length >= MAX_SECTIONS) return;
+    const data = config.defaultItemFor(type);
+    const newId = generateId();
+    // Optimistic, like delete/reorder. It's appended at the end, and the queue holds every
+    // later save until the add lands, so edits made in the new section right away already
+    // target the right index. Only ref_id comes from the server.
+    setSections(prev => [...prev, { id: newId, type, data }]);
+    setFocusedId(newId);
+
+    const added = await runStructural(
+      () => config.api.addSection(documentId, -1, data),
+      () => {
+        setSections(prev => prev.filter(s => s.id !== newId));
+        setFocusedId(prev => (prev === newId ? null : prev));
+      },
+      'section_add_failed',
+    );
+    if (added === undefined) return;
+    // Patch in ref_id alone — the rest of `data` may already hold the user's edits.
+    setSections(prev => prev.map(s => (s.id === newId ? { ...s, data: { ...s.data, ref_id: added.ref_id } } : s)));
   };
 
-  const debouncedTextSave = useDebouncedCallback((id: string, description: string) => {
-    const sectionIndex = sectionsRef.current.findIndex(s => s.id === id);
-    if (sectionIndex !== -1) {
-      saveField(`text:${sectionIndex}`, signal => config.api.updateText(documentId, sectionIndex, description, signal)).catch(console.error);
-    }
-  }, 1000);
-
-  // Per-key debounce for extraFieldSavers (e.g. beta's holds) — useDebouncedCallback only
-  // tracks one timer per hook instance, but different sections/savers need independent
-  // timers so dragging a hold in section 2 doesn't reset the pending save for section 5.
+  // Per-section, per-field debounce (text, and extraFieldSavers such as beta's holds). A
+  // single shared timer would drop the pending save of section A as soon as section B is
+  // edited. Timers are keyed by section id and the section's index is resolved only when
+  // the timer fires, so a section moved or deleted inside the window saves to its current
+  // position — or not at all — instead of onto whatever now sits at its old index.
   // `new globalThis.Map()`, not `new Map()` — the `Map` identifier in this file is the
   // lucide-react icon imported above, which shadows the built-in Map constructor.
-  const extraFieldTimersRef = useRef<globalThis.Map<string, ReturnType<typeof setTimeout>>>(new globalThis.Map());
-  const scheduleExtraFieldSave = useCallback((debounceKey: string, run: () => void) => {
-    const timers = extraFieldTimersRef.current;
+  const fieldTimersRef = useRef<globalThis.Map<string, ReturnType<typeof setTimeout>>>(new globalThis.Map());
+  const scheduleFieldSave = useCallback((
+    field: string,
+    sectionId: string,
+    save: (sectionIndex: number, signal: AbortSignal) => Promise<unknown>,
+  ) => {
+    const timers = fieldTimersRef.current;
+    const debounceKey = `${field}:${sectionId}`;
     const existing = timers.get(debounceKey);
     if (existing) clearTimeout(existing);
     timers.set(debounceKey, setTimeout(() => {
       timers.delete(debounceKey);
-      run();
+      const sectionIndex = sectionsRef.current.findIndex(s => s.id === sectionId);
+      if (sectionIndex === -1) return; // section deleted meanwhile
+      saveField(`${field}:${sectionIndex}`, signal => save(sectionIndex, signal)).catch(console.error);
     }, 1000));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateSectionData = useCallback((id: string, partialData: Partial<Item>) => {
@@ -241,24 +289,18 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
 
     const descPatch = partialData as Partial<DescItemLike>;
     if ('description' in partialData && descPatch.description !== undefined) {
-      debouncedTextSave(id, descPatch.description as string);
+      const description = descPatch.description as string;
+      scheduleFieldSave('text', id, (sectionIndex, signal) => config.api.updateText(documentId, sectionIndex, description, signal));
       return;
     }
 
-    if (config.extraFieldSavers?.length) {
-      const sectionIndex = sectionsRef.current.findIndex(s => s.id === id);
-      if (sectionIndex === -1) return;
-      for (const saver of config.extraFieldSavers) {
-        if (saver.matches(partialData)) {
-          const key = `${saver.key}:${sectionIndex}`;
-          scheduleExtraFieldSave(key, () => {
-            saveField(key, signal => saver.save(documentId, sectionIndex, partialData, signal)).catch(console.error);
-          });
-        }
+    for (const saver of config.extraFieldSavers ?? []) {
+      if (saver.matches(partialData)) {
+        scheduleFieldSave(saver.key, id, (sectionIndex, signal) => saver.save(documentId, sectionIndex, partialData, signal));
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedTextSave, scheduleExtraFieldSave]);
+  }, [scheduleFieldSave]);
 
   const [pendingDeleteSectionId, setPendingDeleteSectionId] = useState<string | null>(null);
 
@@ -273,14 +315,16 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     if (!id) return;
     const index = sectionsRef.current.findIndex(s => s.id === id);
     if (index === -1) return;
-    try {
-      await saveStructural(() => config.api.deleteSection(documentId, index));
-      setSections(prev => prev.filter(s => s.id !== id));
-      if (focusedId === id) setFocusedId(null);
-    } catch (err) {
-      console.error("Failed to delete section:", err);
-      toast.error(t('section_delete_failed'));
-    }
+    const removed = sectionsRef.current[index];
+    // Optimistic, like reorder: while the delete is queued or retrying, every later save
+    // must already compute its section index without this section.
+    setSections(prev => prev.filter(s => s.id !== id));
+    if (focusedId === id) setFocusedId(null);
+    await runStructural(
+      () => config.api.deleteSection(documentId, index),
+      () => setSections(prev => [...prev.slice(0, index), removed, ...prev.slice(index)]),
+      'section_delete_failed',
+    );
   };
 
   // Close focus if clicked outside
@@ -296,6 +340,7 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     return () => window.removeEventListener('click', handleClickOutside);
   }, []);
 
+  const isAtSectionLimit = sections.length >= MAX_SECTIONS;
   const focusedSection = sections.find(s => s.id === focusedId);
   const isSchemeFocusedWithImage = focusedSection?.type === 'scheme' && !!(focusedSection.data as unknown as { image_url?: string }).image_url;
 
@@ -389,19 +434,25 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
 
           <button
             onClick={() => addSection('text')}
-            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-emerald-500/50 hover:text-emerald-500 hover:bg-emerald-500/10 rounded-full transition-all shadow-sm"
+            disabled={isAtSectionLimit}
+            title={isAtSectionLimit ? t('section_limit_reached') : undefined}
+            className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-emerald-500/50 hover:text-emerald-500 hover:bg-emerald-500/10 rounded-full transition-all shadow-sm"
           >
             <Type className="w-4 h-4" /> {t('btn_text')}
           </button>
           <button
             onClick={() => addSection('media')}
-            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-purple-500/50 hover:text-purple-500 hover:bg-purple-500/10 rounded-full transition-all shadow-sm"
+            disabled={isAtSectionLimit}
+            title={isAtSectionLimit ? t('section_limit_reached') : undefined}
+            className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-purple-500/50 hover:text-purple-500 hover:bg-purple-500/10 rounded-full transition-all shadow-sm"
           >
             <ImageIcon className="w-4 h-4" /> {t('btn_media')}
           </button>
           <button
             onClick={() => addSection('scheme')}
-            className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-flash-primary/50 hover:text-flash-primary hover:bg-flash-primary-muted rounded-full transition-all shadow-sm"
+            disabled={isAtSectionLimit}
+            title={isAtSectionLimit ? t('section_limit_reached') : undefined}
+            className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-flash-text-muted bg-flash-bg-secondary border border-flash-border hover:border-flash-primary/50 hover:text-flash-primary hover:bg-flash-primary-muted rounded-full transition-all shadow-sm"
           >
             <Map className="w-4 h-4" /> {t('btn_scheme')}
           </button>
