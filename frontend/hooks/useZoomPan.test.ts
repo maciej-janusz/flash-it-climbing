@@ -160,7 +160,7 @@ describe('useZoomPan', () => {
 
   describe('pointer gestures', () => {
     it('viewer: a single-pointer drag pans once zoomed and swallows the trailing click', () => {
-      const { result, viewport, child } = setup(true);
+      const { result, child } = setup(true);
       act(() => result.current.zoomIn());
       act(() => result.current.zoomIn()); // 1.5
       const [tx0, ty0] = translate(result.current.transformStyle);

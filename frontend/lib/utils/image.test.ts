@@ -32,9 +32,12 @@ describe('processImage', () => {
     URL.revokeObjectURL = vi.fn();
     ctx = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: '' };
     toBlob = vi.fn((cb: BlobCallback, type?: string) => cb(new Blob(['out'], { type })));
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
-      lastCanvas = this;
+    const captureCanvas = (canvas: HTMLCanvasElement) => {
+      lastCanvas = canvas;
       return ctx as unknown as CanvasRenderingContext2D;
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return captureCanvas(this);
     } as never);
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, cb, type, quality) {
       toBlob(cb, type, quality);
