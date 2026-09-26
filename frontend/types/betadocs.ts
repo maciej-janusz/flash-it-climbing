@@ -47,6 +47,8 @@ export type VideoMedia = z.infer<typeof VideoMediaSchema>;
 
 export const RouteMediaSchema = z.object({
   item_type: z.literal('media'),
+  id: z.string(),
+  order: z.number().optional(),
   ref_id: z.string().optional(),
   content: z.discriminatedUnion("media_type", [ImageMediaSchema, VideoMediaSchema]),
 });
@@ -54,6 +56,8 @@ export type RouteMedia = z.infer<typeof RouteMediaSchema>;
 
 export const RouteDescSchema = z.object({
   item_type: z.literal('desc'),
+  id: z.string(),
+  order: z.number().optional(),
   ref_id: z.string().optional(),
   description: z.string().min(0).max(20000),
 });
@@ -61,6 +65,8 @@ export type RouteDesc = z.infer<typeof RouteDescSchema>;
 
 export const RouteSchemeSchema = z.object({
   item_type: z.literal('scheme'),
+  id: z.string(),
+  order: z.number().optional(),
   ref_id: z.string().optional(),
   image_url: z.string(),
   height: z.number(),

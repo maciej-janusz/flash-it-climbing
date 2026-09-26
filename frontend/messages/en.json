@@ -666,30 +666,6 @@
     "comments_count": "comments",
     "holds_opacity": "Opacity"
   },
-  "Tags": {
-    "overhang": "overhang",
-    "roof": "roof",
-    "vertical": "vertical",
-    "slab": "slab",
-    "dihedral": "dihedral",
-    "crack": "crack",
-    "chimney": "chimney",
-    "crimpy": "crimpy",
-    "slopery": "slopery",
-    "pinchy": "pinchy",
-    "pockety": "pockety",
-    "juggy": "juggy",
-    "powerful": "powerful",
-    "technical": "technical",
-    "dynamic": "dynamic",
-    "static": "static",
-    "endurance": "endurance",
-    "balance": "balance",
-    "shouldery": "shouldery",
-    "heel_hook": "heel hook",
-    "toe_hook": "toe hook",
-    "kneebar": "kneebar"
-  },
   "NotFound": {
     "route_not_found": "We couldn't find your route...",
     "back_to_db": "Back to database"
@@ -736,28 +712,7 @@
     "sport_level": "Sport level",
     "boulder_level": "Boulder level",
     "preferences": "Favorite styles & formations",
-    "no_preferences": "This user hasn't provided preferences yet.",
-    "preferences_options": {
-      "overhang": "Overhang",
-      "roof": "Roof",
-      "vertical": "Vertical",
-      "slab": "Slab",
-      "dihedral": "Dihedral",
-      "crack": "Crack",
-      "chimney": "Chimney",
-      "crimpy": "Crimpy",
-      "slopery": "Slopery",
-      "pinchy": "Pinchy",
-      "pockety": "Pockety",
-      "juggy": "Juggy",
-      "powerful": "Powerful",
-      "technical": "Technical",
-      "dynamic": "Dynamic",
-      "static": "Static",
-      "endurance": "Endurance",
-      "balance": "Balance",
-      "shouldery": "Shouldery"
-    }
+    "no_preferences": "This user hasn't provided preferences yet."
   },
   "Topo": {
     "meta_description": "Topo for {crag} on FlashIt. Browse routes, lines and rock schemes.",

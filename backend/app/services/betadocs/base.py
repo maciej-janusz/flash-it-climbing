@@ -3,6 +3,7 @@ from app.models.betadocs import BetaDocument
 from app.services.utils import validate_id
 from app.schemas.betadocs import RouteScheme, RouteMedia, ImageMedia, VideoMedia
 from app.models.users import UserDocument
+from app.core.time import utcnow
 
 class BetaDocsBaseService:
     @staticmethod
@@ -17,14 +18,41 @@ class BetaDocsBaseService:
         return beta
 
     @staticmethod
-    def get_section(beta: BetaDocument, section_id: int, expected_type: type = None):
-        """Helper to validate section index and expected type."""
-        if section_id < 0 or section_id >= len(beta.items):
-            raise HTTPException(status_code=400, detail="INVALID_SECTION_INDEX")
-        item = beta.items[section_id]
+    def get_section(beta: BetaDocument, item_id: str, expected_type: type = None):
+        """Helper to look up a section by its stable id, independent of array position."""
+        item = next((i for i in beta.items if getattr(i, "id", None) == item_id), None)
+        if item is None:
+            raise HTTPException(status_code=404, detail="SECTION_NOT_FOUND")
         if expected_type and not isinstance(item, expected_type):
             raise HTTPException(status_code=400, detail="INVALID_SECTION_TYPE")
         return item
+
+    @staticmethod
+    def renumber_items(beta: BetaDocument) -> None:
+        """Keeps each item's `order` in sync with its current array position."""
+        for index, item in enumerate(beta.items):
+            item.order = index
+
+    @staticmethod
+    async def commit(beta: BetaDocument) -> None:
+        """Persists every pending in-memory change to `beta` behind an optimistic-
+        concurrency write: every mutation path bumps `version`, so no write — whether
+        it touches the item list, a single item's fields, or a hold inside a scheme —
+        can silently overwrite a concurrent one. A version mismatch raises 409 instead."""
+        result = await BetaDocument.get_motor_collection().update_one(
+            {"_id": beta.id, "version": beta.version},
+            {
+                "$set": {
+                    "items": [i.model_dump(by_alias=True) for i in beta.items],
+                    "thumbnail_url": beta.thumbnail_url,
+                    "updated_at": utcnow(),
+                },
+                "$inc": {"version": 1},
+            },
+        )
+        if result.modified_count == 0:
+            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
+        beta.version += 1
 
     @staticmethod
     def sync_thumbnail(beta: BetaDocument) -> None:

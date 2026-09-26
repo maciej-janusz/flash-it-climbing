@@ -7,10 +7,10 @@ from .base import BetaDocsBaseService
 
 class BetaDocsMediaService(BetaDocsBaseService):
     @staticmethod
-    async def update_media_image(beta_id: str, section_id: int, file: UploadFile, alt_text: str, user: UserDocument) -> MediaImageUpdateResponse:
-        
+    async def update_media_image(beta_id: str, item_id: str, file: UploadFile, alt_text: str, user: UserDocument) -> MediaImageUpdateResponse:
+
         beta = await BetaDocsMediaService.get_authorized_beta(beta_id, user)
-        item = BetaDocsMediaService.get_section(beta, section_id, RouteMedia)
+        item = BetaDocsMediaService.get_section(beta, item_id, RouteMedia)
             
         old_url = None
         if getattr(item.content, "media_type", None) == "image" or isinstance(item.content, dict) and item.content.get("media_type") == "image" or isinstance(item.content, ImageMedia):
@@ -21,7 +21,7 @@ class BetaDocsMediaService(BetaDocsBaseService):
         try:
             item.content = ImageMedia(url=url, thumbnail_url=thumb_url, width=width, height=height, alt_text=alt_text)
             BetaDocsMediaService.sync_thumbnail(beta)
-            await beta.save()
+            await BetaDocsMediaService.commit(beta)
         except Exception as e:
             try:
                 await StorageService.delete_file(url)
@@ -39,9 +39,9 @@ class BetaDocsMediaService(BetaDocsBaseService):
         return MediaImageUpdateResponse(url=url, width=width, height=height, alt_text=alt_text)
 
     @staticmethod
-    async def update_media_video(beta_id: str, section_id: int, payload: MediaVideoUpdateRequest, user: UserDocument) -> VideoMedia:
+    async def update_media_video(beta_id: str, item_id: str, payload: MediaVideoUpdateRequest, user: UserDocument) -> VideoMedia:
         beta = await BetaDocsMediaService.get_authorized_beta(beta_id, user)
-        item = BetaDocsMediaService.get_section(beta, section_id, RouteMedia)
+        item = BetaDocsMediaService.get_section(beta, item_id, RouteMedia)
             
         old_url = None
         if getattr(item.content, "media_type", None) == "image" or isinstance(item.content, dict) and item.content.get("media_type") == "image" or isinstance(item.content, ImageMedia):
@@ -55,12 +55,12 @@ class BetaDocsMediaService(BetaDocsBaseService):
             duration_seconds=metadata.get("duration_seconds", 0)
         )
         BetaDocsMediaService.sync_thumbnail(beta)
-        await beta.save()
-        
+        await BetaDocsMediaService.commit(beta)
+
         if old_url:
             try:
                 await StorageService.delete_file(old_url)
             except Exception:
                 pass
-                
+
         return item.content

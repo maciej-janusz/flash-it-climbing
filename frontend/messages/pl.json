@@ -665,30 +665,6 @@
     "comments_count": "komentarzy",
     "holds_opacity": "Krycie"
   },
-  "Tags": {
-    "overhang": "overhang",
-    "roof": "roof",
-    "vertical": "vertical",
-    "slab": "slab",
-    "dihedral": "dihedral",
-    "crack": "crack",
-    "chimney": "chimney",
-    "crimpy": "crimpy",
-    "slopery": "slopery",
-    "pinchy": "pinchy",
-    "pockety": "pockety",
-    "juggy": "juggy",
-    "powerful": "powerful",
-    "technical": "technical",
-    "dynamic": "dynamic",
-    "static": "static",
-    "endurance": "endurance",
-    "balance": "balance",
-    "shouldery": "shouldery",
-    "heel_hook": "heel hook",
-    "toe_hook": "toe hook",
-    "kneebar": "kneebar"
-  },
   "NotFound": {
     "route_not_found": "Nie znaleźliśmy Twojej drogi...",
     "back_to_db": "Wróć do bazy"
@@ -735,28 +711,7 @@
     "sport_level": "Poziom sportowy",
     "boulder_level": "Poziom boulderowy",
     "preferences": "Ulubione formacje i styl",
-    "no_preferences": "Ten użytkownik nie podał jeszcze preferencji.",
-    "preferences_options": {
-      "overhang": "Przewieszenie",
-      "roof": "Dach",
-      "vertical": "Pion",
-      "slab": "Połóg",
-      "dihedral": "Zacięcie",
-      "crack": "Rysa",
-      "chimney": "Komin",
-      "crimpy": "Krawądki",
-      "slopery": "Oblaki",
-      "pinchy": "Ściski",
-      "pockety": "Dziurki",
-      "juggy": "Klamy",
-      "powerful": "Siłowe",
-      "technical": "Techniczne",
-      "dynamic": "Dynamiczne",
-      "static": "Statyczne",
-      "endurance": "Wytrzymałościowe",
-      "balance": "Balans",
-      "shouldery": "Plecki"
-    }
+    "no_preferences": "Ten użytkownik nie podał jeszcze preferencji."
   },
   "Topo": {
     "meta_description": "Topo rejonu {crag} na FlashIt. Przeglądaj drogi, linie i schematy skalne.",

@@ -23,7 +23,7 @@ class HoldType(Enum):
     RIGHT = "right"
     FOOT = "foot"
 class Hold(BasicModel):
-    id: str = Field(default_factory=lambda: uuid.uuid4().hex[:8], description="Unique ID of the hold")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of the hold, addressed independently of its position in holds[]")
     type: HoldType = Field(..., description="Type of hold")
     x: float = Field(..., ge=0, le=1, description="X coordinate of the hold (0-1)")
     y: float = Field(..., ge=0, le=1, description="Y coordinate of the hold (0-1)")
@@ -47,16 +47,22 @@ class VideoMedia(BasicModel):
 
 class RouteMedia(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
+    order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
     ref_id: str = Field("", description="Reference ID (e.g., M1)")
     content: Annotated[Union[ImageMedia, VideoMedia], Field(discriminator="media_type")]
 
 class RouteDesc(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
+    order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
     ref_id: str = Field("", description="Reference ID (e.g., T1)")
     description: str = Field("", min_length=0, max_length=20000, description="Description of the route")
 
 class RouteScheme(BasicModel):
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
+    order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
     ref_id: str = Field("", description="Reference ID (e.g., S1)")
     image_url: str = Field(..., description="URL of the route scheme image")
     thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
@@ -69,11 +75,15 @@ BetaItem = Annotated[Union[RouteMedia, RouteDesc, RouteScheme], Field(discrimina
 
 class RouteDescCreate(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
+    id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
     ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     description: str = Field("", max_length=20000, description="Description of the route")
 
     def to_item(self) -> RouteDesc:
-        return RouteDesc(ref_id=self.ref_id, description=self.description)
+        kwargs = {"ref_id": self.ref_id, "description": self.description}
+        if self.id:
+            kwargs["id"] = self.id
+        return RouteDesc(**kwargs)
 
 
 class ImageMediaCreate(BasicModel):
@@ -96,30 +106,38 @@ class VideoMediaCreate(BasicModel):
 
 class RouteMediaCreate(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
+    id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
     ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     content: Annotated[Union[ImageMediaCreate, VideoMediaCreate], Field(discriminator="media_type")]
 
     def to_item(self) -> RouteMedia:
-        return RouteMedia(ref_id=self.ref_id, content=self.content.to_content())
+        kwargs = {"ref_id": self.ref_id, "content": self.content.to_content()}
+        if self.id:
+            kwargs["id"] = self.id
+        return RouteMedia(**kwargs)
 
 
 class RouteSchemeCreate(BasicModel):
     """A scheme is created without a background; image, thumbnail and canvas all arrive
     from upload endpoints."""
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
+    id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
     ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     holds: List[Hold] = Field([], max_length=MAX_HOLDS_PER_SCHEME, description="List of holds on the route")
 
     def to_item(self) -> RouteScheme:
-        return RouteScheme(
-            ref_id=self.ref_id,
-            image_url="",
-            thumbnail_url=None,
-            width=0,
-            height=0,
-            holds=self.holds,
-            canvas_url=None,
-        )
+        kwargs = {
+            "ref_id": self.ref_id,
+            "image_url": "",
+            "thumbnail_url": None,
+            "width": 0,
+            "height": 0,
+            "holds": self.holds,
+            "canvas_url": None,
+        }
+        if self.id:
+            kwargs["id"] = self.id
+        return RouteScheme(**kwargs)
 
 
 BetaItemCreate = Annotated[
@@ -135,19 +153,18 @@ class BetaCreate(BasicModel):
     route_id: PyObjectId = Field(..., description="ID of the associated route")
 
 class SectionInsert(BasicModel):
-    order: int = Field(-1, ge=-1, description="Order of the element. -1 means at the end")
+    insert_at: int = Field(-1, ge=-1, description="Position to insert the element at. -1 means at the end")
     data: BetaItemCreate = Field(..., description="Data of the beta item")
-    
+
 
 class SectionDelete(BasicModel):
-    order: int = Field(..., ge=0, description="Order of the element")
+    item_id: str = Field(..., description="ID of the section to delete")
 
 class SectionReorder(BasicModel):
-    old_order: int = Field(..., ge=0, description="Current order of the element")
-    new_order: int = Field(..., ge=0, description="New order of the element")
+    ordered_ids: List[str] = Field(..., description="Full list of item ids in the desired order; must be a permutation of the document's current item ids")
 
 class AddHold(BasicModel):
-    order: int = Field(-1, ge=-1, description="Order of the hold. -1 means at the end")
+    insert_at: int = Field(-1, ge=-1, description="Position to insert the hold at. -1 means at the end")
     hold: Hold
 
 class UpdateHold(BasicModel):

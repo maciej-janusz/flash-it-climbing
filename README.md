@@ -1,49 +1,88 @@
-## Flash It Climbing
+# Flash It
 
-### Uruchomienie w Dockerze
+A climbing app for sharing route beta (technique guides) and crag topos (route
+diagrams). Full-stack: FastAPI backend + Next.js frontend, orchestrated via Docker
+Compose, with MongoDB, Redis and MinIO (S3-compatible media storage) alongside.
 
-1. Skopiuj `.env.example` do `.env` (docker-compose.yml podstawia stamtąd zmienne, np. `MONGO_USER`/`MONGO_PASSWORD`/`MONGO_PORT` — bez tego pliku stack nie wstanie poprawnie):
+For architecture notes and where things live, see [CLAUDE.md](CLAUDE.md). For going
+live behind nginx + Let's Encrypt, automatic deployment and backups, see
+[DEPLOYMENT.md](DEPLOYMENT.md).
 
-```bash
-cp .env.example .env
-```
+## Running with Docker
 
-1. Zbuduj i odpal cały stack:
+1. Copy `.env.example` to `.env` (`docker-compose.yml` reads variables from it, e.g.
+   `MONGO_USER`/`MONGO_PASSWORD`/`MONGO_PORT` — without this file the stack won't come
+   up correctly):
 
-```bash
-docker compose up --build
-```
+   ```bash
+   cp .env.example .env
+   ```
 
-1. Usługi:
+2. Build and start the whole stack:
 
-- **Frontend**: `http://localhost:3000`
-- **Backend (FastAPI)**: `http://localhost:8000`
-- **Health check**: `GET http://localhost:8000/health`
+   ```bash
+   docker compose up --build
+   ```
 
-MongoDB działa w kontenerze `mongodb` z nazwą bazy `flashit` (dane w wolumenie `mongodb_data`).
+3. Services:
 
-### Uruchamianie testów (Backend)
+   | Service | URL |
+   |---|---|
+   | Frontend | http://localhost:3000 |
+   | Backend (FastAPI) | http://localhost:8000 |
+   | Health check | http://localhost:8000/health |
+   | MinIO console | http://localhost:9001 |
 
-Aby ręcznie odpalić testy backendu (FastAPI) z poziomu swojego komputera, przejdź do folderu `backend` i użyj przygotowanego polecenia, które automatycznie załaduje zmienne z pliku `.env` oraz zadba o ścieżki Pythona (`PYTHONPATH`):
+   MongoDB runs in the `mongodb` container with database name `flashit` (data in the
+   `mongodb_data` volume).
+
+## Running tests
+
+### Backend
+
+From `backend/`, with the virtualenv activated:
 
 ```bash
 cd backend
-
-# Odpalenie testów "jedną komendą"
-export $(grep -v '^#' ../.env | xargs) && PYTHONPATH=. .venv/bin/pytest tests
-```
-
-**Zwykły proces manualny krok-po-kroku (np. do debugowania):**
-
-```bash
-cd backend
-
-# 1. Aktywuj środowisko
 source .venv/bin/activate
+pytest
+```
 
-# 2. Załaduj zmienne z .env
-set -a && source ../.env && set +a
+The suite runs entirely against `mongomock-motor` (in-memory MongoDB) and `moto`
+(mocked S3), so no services need to be running. Backend tests are strictly async
+(`asyncio_mode = strict` in `pytest.ini`).
 
-# 3. Uruchom testy
-PYTHONPATH=. pytest tests
+To run a single file or test:
+
+```bash
+pytest tests/test_betadocs/test_betadocs_core.py
+pytest tests/test_betadocs/test_betadocs_core.py::test_function_name -v
+```
+
+### Frontend
+
+From `frontend/`:
+
+```bash
+npm run lint      # ESLint
+npx tsc --noEmit  # typecheck
+npm test          # Vitest
+npm run build     # production build
+```
+
+## Data migrations
+
+One-off data migrations (e.g. backfilling a field on existing documents) live in
+`backend/app/db/migrations/` and are applied automatically as part of the CI/CD
+deploy — see [DEPLOYMENT.md](DEPLOYMENT.md#data-migrations) for how they run and how
+to add a new one.
+
+## Project structure
+
+```
+backend/    FastAPI app (see backend/app for the actual layout)
+frontend/   Next.js app (App Router, next-intl for en/pl)
+nginx/      Reverse proxy templates used in production
+scripts/    Operational scripts: backup, restore, Let's Encrypt bootstrap
+.github/    CI/CD pipeline (test, lint, build, deploy)
 ```

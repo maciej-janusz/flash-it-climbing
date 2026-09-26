@@ -10,7 +10,6 @@ from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, Secti
 from app.services.storage import StorageService
 from app.services.utils import validate_id, extract_tags
 from app.services.tags_aggregator import TagsAggregator
-from app.core.time import utcnow
 from .base import BetaDocsBaseService
 from beanie import PydanticObjectId
 import logging
@@ -169,6 +168,9 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
         new_item = payload.data.to_item()
 
+        if any(getattr(i, "id", None) == new_item.id for i in beta.items):
+            raise HTTPException(status_code=409, detail="ITEM_ID_CONFLICT")
+
         if isinstance(new_item, RouteMedia) and isinstance(new_item.content, VideoMedia):
             from app.services.streaming import StreamingService
             metadata = await StreamingService.extract_video_metadata(new_item.content.video_url)
@@ -189,43 +191,36 @@ class BetaDocsCoreService(BetaDocsBaseService):
                         pass
             new_item.ref_id = f"{prefix}{max_num + 1}"
 
-        if payload.order == -1:
+        if payload.insert_at == -1:
             beta.items.append(new_item)
         else:
-            if len(beta.items) < payload.order:
+            if len(beta.items) < payload.insert_at:
                 raise HTTPException(status_code=400, detail="INVALID_ORDER")
-            beta.items.insert(payload.order, new_item)
+            beta.items.insert(payload.insert_at, new_item)
 
+        BetaDocsCoreService.renumber_items(beta)
         BetaDocsCoreService.sync_thumbnail(beta)
-        result = await BetaDocument.get_motor_collection().update_one(
-            {"_id": beta.id, "version": beta.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
-        
+        await BetaDocsCoreService.commit(beta)
+
         if new_item.item_type == "desc" and getattr(new_item, "description", None):
             tags_to_add = list(extract_tags(new_item.description))
             if tags_to_add:
                 await TagsAggregator.modify_tag_stats(beta.route_id, tags_to_add=tags_to_add)
-                
+
         return new_item
 
     @staticmethod
     async def delete_section(beta_id: str, payload: SectionDelete, user: UserDocument) -> None:
         beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
-        if len(beta.items) <= payload.order:
-            raise HTTPException(status_code=400, detail="INVALID_ORDER")
-        deleted_item = beta.items.pop(payload.order)
+        index = next((i for i, item in enumerate(beta.items) if item.id == payload.item_id), None)
+        if index is None:
+            raise HTTPException(status_code=404, detail="SECTION_NOT_FOUND")
+        deleted_item = beta.items.pop(index)
 
+        BetaDocsCoreService.renumber_items(beta)
         BetaDocsCoreService.sync_thumbnail(beta)
-        result = await BetaDocument.get_motor_collection().update_one(
-            {"_id": beta.id, "version": beta.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
+        await BetaDocsCoreService.commit(beta)
 
         if isinstance(deleted_item, RouteScheme):
             if deleted_item.image_url:
@@ -264,19 +259,16 @@ class BetaDocsCoreService(BetaDocsBaseService):
     async def reorder_section(beta_id: str, payload: SectionReorder, user: UserDocument) -> None:
         beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
 
-        if len(beta.items) <= payload.old_order or len(beta.items) <= payload.new_order:
+        current_ids = {item.id for item in beta.items}
+        if set(payload.ordered_ids) != current_ids or len(payload.ordered_ids) != len(beta.items):
             raise HTTPException(status_code=400, detail="INVALID_ORDER")
-        
-        item = beta.items.pop(payload.old_order)
-        beta.items.insert(payload.new_order, item)
 
+        items_by_id = {item.id: item for item in beta.items}
+        beta.items = [items_by_id[item_id] for item_id in payload.ordered_ids]
+
+        BetaDocsCoreService.renumber_items(beta)
         BetaDocsCoreService.sync_thumbnail(beta)
-        result = await BetaDocument.get_motor_collection().update_one(
-            {"_id": beta.id, "version": beta.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in beta.items], "thumbnail_url": beta.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
+        await BetaDocsCoreService.commit(beta)
         return None
 
     @staticmethod

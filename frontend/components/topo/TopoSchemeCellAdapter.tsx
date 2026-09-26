@@ -15,7 +15,6 @@ interface TopoSchemeCellAdapterProps extends SchemeRenderCtx<TopoItem> {
 export function TopoSchemeCellAdapter({
   documentId,
   section,
-  index,
   updateSectionData,
   saveField,
   saveUpload,
@@ -24,7 +23,7 @@ export function TopoSchemeCellAdapter({
   return (
     <TopoSchemeCell
       topoId={documentId}
-      sectionIndex={index}
+      itemId={section.id}
       cragId={cragId!}
       initialScheme={section.data as TopoScheme}
       onChange={(newSchemeData) => updateSectionData(section.id, newSchemeData as Partial<TopoItem>)}

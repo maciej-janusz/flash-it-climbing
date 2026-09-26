@@ -68,8 +68,19 @@ on a push to `main`. It SSHes into the server and runs:
 
 ```bash
 git pull origin main
+docker compose -f docker-compose.prod.yml build backend
+docker compose -f docker-compose.prod.yml run --rm -T backend python -m scripts.run_migrations
 docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
 ```
+
+The migration step runs the new code's data migrations (see
+["Data migrations"](#data-migrations) below) against the still-live database, using
+the backend image that was just built but before any container is replaced — the old
+backend keeps serving traffic throughout. `set -e` at the top of the script means a
+failing migration aborts the deploy right there: the old containers are left running
+rather than being cut over onto unmigrated data. Already-applied migrations are
+skipped, so this step is a no-op (a few hundred milliseconds) on a deploy that adds no
+new migration.
 
 The server's `.env` is never touched — it's gitignored, so `git pull` can't
 reach it. `develop` pushes still run every check but never deploy.
@@ -108,6 +119,39 @@ One-time setup, before this does anything:
 From the next push to `main`, a passing pipeline deploys itself. Watch the
 Actions tab for the first run — a failure there almost always means one of
 the four secrets above, or the deploy user's `docker` group membership.
+
+## Data migrations
+
+One-off data migrations — backfilling a field on existing documents, reshaping an
+embedded structure, anything that has to touch data already in Mongo rather than just
+new writes going forward — live in `backend/app/db/migrations/`, one module per
+migration (`m0001_backfill_item_ids.py`, `m0002_...`, numbered in the order they must
+run). Each module exposes a `NAME` and an `async def run()`.
+
+`backend/scripts/run_migrations.py` discovers every module in that folder, checks the
+`applied_migrations` collection (one document per migration that has already run,
+written by the runner itself right after `run()` returns), and executes only the ones
+missing from it, in filename order. This is what the CI/CD deploy step above calls —
+it is also what makes that step idempotent and safe to run on every deploy.
+
+To add a new migration:
+
+1. Create `backend/app/db/migrations/m0002_<description>.py` with `NAME =
+   "0002_<description>"` and an `async def run() -> None:` that does the work.
+2. Write it to be safe to re-run: the runner won't normally re-run an applied
+   migration, but a migration should still tolerate manual re-invocation (e.g. after a
+   deploy failed partway through) without corrupting data — the existing
+   `m0001_backfill_item_ids.py` is a template for this (it recomputes rather than
+   assumes a document hasn't been touched).
+3. That's it — the next deploy picks it up automatically. No registration step, no
+   separate manifest to update.
+
+To run migrations manually (e.g. locally, or against production out-of-band):
+
+```bash
+docker compose exec backend python -m scripts.run_migrations          # dev
+docker compose -f docker-compose.prod.yml exec backend python -m scripts.run_migrations  # prod
+```
 
 ## `NEXT_PUBLIC_*` is baked in at build time
 
@@ -208,6 +252,13 @@ If the snapshot was taken from a differently named database, the manifest record
 and the restore remaps it onto the current `MONGO_DB` rather than silently producing an
 empty application.
 
+A restored snapshot carries its own `applied_migrations` collection, frozen at backup
+time — so if the currently deployed code expects a migration applied after that backup,
+it will correctly show as not-yet-applied post-restore. Run `docker compose -f
+docker-compose.prod.yml exec backend python -m scripts.run_migrations` after any restore
+to bring the restored data back in line with the running code (see
+["Data migrations"](#data-migrations)).
+
 ### Check that it works
 
 A backup you have never restored is a guess. Once, on a staging box or a throwaway stack:
@@ -222,7 +273,13 @@ then open the app and confirm the routes, betas and images are there.
 
 - Deploy a new version: push to `main` — see "Automatic deployment" above. If CI/CD
   isn't wired up yet, or you need to deploy without going through it, do it manually
-  from the server: `git pull && docker compose -f docker-compose.prod.yml up -d --build backend frontend`
+  from the server, in the same order the pipeline uses (build, migrate, then cut over):
+  ```bash
+  git pull
+  docker compose -f docker-compose.prod.yml build backend
+  docker compose -f docker-compose.prod.yml run --rm -T backend python -m scripts.run_migrations
+  docker compose -f docker-compose.prod.yml up -d --build backend frontend
+  ```
 - Every third-party image is pinned to an exact version. Upgrading one is a deliberate
   edit to `docker-compose.prod.yml`, and Mongo in particular wants its
   [release notes](https://www.mongodb.com/docs/manual/release-notes/) read first — a major

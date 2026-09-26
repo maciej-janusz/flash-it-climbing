@@ -15,7 +15,7 @@ import { metadataApi } from "@/lib/api/metadataApi";
 
 type TopoRouteTableProps = {
   topoId: string;
-  sectionIndex: number;
+  itemId: string;
   cragId: string;
   scheme: TopoScheme;
   activeRouteId: string | null;
@@ -27,7 +27,7 @@ type TopoRouteTableProps = {
 
 export function TopoRouteTable({ 
   topoId, 
-  sectionIndex, 
+  itemId, 
   cragId, 
   scheme, 
   activeRouteId, 
@@ -93,7 +93,7 @@ export function TopoRouteTable({
     }
 
     const newLine: TopoLine = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: crypto.randomUUID(),
       route_id: routeId,
       number: scheme.lines.length + 1,
       points: [],
@@ -111,7 +111,7 @@ export function TopoRouteTable({
     onSchemeUpdated(updatedScheme);
     
     try {
-      await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
+      await topoApi.updateSchemeLines(topoId, itemId, newLines);
     } catch {
       showToast(t("scheme_err_save_line"), "error");
       onSchemeUpdated(scheme); // revert
@@ -194,7 +194,7 @@ export function TopoRouteTable({
     }
 
     try {
-      await topoApi.updateSchemeLines(topoId, sectionIndex, newLines);
+      await topoApi.updateSchemeLines(topoId, itemId, newLines);
     } catch {
       showToast(t("scheme_err_delete"), "error");
       onSchemeUpdated(scheme);
@@ -224,7 +224,7 @@ export function TopoRouteTable({
     onSchemeUpdated({ ...scheme, lines: newLines });
     
     try {
-      await topoApi.updateSchemeLineMetadata(topoId, sectionIndex, lineId, newLines[lineIndex].metadata);
+      await topoApi.updateSchemeLineMetadata(topoId, itemId, lineId, newLines[lineIndex].metadata);
     } catch {
       onSchemeUpdated(scheme); // revert
       showToast(t("scheme_err_metadata"), "error");
@@ -252,7 +252,7 @@ export function TopoRouteTable({
     onSchemeUpdated({ ...scheme, lines: newLines });
 
     try {
-      await topoApi.updateSchemeLineMetadata(topoId, sectionIndex, lineId, newLines[lineIndex].metadata);
+      await topoApi.updateSchemeLineMetadata(topoId, itemId, lineId, newLines[lineIndex].metadata);
     } catch {
       onSchemeUpdated(scheme); // revert
       showToast(t("scheme_err_metadata"), "error");

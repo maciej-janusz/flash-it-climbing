@@ -34,7 +34,7 @@ const line = (id: string, routeId: string, number: number): TopoLine => ({
 });
 
 const makeScheme = (lines: TopoLine[]): TopoScheme => ({
-  item_type: 'scheme', ref_id: 'S1', image_url: 'img', thumbnail_url: null, height: 100, width: 100, lines,
+  item_type: 'scheme', id: 'scheme-1', ref_id: 'S1', image_url: 'img', thumbnail_url: null, height: 100, width: 100, lines,
 });
 
 // Owns the scheme like TopoSchemeCell does, so optimistic updates and reverts are visible.
@@ -43,7 +43,7 @@ function Harness({ initial, onSelectRoute = vi.fn() }: { initial: TopoScheme; on
   return (
     <TopoRouteTable
       topoId="t1"
-      sectionIndex={0}
+      itemId="scheme-1"
       cragId="c1"
       scheme={scheme}
       activeRouteId="l1"
@@ -137,7 +137,7 @@ describe('TopoRouteTable', () => {
     expect(lengthInput.value).toBe('0');
 
     await act(async () => { fireEvent.focusOut(lengthInput, { target: { value: '25' } }); });
-    expect(topoApi.updateSchemeLineMetadata).toHaveBeenLastCalledWith('t1', 0, 'l1', expect.objectContaining({ length: 25 }));
+    expect(topoApi.updateSchemeLineMetadata).toHaveBeenLastCalledWith('t1', 'scheme-1', 'l1', expect.objectContaining({ length: 25 }));
   });
 
   describe('fast add', () => {

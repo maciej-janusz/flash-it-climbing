@@ -54,7 +54,7 @@ interface SchemeCanvasProps {
 
 import { HOLD_COLORS, renderHoldsOnCanvas } from "@/lib/utils/canvas";
 
-const generateId = () => Math.random().toString(36).substring(2, 9);
+const generateId = () => crypto.randomUUID();
 // Movement past this, between pointer-down and pointer-up, cancels a pending add-hold
 // placement or delete-hold removal — it means the gesture was a scroll/swipe, not a tap.
 // In screen (CSS) pixels; scaled up to canvas pixels via getScale() before comparing,

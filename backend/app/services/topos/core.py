@@ -9,7 +9,6 @@ from app.models.comments import TopoComment
 from app.schemas.topos import TopoCreate, SectionInsert, SectionDelete, SectionReorder, TopoSetName, TopoScheme, TopoMedia, ImageMedia, VideoMedia, TopoItem
 from app.services.storage import StorageService
 from app.services.utils import validate_id
-from app.core.time import utcnow
 from beanie import PydanticObjectId
 from .base import ToposBaseService
 import logging
@@ -120,6 +119,9 @@ class ToposCoreService(ToposBaseService):
         # server owns — storage URLs, dimensions, video metadata — is filled in here.
         new_item = payload.data.to_item()
 
+        if any(getattr(i, "id", None) == new_item.id for i in topo.items):
+            raise HTTPException(status_code=409, detail="ITEM_ID_CONFLICT")
+
         if isinstance(new_item, TopoMedia) and isinstance(new_item.content, VideoMedia):
             from app.services.streaming import StreamingService
             metadata = await StreamingService.extract_video_metadata(new_item.content.video_url)
@@ -139,20 +141,16 @@ class ToposCoreService(ToposBaseService):
                         pass
             new_item.ref_id = f"{prefix}{max_num + 1}"
 
-        if payload.order == -1:
+        if payload.insert_at == -1:
             topo.items.append(new_item)
         else:
-            if len(topo.items) < payload.order:
+            if len(topo.items) < payload.insert_at:
                 raise HTTPException(status_code=400, detail="INVALID_ORDER")
-            topo.items.insert(payload.order, new_item)
+            topo.items.insert(payload.insert_at, new_item)
 
+        ToposCoreService.renumber_items(topo)
         ToposCoreService.sync_thumbnail(topo)
-        result = await TopoDocument.get_motor_collection().update_one(
-            {"_id": topo.id, "version": topo.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
+        await ToposCoreService.commit(topo)
         return new_item
 
     @staticmethod
@@ -200,17 +198,14 @@ class ToposCoreService(ToposBaseService):
     async def delete_section(topo_id: str, payload: SectionDelete, user: UserDocument) -> None:
         topo = await ToposCoreService.get_authorized_topo(topo_id, user)
 
-        if len(topo.items) <= payload.order:
-            raise HTTPException(status_code=400, detail="INVALID_ORDER")
-        deleted_item = topo.items.pop(payload.order)
+        index = next((i for i, item in enumerate(topo.items) if item.id == payload.item_id), None)
+        if index is None:
+            raise HTTPException(status_code=404, detail="SECTION_NOT_FOUND")
+        deleted_item = topo.items.pop(index)
 
+        ToposCoreService.renumber_items(topo)
         ToposCoreService.sync_thumbnail(topo)
-        result = await TopoDocument.get_motor_collection().update_one(
-            {"_id": topo.id, "version": topo.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
+        await ToposCoreService.commit(topo)
 
         if isinstance(deleted_item, TopoScheme):
             if deleted_item.image_url:
@@ -240,19 +235,16 @@ class ToposCoreService(ToposBaseService):
     async def reorder_section(topo_id: str, payload: SectionReorder, user: UserDocument) -> None:
         topo = await ToposCoreService.get_authorized_topo(topo_id, user)
 
-        if len(topo.items) <= payload.old_order or len(topo.items) <= payload.new_order:
+        current_ids = {item.id for item in topo.items}
+        if set(payload.ordered_ids) != current_ids or len(payload.ordered_ids) != len(topo.items):
             raise HTTPException(status_code=400, detail="INVALID_ORDER")
-        
-        item = topo.items.pop(payload.old_order)
-        topo.items.insert(payload.new_order, item)
 
+        items_by_id = {item.id: item for item in topo.items}
+        topo.items = [items_by_id[item_id] for item_id in payload.ordered_ids]
+
+        ToposCoreService.renumber_items(topo)
         ToposCoreService.sync_thumbnail(topo)
-        result = await TopoDocument.get_motor_collection().update_one(
-            {"_id": topo.id, "version": topo.version},
-            {"$set": {"items": [i.model_dump(by_alias=True) for i in topo.items], "thumbnail_url": topo.thumbnail_url, "updated_at": utcnow()}, "$inc": {"version": 1}}
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
+        await ToposCoreService.commit(topo)
         return None
 
     @staticmethod

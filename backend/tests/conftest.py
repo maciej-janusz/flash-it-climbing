@@ -22,6 +22,7 @@ from app.models.comments import BetaComment, TopoComment
 from app.models.chat import Conversation, Message
 from app.models.moderation import ReportDocument
 from app.models.tags import TagDocument
+from app.models.migrations import AppliedMigration
 
 
 @pytest.fixture(scope="session")
@@ -38,7 +39,7 @@ async def db():
     client = AsyncMongoMockClient()
     await init_beanie(
         database=client.test_db,
-        document_models=[RouteDocument, CragDocument, CountryDocument, CragLocationHistory, UserDocument, UserNameHistory, BetaDocument, TopoDocument, BetaLike, TopoLike, BetaComment, TopoComment, Conversation, Message, ReportDocument, TagDocument]
+        document_models=[RouteDocument, CragDocument, CountryDocument, CragLocationHistory, UserDocument, UserNameHistory, BetaDocument, TopoDocument, BetaLike, TopoLike, BetaComment, TopoComment, Conversation, Message, ReportDocument, TagDocument, AppliedMigration]
     )
     yield client.test_db
 

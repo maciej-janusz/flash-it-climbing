@@ -55,30 +55,30 @@ export const topoApi = {
     });
   },
 
-  addTopoSection: async (id: string, order: number, data: TopoItem) => {
+  addTopoSection: async (id: string, insert_at: number, data: TopoItem) => {
     const res = await api(`/v1/topos/${id}/section`, {
       method: "POST",
-      body: JSON.stringify({ order, data })
+      body: JSON.stringify({ insert_at, data })
     });
     return await res.json();
   },
 
-  deleteTopoSection: async (id: string, order: number) => {
+  deleteTopoSection: async (id: string, item_id: string) => {
     await api(`/v1/topos/${id}/section`, {
       method: "DELETE",
-      body: JSON.stringify({ order })
+      body: JSON.stringify({ item_id })
     });
   },
 
-  reorderTopoSection: async (id: string, old_order: number, new_order: number) => {
+  reorderTopoSection: async (id: string, ordered_ids: string[]) => {
     await api(`/v1/topos/${id}/section/reorder`, {
       method: "PUT",
-      body: JSON.stringify({ old_order, new_order })
+      body: JSON.stringify({ ordered_ids })
     });
   },
 
-  updateTopoText: async (id: string, section_index: number, description: string, signal?: AbortSignal) => {
-    const res = await api(`/v1/topos/${id}/section/${section_index}/text`, {
+  updateTopoText: async (id: string, item_id: string, description: string, signal?: AbortSignal) => {
+    const res = await api(`/v1/topos/${id}/section/${item_id}/text`, {
       method: "PUT",
       body: JSON.stringify({ description }),
       signal
@@ -86,8 +86,8 @@ export const topoApi = {
     return res;
   },
 
-  updateSchemeLines: async (id: string, section_index: number, lines: TopoLine[], signal?: AbortSignal) => {
-    const res = await api(`/v1/topos/${id}/section/${section_index}/lines`, {
+  updateSchemeLines: async (id: string, item_id: string, lines: TopoLine[], signal?: AbortSignal) => {
+    const res = await api(`/v1/topos/${id}/section/${item_id}/lines`, {
       method: "PUT",
       body: JSON.stringify({ lines }),
       signal
@@ -95,19 +95,19 @@ export const topoApi = {
     return res;
   },
 
-  updateSchemeLineMetadata: async (id: string, section_index: number, line_id: string, metadata: TopoRouteMetadata) => {
-    const res = await api(`/v1/topos/${id}/section/${section_index}/line/${line_id}/metadata`, {
+  updateSchemeLineMetadata: async (id: string, item_id: string, line_id: string, metadata: TopoRouteMetadata) => {
+    const res = await api(`/v1/topos/${id}/section/${item_id}/line/${line_id}/metadata`, {
       method: "PUT",
       body: JSON.stringify(metadata)
     });
     return res;
   },
 
-  uploadSchemeImage: async (id: string, section_index: number, file: File) => {
+  uploadSchemeImage: async (id: string, item_id: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await fetch(`${BASE}/v1/topos/${id}/section/${section_index}/scheme-image`, {
+    const res = await fetch(`${BASE}/v1/topos/${id}/section/${item_id}/scheme-image`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -120,11 +120,11 @@ export const topoApi = {
     return await res.json();
   },
 
-  uploadMediaImage: async (id: string, section_index: number, file: File) => {
+  uploadMediaImage: async (id: string, item_id: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await fetch(`${BASE}/v1/topos/${id}/section/${section_index}/media-image`, {
+    const res = await fetch(`${BASE}/v1/topos/${id}/section/${item_id}/media-image`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -143,8 +143,8 @@ export const topoApi = {
     return res.json();
   },
 
-  updateMediaVideo: async (id: string, section_index: number, video_url: string) => {
-    await api(`/v1/topos/${id}/section/${section_index}/media-video`, {
+  updateMediaVideo: async (id: string, item_id: string, video_url: string) => {
+    await api(`/v1/topos/${id}/section/${item_id}/media-video`, {
       method: "PUT",
       body: JSON.stringify({ video_url })
     });

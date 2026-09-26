@@ -39,30 +39,30 @@ export const betaApi = {
     });
   },
 
-  addBetaSection: async (id: string, order: number, data: BetaItem) => {
+  addBetaSection: async (id: string, insert_at: number, data: BetaItem) => {
     const res = await api(`/v1/betadocs/section/${id}`, {
       method: "POST",
-      body: JSON.stringify({ order, data })
+      body: JSON.stringify({ insert_at, data })
     });
     return await res.json();
   },
 
-  deleteBetaSection: async (id: string, order: number) => {
+  deleteBetaSection: async (id: string, item_id: string) => {
     await api(`/v1/betadocs/section/${id}`, {
       method: "DELETE",
-      body: JSON.stringify({ order })
+      body: JSON.stringify({ item_id })
     });
   },
 
-  reorderBetaSection: async (id: string, old_order: number, new_order: number) => {
+  reorderBetaSection: async (id: string, ordered_ids: string[]) => {
     await api(`/v1/betadocs/section/${id}/reorder`, {
       method: "PUT",
-      body: JSON.stringify({ old_order, new_order })
+      body: JSON.stringify({ ordered_ids })
     });
   },
 
-  updateBetaText: async (id: string, section_index: number, description: string, signal?: AbortSignal) => {
-    const res = await api(`/v1/betadocs/${id}/section/${section_index}/text`, {
+  updateBetaText: async (id: string, item_id: string, description: string, signal?: AbortSignal) => {
+    const res = await api(`/v1/betadocs/${id}/section/${item_id}/text`, {
       method: "PUT",
       body: JSON.stringify({ description }),
       signal
@@ -70,8 +70,8 @@ export const betaApi = {
     return res;
   },
 
-  updateBetaHolds: async (id: string, section_index: number, holds: Hold[], signal?: AbortSignal) => {
-    const res = await api(`/v1/betadocs/${id}/section/${section_index}/holds`, {
+  updateBetaHolds: async (id: string, item_id: string, holds: Hold[], signal?: AbortSignal) => {
+    const res = await api(`/v1/betadocs/${id}/section/${item_id}/holds`, {
       method: "PUT",
       body: JSON.stringify({ holds }),
       signal
@@ -79,12 +79,12 @@ export const betaApi = {
     return res;
   },
 
-  uploadBetaImage: async (id: string, section_index: number, file: File) => {
+  uploadBetaImage: async (id: string, item_id: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("alt_text", "");
 
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/image`, {
+    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/image`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -97,13 +97,13 @@ export const betaApi = {
     return await res.json();
   },
 
-  uploadBetaCanvas: async (id: string, section_index: number, blob: Blob | null, signal?: AbortSignal) => {
+  uploadBetaCanvas: async (id: string, item_id: string, blob: Blob | null, signal?: AbortSignal) => {
     const formData = new FormData();
     if (blob) {
       formData.append("file", blob, "canvas.png");
     }
 
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/canvas`, {
+    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/canvas`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -117,12 +117,12 @@ export const betaApi = {
     return await res.json();
   },
 
-  uploadBetaMediaImage: async (id: string, section_index: number, file: File, alt_text: string = "") => {
+  uploadBetaMediaImage: async (id: string, item_id: string, file: File, alt_text: string = "") => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("alt_text", alt_text);
 
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${section_index}/media/image`, {
+    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/media/image`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -141,8 +141,8 @@ export const betaApi = {
     return res.json();
   },
 
-  updateBetaMediaVideo: async (id: string, section_index: number, video_url: string) => {
-    const res = await api(`/v1/betadocs/${id}/section/${section_index}/media/video`, {
+  updateBetaMediaVideo: async (id: string, item_id: string, video_url: string) => {
+    const res = await api(`/v1/betadocs/${id}/section/${item_id}/media/video`, {
       method: "PUT",
       body: JSON.stringify({ video_url })
     });

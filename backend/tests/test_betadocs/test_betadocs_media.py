@@ -28,16 +28,16 @@ async def test_update_media_section(test_user, test_route):
     beta_id_str = str(beta_data["id"])
     
     initial_media = RouteMedia(content=ImageMedia(url="http://dummy/image.jpg", width=100, height=100, alt_text="dummy"))
-    await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(order=-1, data=initial_media), test_user)
-    
+    media = await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(insert_at=-1, data=initial_media), test_user)
+
     real_image_bytes = create_test_image(800, 600, "PNG")
     upload_file_real = UploadFile(
         file=BytesIO(real_image_bytes),
         filename="real.png",
         headers={"content-type": "image/png"}
     )
-    
-    res = await BetaDocsMediaService.update_media_image(beta_id_str, 0, upload_file_real, "A nice photo", test_user)
+
+    res = await BetaDocsMediaService.update_media_image(beta_id_str, media.id, upload_file_real, "A nice photo", test_user)
     assert res.width == 800
     assert res.alt_text == "A nice photo"
     
@@ -53,7 +53,7 @@ async def test_update_media_section(test_user, test_route):
         
         with patch("app.services.betadocs.media.StorageService.delete_file") as mock_delete:
             video_req = MediaVideoUpdateRequest(video_url="https://youtube.com/watch?v=123")
-            video_res = await BetaDocsMediaService.update_media_video(beta_id_str, 0, video_req, test_user)
+            video_res = await BetaDocsMediaService.update_media_video(beta_id_str, media.id, video_req, test_user)
             
             assert video_res.thumbnail_url == "http://thumb.jpg"
             mock_delete.assert_called_once_with(res.url)
@@ -67,10 +67,10 @@ async def test_update_media_video_instagram_normalized_without_thumbnail(test_us
     beta_id_str = str(beta_data["id"])
 
     initial_media = RouteMedia(content=ImageMedia(url="", width=0, height=0, alt_text=""))
-    await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(order=-1, data=initial_media), test_user)
+    media = await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(insert_at=-1, data=initial_media), test_user)
 
     video_req = MediaVideoUpdateRequest(video_url="https://www.instagram.com/reels/C8QwN1dy0qR/?igsh=abc")
-    video_res = await BetaDocsMediaService.update_media_video(beta_id_str, 0, video_req, test_user)
+    video_res = await BetaDocsMediaService.update_media_video(beta_id_str, media.id, video_req, test_user)
 
     assert video_res.video_url == "https://www.instagram.com/reel/C8QwN1dy0qR/"
     assert video_res.thumbnail_url == ""

@@ -54,7 +54,7 @@ export function SchemeCell({ isFocused, onStatusChange, initialData, onChange, o
   const [holds, setHolds] = useState<BackendHold[]>(() => {
     return (initialData?.holds || []).map(h => ({
       ...h,
-      id: h.id || Math.random().toString(36).substring(2, 9)
+      id: h.id || crypto.randomUUID()
     }));
   });
   const [strokes, setStrokes] = useState<Stroke[]>([]);

@@ -2,7 +2,7 @@
 
 import { betaApi } from "@/lib/api/betaApi";
 import { useTranslations } from "next-intl";
-import { DocumentEditor, type DocumentEditorConfig } from '@/components/document/editor/DocumentEditor';
+import { DocumentEditor, type DocumentEditorConfig, type DistributiveOmit } from '@/components/document/editor/DocumentEditor';
 import { BetaSchemeCell } from './BetaSchemeCell';
 import type { BetaDocument, BetaItem, RouteScheme } from '@/types/betadocs';
 
@@ -24,7 +24,7 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
       updateText: betaApi.updateBetaText,
       deleteDocument: betaApi.deleteBeta,
     },
-    defaultItemFor: (type): BetaItem => {
+    defaultItemFor: (type): DistributiveOmit<BetaItem, 'id'> => {
       if (type === 'text') return { item_type: 'desc', description: '' };
       if (type === 'media') return { item_type: 'media', content: { media_type: 'image', url: '', thumbnail_url: null, width: 0, height: 0, alt_text: '' } };
       return { item_type: 'scheme', image_url: '', height: 0, width: 0, holds: [], canvas_url: null };
@@ -33,8 +33,8 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
       {
         key: 'holds',
         matches: (partial) => 'holds' in partial && (partial as Partial<RouteScheme>).holds !== undefined,
-        save: (documentId, sectionIndex, partial, signal) =>
-          betaApi.updateBetaHolds(documentId, sectionIndex, (partial as Partial<RouteScheme>).holds!, signal),
+        save: (documentId, itemId, partial, signal) =>
+          betaApi.updateBetaHolds(documentId, itemId, (partial as Partial<RouteScheme>).holds!, signal),
       },
     ],
     deleteDialog: {
@@ -43,10 +43,10 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
       successKey: 'beta_deleted',
       failKey: 'beta_delete_failed',
     },
-    uploadMediaImage: (documentId, sectionIndex, file, altText) =>
-      betaApi.uploadBetaMediaImage(documentId, sectionIndex, file, altText),
-    updateMediaVideo: (documentId, sectionIndex, videoUrl) =>
-      betaApi.updateBetaMediaVideo(documentId, sectionIndex, videoUrl),
+    uploadMediaImage: (documentId, itemId, file, altText) =>
+      betaApi.uploadBetaMediaImage(documentId, itemId, file, altText),
+    updateMediaVideo: (documentId, itemId, videoUrl) =>
+      betaApi.updateBetaMediaVideo(documentId, itemId, videoUrl),
     mediaAltText: t('image_upload_name'),
     SchemeComponent: BetaSchemeCell,
   };

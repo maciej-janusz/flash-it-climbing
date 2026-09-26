@@ -30,23 +30,35 @@ const isConflictError = (err: unknown) => err instanceof ApiError && err.status 
 const isAbortError = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
 
 /**
- * One save queue per document. Guarantees at most one write in flight for the whole
- * document at a time (closes the "two concurrent saves stomp each other" race — see
- * betadocs/topos .save() calls, which do a full-document replace with no version guard),
- * and that field-level saves (text/holds/lines/canvas/name) always converge on the latest
- * value rather than whichever network response happens to land last.
+ * One save queue per document. Every betadocs/topos mutation — structural (insert/delete/
+ * reorder) or field-level (text/holds/lines/canvas/name) — now goes through the backend's
+ * shared `commit()`, which applies an optimistic-concurrency `version` check on every write,
+ * not just structural ones; and sections/holds/lines are addressed by a stable id rather
+ * than array position, so a structural op's retry can no longer invalidate another save's
+ * target. Given that, this queue's single-flight-per-document serialization isn't there to
+ * protect index safety — it's what guarantees field saves converge on the latest value
+ * (coalescing) instead of racing on the wire, and keeps the UI's `saveState` a true summary
+ * of the whole queue rather than whichever request happens to settle last.
  *
  * Three entry kinds, keyed differently:
- * - 'field'  : keyed by a stable string (e.g. `text:2`). A newer save for the same key
- *              replaces a still-queued one, or aborts one already in flight and takes its
- *              slot immediately — only the latest value for a key is ever sent.
- * - 'structural' : add/delete/reorder section. Never coalesced. If one fails, it blocks
- *              everything queued after it (own retry included) — everything else's
- *              indices assume it already landed, so nothing downstream is safe to send
- *              until it resolves. Its promise settles only on the final outcome: it
- *              resolves once a retry lands, and rejects only on 400/422 (dropped) or 409. A 409 (DOCUMENT_VERSION_CONFLICT) means blind retry is
- *              actively unsafe (our own view of the document may be stale), so that stops
- *              retrying entirely and freezes the queue — the header surfaces this distinctly.
+ * - 'field'  : keyed by a stable string (e.g. `text:<item-id>`, `holds:<item-id>`). A newer
+ *              save for the same key replaces a still-queued one, or aborts one already in
+ *              flight and takes its slot immediately — only the latest value for a key is
+ *              ever sent.
+ * - 'structural' : add/delete/reorder section. Never coalesced. If one fails, it still
+ *              blocks everything queued after it (own retry included) until it resolves.
+ *              Two reasons remain even with id-based addressing: (1) each structural op
+ *              captures a complete snapshot of the item list/order at enqueue time — letting
+ *              a later structural op run first, then having this one's retry land with its
+ *              now-stale snapshot, would silently revert the later op's effect; (2) this
+ *              queue has no per-item awareness, so it can't except "a field save for an
+ *              unrelated item is fine" from "a field save for the item this create/delete
+ *              hasn't resolved yet is not" — the latter would 404 server-side. Its promise
+ *              settles only on the final outcome: it resolves once a retry lands, and
+ *              rejects only on 400/422 (dropped) or 409. A 409 (DOCUMENT_VERSION_CONFLICT)
+ *              means blind retry is actively unsafe (our own view of the document may be
+ *              stale), so that stops retrying entirely and freezes the queue — the header
+ *              surfaces this distinctly.
  * - 'upload' : unkeyed, queued in order, never blocks anything else.
  */
 export function useSaveState() {
@@ -109,7 +121,7 @@ export function useSaveState() {
 
     if (entry.kind === 'structural' && isConflictError(err)) {
       // Our view of the document is stale (or an earlier retry landed ambiguously) —
-      // resending the same indices could silently corrupt the document, so we stop
+      // resending our now-stale snapshot could silently corrupt the document, so we stop
       // retrying and freeze the whole queue instead of guessing.
       conflictRef.current = true;
       entry.waiters.forEach(w => w.reject(err));
@@ -153,8 +165,10 @@ export function useSaveState() {
     for (const [key, entry] of pending) {
       const cooling = entry.failedAt !== null && now - entry.failedAt < RETRY_DELAY_MS;
       if (entry.kind === 'structural') {
-        // A structural op always occupies the front of the line while it's unresolved —
-        // nothing after it in the queue can be safely addressed by index until it lands.
+        // A structural op still occupies the front of the line while it's unresolved — not
+        // for index safety (addressing is by stable id now), but because this queue can't
+        // tell "unrelated item, safe to run" apart from "the item this op hasn't landed for
+        // yet" — see the class docstring above.
         if (cooling) return;
         chosenKey = key;
         break;

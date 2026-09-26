@@ -26,8 +26,8 @@ export interface SchemeRenderCtx<Item> {
 }
 
 export interface DocumentCellRendererConfig<Item> {
-  uploadMediaImage: (documentId: string, sectionIndex: number, file: File, altText?: string) => Promise<{ url: string; width: number; height: number }>;
-  updateMediaVideo: (documentId: string, sectionIndex: number, videoUrl: string) => Promise<{ video_url: string }>;
+  uploadMediaImage: (documentId: string, itemId: string, file: File, altText?: string) => Promise<{ url: string; width: number; height: number }>;
+  updateMediaVideo: (documentId: string, itemId: string, videoUrl: string) => Promise<{ video_url: string }>;
   mediaAltText?: string;
   /** The one part that isn't generic — beta pins holds, topo draws numbered lines. */
   SchemeComponent: React.ComponentType<SchemeRenderCtx<Item> & Record<string, unknown>>;
@@ -78,7 +78,7 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
                 const { processImage, IMAGE_LIMITS } = await import("@/lib/utils/image");
                 const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.MEDIA;
                 const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
-                const response = await saveUpload(() => config.uploadMediaImage(documentId, index, processedFile, config.mediaAltText));
+                const response = await saveUpload(() => config.uploadMediaImage(documentId, section.id, processedFile, config.mediaAltText));
                 return { url: response.url, width: response.width, height: response.height };
               } catch (err: unknown) {
                 console.error("Failed to upload media image:", err);
@@ -87,7 +87,7 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
             }}
             onVideoUpdate={async (url) => {
               try {
-                const response = await saveUpload(() => config.updateMediaVideo(documentId, index, url));
+                const response = await saveUpload(() => config.updateMediaVideo(documentId, section.id, url));
                 return { video_url: response.video_url };
               } catch (err) {
                 console.error("Failed to update media video:", err);

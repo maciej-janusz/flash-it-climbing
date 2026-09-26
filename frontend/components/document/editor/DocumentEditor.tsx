@@ -21,7 +21,12 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const generateId = () => Math.random().toString(36).substring(2, 9);
+const generateId = () => crypto.randomUUID();
+
+// Plain `Omit` over a discriminated union collapses to the union's common keys, which
+// would make every variant-specific field (e.g. `description`, `content`) look invalid
+// on `defaultItemFor`'s return type. Distributing over each member first keeps them intact.
+export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 // Mirrors MAX_SECTIONS_PER_DOCUMENT in the backend's betadocs/topos services — checked up
 // front so an optimistic add never has to be rolled back for hitting the limit.
@@ -30,10 +35,10 @@ const MAX_SECTIONS = 100;
 export interface FieldSaver<Item> {
   key: string;
   matches: (partial: Partial<Item>) => boolean;
-  save: (documentId: string, sectionIndex: number, partial: Partial<Item>, signal?: AbortSignal) => Promise<unknown>;
+  save: (documentId: string, itemId: string, partial: Partial<Item>, signal?: AbortSignal) => Promise<unknown>;
 }
 
-export interface DocumentEditorConfig<Item extends { item_type: string; ref_id?: string }> extends DocumentCellRendererConfig<Item> {
+export interface DocumentEditorConfig<Item extends { id: string; item_type: string; ref_id?: string }> extends DocumentCellRendererConfig<Item> {
   namespace: string;
   viewHref: string;
   unauthorizedRedirect: string;
@@ -41,13 +46,16 @@ export interface DocumentEditorConfig<Item extends { item_type: string; ref_id?:
   authorId?: string;
   api: {
     updateName: (documentId: string, name: string, signal?: AbortSignal) => Promise<unknown>;
-    addSection: (documentId: string, order: number, data: Item) => Promise<Item>;
-    deleteSection: (documentId: string, index: number) => Promise<unknown>;
-    reorderSection: (documentId: string, oldIndex: number, newIndex: number) => Promise<unknown>;
-    updateText: (documentId: string, sectionIndex: number, description: string, signal?: AbortSignal) => Promise<unknown>;
+    addSection: (documentId: string, insertAt: number, data: Item) => Promise<Item>;
+    deleteSection: (documentId: string, itemId: string) => Promise<unknown>;
+    reorderSection: (documentId: string, orderedIds: string[]) => Promise<unknown>;
+    updateText: (documentId: string, itemId: string, description: string, signal?: AbortSignal) => Promise<unknown>;
     deleteDocument: (documentId: string) => Promise<unknown>;
   };
-  defaultItemFor: (type: SectionType) => Item;
+  /** The id is minted by the editor (a real UUID, sent to the server as-is) so an
+   * optimistically-added section is addressable — for autosave, delete, reorder —
+   * before the create request has even landed. */
+  defaultItemFor: (type: SectionType) => DistributiveOmit<Item, 'id'>;
   /** Beyond 'description' (handled generically) — e.g. beta's 'holds' autosave. */
   extraFieldSavers?: FieldSaver<Item>[];
   /** Translation keys for the whole-document delete flow — 'BetaDocs'/'Topo' name these differently. */
@@ -59,14 +67,14 @@ export interface DocumentEditorConfig<Item extends { item_type: string; ref_id?:
   };
 }
 
-interface DocumentEditorProps<Item extends { item_type: string; ref_id?: string }> {
+interface DocumentEditorProps<Item extends { id: string; item_type: string; ref_id?: string }> {
   documentId: string;
   initialName: string;
   initialItems: Item[];
   config: DocumentEditorConfig<Item>;
 }
 
-export function DocumentEditor<Item extends { item_type: string; ref_id?: string }>({
+export function DocumentEditor<Item extends { id: string; item_type: string; ref_id?: string }>({
   documentId,
   initialName,
   initialItems,
@@ -101,7 +109,7 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
 
   const [sections, setSections] = useState<DocumentSection<Item>[]>(
     initialItems.map(item => ({
-      id: generateId(),
+      id: item.id,
       type: (item.item_type === 'desc' ? 'text' : item.item_type === 'media' ? 'media' : 'scheme') as SectionType,
       data: item
     }))
@@ -213,10 +221,16 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     sections,
     setSections,
     async (oldIndex, newIndex) => {
+      // useDragAndDrop applies the move to `sections` after this fires, so `sectionsRef`
+      // here is still the pre-move order — mirror the same splice to get the ids in
+      // their new order, since the backend addresses sections by id, not by position.
+      const orderedIds = sectionsRef.current.map(s => s.data.id);
+      const [movedId] = orderedIds.splice(oldIndex, 1);
+      orderedIds.splice(newIndex, 0, movedId);
       // useDragAndDrop already applied the move; runStructural never rejects, so its own
       // revert stays unused and a dropped reorder is undone here instead.
       await runStructural(
-        () => config.api.reorderSection(documentId, oldIndex, newIndex),
+        () => config.api.reorderSection(documentId, orderedIds),
         () => setSections(prev => moveSection(prev, newIndex, oldIndex)),
         'section_reorder_failed',
       );
@@ -225,11 +239,14 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
 
   const addSection = async (type: SectionType) => {
     if (sectionsRef.current.length >= MAX_SECTIONS) return;
-    const data = config.defaultItemFor(type);
     const newId = generateId();
+    // Minted here, not by the server: a real UUID sent as-is in the create request, so
+    // the section is addressable (autosave, delete, reorder) from the moment it's
+    // optimistically rendered, without waiting on the round trip to learn its id.
+    const data = { ...config.defaultItemFor(type), id: newId } as Item;
     // Optimistic, like delete/reorder. It's appended at the end, and the queue holds every
     // later save until the add lands, so edits made in the new section right away already
-    // target the right index. Only ref_id comes from the server.
+    // target the right item. Only ref_id comes from the server.
     setSections(prev => [...prev, { id: newId, type, data }]);
     setFocusedId(newId);
 
@@ -248,16 +265,16 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
 
   // Per-section, per-field debounce (text, and extraFieldSavers such as beta's holds). A
   // single shared timer would drop the pending save of section A as soon as section B is
-  // edited. Timers are keyed by section id and the section's index is resolved only when
-  // the timer fires, so a section moved or deleted inside the window saves to its current
-  // position — or not at all — instead of onto whatever now sits at its old index.
+  // edited. Timers are keyed by section id; since that id addresses the section directly
+  // on the backend (not a position), a reorder or another section's delete happening
+  // inside the debounce window can never make this save land on the wrong section.
   // `new globalThis.Map()`, not `new Map()` — the `Map` identifier in this file is the
   // lucide-react icon imported above, which shadows the built-in Map constructor.
   const fieldTimersRef = useRef<globalThis.Map<string, ReturnType<typeof setTimeout>>>(new globalThis.Map());
   const scheduleFieldSave = useCallback((
     field: string,
     sectionId: string,
-    save: (sectionIndex: number, signal: AbortSignal) => Promise<unknown>,
+    save: (itemId: string, signal: AbortSignal) => Promise<unknown>,
   ) => {
     const timers = fieldTimersRef.current;
     const debounceKey = `${field}:${sectionId}`;
@@ -265,9 +282,9 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     if (existing) clearTimeout(existing);
     timers.set(debounceKey, setTimeout(() => {
       timers.delete(debounceKey);
-      const sectionIndex = sectionsRef.current.findIndex(s => s.id === sectionId);
-      if (sectionIndex === -1) return; // section deleted meanwhile
-      saveField(`${field}:${sectionIndex}`, signal => save(sectionIndex, signal)).catch(console.error);
+      const stillExists = sectionsRef.current.some(s => s.id === sectionId);
+      if (!stillExists) return; // section deleted meanwhile
+      saveField(debounceKey, signal => save(sectionId, signal)).catch(console.error);
     }, 1000));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -290,13 +307,13 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     const descPatch = partialData as Partial<DescItemLike>;
     if ('description' in partialData && descPatch.description !== undefined) {
       const description = descPatch.description as string;
-      scheduleFieldSave('text', id, (sectionIndex, signal) => config.api.updateText(documentId, sectionIndex, description, signal));
+      scheduleFieldSave('text', id, (itemId, signal) => config.api.updateText(documentId, itemId, description, signal));
       return;
     }
 
     for (const saver of config.extraFieldSavers ?? []) {
       if (saver.matches(partialData)) {
-        scheduleFieldSave(saver.key, id, (sectionIndex, signal) => saver.save(documentId, sectionIndex, partialData, signal));
+        scheduleFieldSave(saver.key, id, (itemId, signal) => saver.save(documentId, itemId, partialData, signal));
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -321,7 +338,7 @@ export function DocumentEditor<Item extends { item_type: string; ref_id?: string
     setSections(prev => prev.filter(s => s.id !== id));
     if (focusedId === id) setFocusedId(null);
     await runStructural(
-      () => config.api.deleteSection(documentId, index),
+      () => config.api.deleteSection(documentId, removed.data.id),
       () => setSections(prev => [...prev.slice(0, index), removed, ...prev.slice(index)]),
       'section_delete_failed',
     );

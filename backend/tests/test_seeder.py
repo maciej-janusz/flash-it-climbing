@@ -20,7 +20,7 @@ async def test_seeds_an_empty_database(db):
     tags = await TagDocument.find_all().to_list()
     assert len(tags) == len(TAGS)
     assert {t.id for t in tags} == {slug for slug, _, _ in TAGS}
-    assert {t.category for t in tags} == {"formation", "style"}
+    assert {t.category for t in tags} == {"formation", "style", "grip"}
     assert all(t.translations.get("en") and t.translations.get("pl") for t in tags)
 
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { topoApi } from "@/lib/api/topoApi";
-import { DocumentEditor, type DocumentEditorConfig } from '@/components/document/editor/DocumentEditor';
+import { DocumentEditor, type DocumentEditorConfig, type DistributiveOmit } from '@/components/document/editor/DocumentEditor';
 import { TopoSchemeCellAdapter } from './TopoSchemeCellAdapter';
 import type { TopoDocument, TopoItem } from '@/types/topo';
 
@@ -23,7 +23,7 @@ export function TopoEditor({ initialData }: { initialData: TopoDocument }) {
       updateText: topoApi.updateTopoText,
       deleteDocument: topoApi.deleteTopo,
     },
-    defaultItemFor: (type): TopoItem => {
+    defaultItemFor: (type): DistributiveOmit<TopoItem, 'id'> => {
       if (type === 'text') return { item_type: 'desc', ref_id: '', description: '' };
       if (type === 'media') return { item_type: 'media', ref_id: '', content: { media_type: 'image', url: '', thumbnail_url: null, width: 0, height: 0, alt_text: '' } };
       return { item_type: 'scheme', ref_id: '', image_url: '', thumbnail_url: null, width: 0, height: 0, lines: [] };
@@ -34,10 +34,10 @@ export function TopoEditor({ initialData }: { initialData: TopoDocument }) {
       successKey: 'topo_deleted',
       failKey: 'topo_delete_failed',
     },
-    uploadMediaImage: (documentId, sectionIndex, file) =>
-      topoApi.uploadMediaImage(documentId, sectionIndex, file),
-    updateMediaVideo: (documentId, sectionIndex, videoUrl) =>
-      topoApi.updateMediaVideo(documentId, sectionIndex, videoUrl),
+    uploadMediaImage: (documentId, itemId, file) =>
+      topoApi.uploadMediaImage(documentId, itemId, file),
+    updateMediaVideo: (documentId, itemId, videoUrl) =>
+      topoApi.updateMediaVideo(documentId, itemId, videoUrl),
     SchemeComponent: TopoSchemeCellAdapter,
     schemeExtraProps: { cragId },
   };

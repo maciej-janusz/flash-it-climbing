@@ -16,7 +16,7 @@ import { ZoomControl } from "@/components/betadocs/viewer/ZoomControl";
 
 type TopoSchemeCellProps = {
   topoId: string;
-  sectionIndex: number;
+  itemId: string;
   cragId: string;
   initialScheme: TopoScheme;
   onChange?: (scheme: TopoScheme) => void;
@@ -24,7 +24,7 @@ type TopoSchemeCellProps = {
   saveUpload: <T>(run: () => Promise<T>) => Promise<T>;
 };
 
-export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, onChange, saveField, saveUpload }: TopoSchemeCellProps) {
+export function TopoSchemeCell({ topoId, itemId, cragId, initialScheme, onChange, saveField, saveUpload }: TopoSchemeCellProps) {
   const t = useTranslations("Topo");
   const [scheme, setScheme] = useState<TopoScheme>(initialScheme);
   const [isUploading, setIsUploading] = useState(false);
@@ -70,7 +70,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
       const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
       // The API endpoint returns { image_url, width, height }
-      const response = await saveUpload(() => topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile));
+      const response = await saveUpload(() => topoApi.uploadSchemeImage(topoId, itemId, processedFile));
       updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,
@@ -100,7 +100,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
       const { maxWidth, maxAspectRatio, quality, format, cropToSquare } = IMAGE_LIMITS.SCHEME;
       const processedFile = await processImage(file, maxWidth, maxAspectRatio, quality, format, cropToSquare);
 
-      const response = await saveUpload(() => topoApi.uploadSchemeImage(topoId, sectionIndex, processedFile));
+      const response = await saveUpload(() => topoApi.uploadSchemeImage(topoId, itemId, processedFile));
       updateSchemeState(prev => ({
         ...prev,
         image_url: response.image_url,
@@ -122,7 +122,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
   // drag-end/click; saveField's own keyed coalescing (same key for the whole section's
   // lines) already guarantees correctness even without this, this just cuts request volume.
   const debouncedSaveLines = useDebouncedCallback((newLines: TopoScheme['lines'], previousScheme: TopoScheme) => {
-    saveField(`lines:${sectionIndex}`, signal => topoApi.updateSchemeLines(topoId, sectionIndex, newLines, signal))
+    saveField(`lines:${itemId}`, signal => topoApi.updateSchemeLines(topoId, itemId, newLines, signal))
       .catch(() => {
         // No local toast here: saveField already surfaces this failure via the shared
         // save-error toast + header badge, so a second one here would just duplicate it.
@@ -232,7 +232,7 @@ export function TopoSchemeCell({ topoId, sectionIndex, cragId, initialScheme, on
           onSelectRoute={setActiveRouteId}
           onSchemeUpdated={updateSchemeState}
           topoId={topoId}
-          sectionIndex={sectionIndex}
+          itemId={itemId}
         />
       )}
     </div>

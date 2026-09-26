@@ -72,16 +72,16 @@ vi.mock('./SortableSection', () => ({
 
 // --- Helpers ---
 
-type Item = { item_type: string; ref_id: string; description?: string; holds?: string[] };
+type Item = { id: string; item_type: string; ref_id: string; description?: string; holds?: string[] };
 
 function makeConfig() {
-  const saveHolds = vi.fn(async (..._args: [string, number, Partial<Item>, AbortSignal?]) => ({}));
+  const saveHolds = vi.fn(async (..._args: [string, string, Partial<Item>, AbortSignal?]) => ({}));
   const api = {
     updateName: vi.fn(async () => ({})),
-    addSection: vi.fn(async (_id: string, _order: number, data: Item) => data),
+    addSection: vi.fn(async (_id: string, _insertAt: number, data: Item) => data),
     deleteSection: vi.fn(async () => ({})),
     reorderSection: vi.fn(async () => ({})),
-    updateText: vi.fn(async (..._args: [string, number, string, AbortSignal?]) => ({})),
+    updateText: vi.fn(async (..._args: [string, string, string, AbortSignal?]) => ({})),
     deleteDocument: vi.fn(async () => ({})),
   };
   const config = {
@@ -97,11 +97,13 @@ function makeConfig() {
   return { config, api, saveHolds };
 }
 
+// Section ids double as their ref_id here, purely for test readability — the editor
+// itself never assumes any relationship between the two.
 const initialItems: Item[] = [
-  { item_type: 'scheme', ref_id: 'S1', holds: [] },
-  { item_type: 'scheme', ref_id: 'S2', holds: [] },
-  { item_type: 'desc', ref_id: 'T1', description: '' },
-  { item_type: 'desc', ref_id: 'T2', description: '' },
+  { id: 'S1', item_type: 'scheme', ref_id: 'S1', holds: [] },
+  { id: 'S2', item_type: 'scheme', ref_id: 'S2', holds: [] },
+  { id: 'T1', item_type: 'desc', ref_id: 'T1', description: '' },
+  { id: 'T2', item_type: 'desc', ref_id: 'T2', description: '' },
 ];
 
 function deferredItem() {
@@ -132,9 +134,9 @@ describe('DocumentEditor autosave', () => {
     await tick(1000);
 
     expect(saveHolds).toHaveBeenCalledTimes(2);
-    const calls = saveHolds.mock.calls.map(([, index, partial]) => [index, partial]);
-    expect(calls).toContainEqual([0, { holds: ['a', 'b'] }]);
-    expect(calls).toContainEqual([1, { holds: ['x'] }]);
+    const calls = saveHolds.mock.calls.map(([, itemId, partial]) => [itemId, partial]);
+    expect(calls).toContainEqual(['S1', { holds: ['a', 'b'] }]);
+    expect(calls).toContainEqual(['S2', { holds: ['x'] }]);
   });
 
   it('text edits in two sections within the debounce window are both saved', async () => {
@@ -146,12 +148,12 @@ describe('DocumentEditor autosave', () => {
     act(() => cells.T2({ description: 'second' }));
     await tick(1000);
 
-    const calls = api.updateText.mock.calls.map(([, index, text]) => [index, text]);
-    expect(calls).toContainEqual([2, 'first']);
-    expect(calls).toContainEqual([3, 'second']);
+    const calls = api.updateText.mock.calls.map(([, itemId, text]) => [itemId, text]);
+    expect(calls).toContainEqual(['T1', 'first']);
+    expect(calls).toContainEqual(['T2', 'second']);
   });
 
-  it('a pending hold save follows its section when the section is moved before it fires', async () => {
+  it('a pending hold save still targets the right section when it is moved before the save fires', async () => {
     const { config, api, saveHolds } = makeConfig();
     const { container } = render(<DocumentEditor documentId="doc" initialName="Doc" initialItems={initialItems} config={config} />);
 
@@ -165,9 +167,10 @@ describe('DocumentEditor autosave', () => {
     await act(async () => grips.S1.up());
 
     await tick(1000);
-    expect(api.reorderSection).toHaveBeenCalledWith('doc', 0, 3);
+    expect(api.reorderSection).toHaveBeenCalledWith('doc', ['S2', 'T1', 'T2', 'S1']);
     expect(saveHolds).toHaveBeenCalledTimes(1);
-    expect(saveHolds.mock.calls[0][1]).toBe(3);
+    // Addressed by id, not position — the move can't make this land on the wrong section.
+    expect(saveHolds.mock.calls[0][1]).toBe('S1');
   });
 
   it('a pending hold save is dropped when its section is deleted before it fires', async () => {
@@ -179,8 +182,7 @@ describe('DocumentEditor autosave', () => {
     await act(async () => { confirmHandle.current!(); });
 
     await tick(1000);
-    expect(api.deleteSection).toHaveBeenCalledWith('doc', 0);
-    // Index 0 now belongs to S2 — the stale holds must not be written onto it.
+    expect(api.deleteSection).toHaveBeenCalledWith('doc', 'S1');
     expect(saveHolds).not.toHaveBeenCalled();
   });
 });
@@ -189,7 +191,7 @@ describe('DocumentEditor autosave', () => {
 describe('DocumentEditor structural failures', () => {
   const toast = useToast();
   const network = () => new Error('network');
-  const dropped = () => new ApiError('INVALID_SECTION_INDEX', 400);
+  const dropped = () => new ApiError('SECTION_NOT_FOUND', 400);
   const refs = (container: HTMLElement) =>
     Array.from(container.querySelectorAll<HTMLElement>('[data-drop-index]')).map(el => el.dataset.ref);
 
@@ -251,10 +253,10 @@ describe('DocumentEditor structural failures', () => {
       await tick(1000);
       expect(api.updateText).not.toHaveBeenCalled(); // held behind the add
 
-      await act(async () => { gate.resolve({ item_type: 'desc', ref_id: 'T9', description: '' }); });
+      await act(async () => { gate.resolve({ id: 'T9', item_type: 'desc', ref_id: 'T9', description: '' }); });
       await tick(0);
 
-      expect(api.updateText).toHaveBeenCalledWith('doc', 4, 'typed early', expect.anything());
+      expect(api.updateText).toHaveBeenCalledWith('doc', expect.any(String), 'typed early', expect.anything());
       // The server's empty description must not overwrite what was typed meanwhile.
       expect(latestData.T9).toMatchObject({ ref_id: 'T9', description: 'typed early' });
     });
@@ -271,7 +273,7 @@ describe('DocumentEditor structural failures', () => {
 
     it('disables adding at the 100-section limit', async () => {
       const { config, api } = makeConfig();
-      const full: Item[] = Array.from({ length: 100 }, (_, i) => ({ item_type: 'desc', ref_id: `T${i + 1}`, description: '' }));
+      const full: Item[] = Array.from({ length: 100 }, (_, i) => ({ id: `T${i + 1}`, item_type: 'desc', ref_id: `T${i + 1}`, description: '' }));
       render(<DocumentEditor documentId="doc" initialName="Doc" initialItems={full} config={config} />);
 
       const button = screen.getByText('btn_text').closest('button')!;
@@ -293,7 +295,7 @@ describe('DocumentEditor structural failures', () => {
 
       await tick(5000);
       expect(api.deleteSection).toHaveBeenCalledTimes(2);
-      expect(api.deleteSection).toHaveBeenLastCalledWith('doc', 1);
+      expect(api.deleteSection).toHaveBeenLastCalledWith('doc', 'S2');
       expect(refs(container)).toEqual(['S1', 'T1', 'T2']);
       expect(toast.error).not.toHaveBeenCalledWith('section_delete_failed');
     });

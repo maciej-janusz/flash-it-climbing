@@ -5,23 +5,23 @@ from .deps import current_active_verified_user
 
 router = APIRouter()
 
-@router.put("/{beta_id}/section/{section_id}/media/image", response_model=MediaImageUpdateResponse)
+@router.put("/{beta_id}/section/{item_id}/media/image", response_model=MediaImageUpdateResponse)
 async def update_media_image(
     beta_id: str,
-    section_id: int,
+    item_id: str,
     file: UploadFile = File(...),
     alt_text: str = Form(""),
     user = Depends(current_active_verified_user)
 ):
     """Uploads an image for the media section"""
-    return await BetaDocsMediaService.update_media_image(beta_id, section_id, file, alt_text, user)
+    return await BetaDocsMediaService.update_media_image(beta_id, item_id, file, alt_text, user)
 
-@router.put("/{beta_id}/section/{section_id}/media/video", response_model=VideoMedia)
+@router.put("/{beta_id}/section/{item_id}/media/video", response_model=VideoMedia)
 async def update_media_video(
     beta_id: str,
-    section_id: int,
+    item_id: str,
     payload: MediaVideoUpdateRequest,
     user = Depends(current_active_verified_user)
 ):
     """Links a streaming video to the media section"""
-    return await BetaDocsMediaService.update_media_video(beta_id, section_id, payload, user)
+    return await BetaDocsMediaService.update_media_video(beta_id, item_id, payload, user)

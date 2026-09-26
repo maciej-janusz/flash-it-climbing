@@ -4,10 +4,10 @@ from .base import ToposBaseService
 
 class ToposTextService(ToposBaseService):
     @staticmethod
-    async def update_text(topo_id: str, section_index: int, payload: UpdateText, user: UserDocument) -> None:
+    async def update_text(topo_id: str, item_id: str, payload: UpdateText, user: UserDocument) -> None:
         topo = await ToposTextService.get_authorized_topo(topo_id, user)
-        item = ToposTextService.get_section(topo, section_index, TopoDesc)
-        
+        item = ToposTextService.get_section(topo, item_id, TopoDesc)
+
         item.description = payload.description
-        await topo.save()
+        await ToposTextService.commit(topo)
         return None

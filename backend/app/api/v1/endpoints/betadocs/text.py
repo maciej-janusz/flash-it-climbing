@@ -5,8 +5,8 @@ from .deps import current_active_verified_user
 
 router = APIRouter()
 
-@router.put("/{beta_id}/section/{section_id}/text", status_code=status.HTTP_204_NO_CONTENT)
-async def update_text(beta_id: str, section_id: int, payload: UpdateText, user = Depends(current_active_verified_user)):
+@router.put("/{beta_id}/section/{item_id}/text", status_code=status.HTTP_204_NO_CONTENT)
+async def update_text(beta_id: str, item_id: str, payload: UpdateText, user = Depends(current_active_verified_user)):
     """Edits text in a description item"""
-    await BetaDocsTextService.update_text(beta_id, section_id, payload, user)
+    await BetaDocsTextService.update_text(beta_id, item_id, payload, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

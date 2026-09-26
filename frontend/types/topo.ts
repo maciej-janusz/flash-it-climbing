@@ -32,6 +32,8 @@ export type TopoLine = z.infer<typeof TopoLineSchema>;
 
 export const TopoSchemeSchema = z.object({
   item_type: z.literal("scheme"),
+  id: z.string(),
+  order: z.number().optional(),
   ref_id: z.string(),
   image_url: z.string(),
   thumbnail_url: z.string().nullable(),
@@ -61,6 +63,8 @@ export type TopoVideoMedia = z.infer<typeof TopoVideoMediaSchema>;
 
 export const TopoMediaSchema = z.object({
   item_type: z.literal("media"),
+  id: z.string(),
+  order: z.number().optional(),
   ref_id: z.string(),
   content: z.discriminatedUnion("media_type", [TopoImageMediaSchema, TopoVideoMediaSchema]),
 });
@@ -68,6 +72,8 @@ export type TopoMedia = z.infer<typeof TopoMediaSchema>;
 
 export const TopoDescSchema = z.object({
   item_type: z.literal("desc"),
+  id: z.string(),
+  order: z.number().optional(),
   ref_id: z.string(),
   description: z.string().min(0).max(20000),
 });

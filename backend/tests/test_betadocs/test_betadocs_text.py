@@ -16,21 +16,21 @@ async def test_update_text(test_user, test_route):
     beta_id_str = str(beta_data["id"])
     
     desc_item = RouteDesc(description="HelloWorld")
-    await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(order=-1, data=desc_item), test_user)
-    
+    desc = await BetaDocsCoreService.insert_section(beta_id_str, SectionInsert(insert_at=-1, data=desc_item), test_user)
+
     await BetaDocsTextService.update_text(
         beta_id_str,
-        0,
+        desc.id,
         UpdateText(description="Hello Python"),
         test_user
     )
-    
+
     db_beta = await BetaDocument.get(beta_data["id"])
     assert db_beta.items[0].description == "Hello Python"
 
     await BetaDocsTextService.update_text(
         beta_id_str,
-        0,
+        desc.id,
         UpdateText(description="Hello Awesome Python!"),
         test_user
     )
