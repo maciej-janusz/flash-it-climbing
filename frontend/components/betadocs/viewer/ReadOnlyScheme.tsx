@@ -64,19 +64,24 @@ export function ReadOnlyScheme({
     // regardless, since a stroked arc stays smooth even scaled up, but the hold-number
     // labels are raster text: sized to a CSS-pixel canvas, they read as flat/fixed-size
     // across different hold radii (every value under ~11px collapses to the same 10px
-    // floor) and go visibly blocky under the viewer's own pinch/scroll zoom. Sizing to
-    // naturalWidth/Height gives the same headroom the editor already has, so `pxRadius`
-    // (and the font size derived from it in renderHoldsOnCanvas) spans a wide enough
-    // range to actually track each hold's own size, and stays crisp when zoomed.
-    const nativeWidth = img.naturalWidth || width;
-    const nativeHeight = img.naturalHeight || height;
+    // floor) and go visibly blocky under the viewer's own pinch/scroll zoom.
+    //
+    // The resolution comes from the scheme's own `width`/`height` (set once at upload,
+    // the true source-file dimensions), not `img.naturalWidth/Height` — this element is
+    // a next/image, which in production serves a responsive, re-encoded variant chosen
+    // to match its CSS display size, so its `naturalWidth` reflects that smaller variant
+    // rather than the source file. Reading the DB dimensions keeps the canvas at full
+    // resolution (matching the editor) regardless of which image variant the browser
+    // actually loaded for display.
+    const nativeWidth = item.width || img.naturalWidth || width;
+    const nativeHeight = item.height || img.naturalHeight || height;
     canvas.width = nativeWidth;
     canvas.height = nativeHeight;
     const ctx = canvas.getContext('2d');
     if (ctx) {
       renderHoldsOnCanvas(ctx, item.holds, nativeWidth, nativeHeight, selectedHoldId);
     }
-  }, [item.holds, selectedHoldId]);
+  }, [item.holds, item.width, item.height, selectedHoldId]);
 
   // A ResizeObserver on the image covers every case that matters in one place: the
   // initial layout, the image finishing (possibly lazy) loading, and later viewport
@@ -148,12 +153,15 @@ export function ReadOnlyScheme({
           className="w-full h-auto block"
         />
         {item.canvas_url && (
-          <Image
+          // Plain <img>, not next/image: this layer is mostly-transparent line art (pen
+          // strokes, rectangles) — the same content class as the hold labels above, and
+          // just as prone to visibly softening under WebP recompression/downscaling. It's
+          // also small and already compresses well on its own, so next/image's bandwidth
+          // savings here are marginal next to that risk.
+          <img
             src={item.canvas_url}
             alt={t('drawings_alt')}
-            fill
-            sizes={SCHEME_SIZES}
-            className="object-cover pointer-events-none"
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
           />
         )}
         <canvas
