@@ -30,8 +30,8 @@ vi.mock('@/components/ui/ConfirmModal', () => ({
   },
 }));
 
-// Each rendered section registers handles keyed by its ref_id so tests can drive the
-// editor the way a cell / drag grip would, without rendering the real cells.
+// Each rendered section registers handles keyed by its id so tests can drive the editor
+// the way a cell / drag grip would, without rendering the real cells.
 type Partial_ = Record<string, unknown>;
 const cells: Record<string, (partial: Partial_) => void> = {};
 const grips: Record<string, { down: () => void; move: () => void; up: () => void }> = {};
@@ -41,11 +41,11 @@ const confirmHandle: { current: (() => void) | null } = { current: null };
 
 vi.mock('./DocumentCellRenderer', () => ({
   DocumentCellRenderer: ({ section, updateSectionData }: {
-    section: { id: string; data: { ref_id: string } };
+    section: { id: string; data: { id: string } };
     updateSectionData: (id: string, partial: Partial_) => void;
   }) => {
-    cells[section.data.ref_id] = partial => updateSectionData(section.id, partial);
-    latestData[section.data.ref_id] = section.data as unknown as Record<string, unknown>;
+    cells[section.data.id] = partial => updateSectionData(section.id, partial);
+    latestData[section.data.id] = section.data as unknown as Record<string, unknown>;
     return null;
   },
 }));
@@ -72,7 +72,7 @@ vi.mock('./SortableSection', () => ({
 
 // --- Helpers ---
 
-type Item = { id: string; item_type: string; ref_id: string; description?: string; holds?: string[] };
+type Item = { id: string; item_type: string; description?: string; holds?: string[] };
 
 function makeConfig() {
   const saveHolds = vi.fn(async (..._args: [string, string, Partial<Item>, AbortSignal?]) => ({}));
@@ -90,20 +90,21 @@ function makeConfig() {
     unauthorizedRedirect: '/',
     deletedRedirect: '/',
     api,
-    defaultItemFor: () => ({ item_type: 'desc', ref_id: '' }),
+    defaultItemFor: () => ({ item_type: 'desc' }),
     extraFieldSavers: [{ key: 'holds', matches: (p: Partial<Item>) => 'holds' in p, save: saveHolds }],
     deleteDialog: { titleKey: 't', messageKey: 'm', successKey: 's', failKey: 'f' },
   } as unknown as DocumentEditorConfig<Item>;
   return { config, api, saveHolds };
 }
 
-// Section ids double as their ref_id here, purely for test readability — the editor
-// itself never assumes any relationship between the two.
+// Chosen so ids match the label the editor computes for each item ('S1' is the first
+// scheme, 'T1' the first desc, etc.) — purely for test readability. The editor itself
+// never assumes any relationship between an item's id and its computed label.
 const initialItems: Item[] = [
-  { id: 'S1', item_type: 'scheme', ref_id: 'S1', holds: [] },
-  { id: 'S2', item_type: 'scheme', ref_id: 'S2', holds: [] },
-  { id: 'T1', item_type: 'desc', ref_id: 'T1', description: '' },
-  { id: 'T2', item_type: 'desc', ref_id: 'T2', description: '' },
+  { id: 'S1', item_type: 'scheme', holds: [] },
+  { id: 'S2', item_type: 'scheme', holds: [] },
+  { id: 'T1', item_type: 'desc', description: '' },
+  { id: 'T2', item_type: 'desc', description: '' },
 ];
 
 function deferredItem() {
@@ -228,18 +229,20 @@ describe('DocumentEditor structural failures', () => {
   describe('add', () => {
     const addText = async () => { await act(async () => { fireEvent.click(screen.getByText('btn_text')); }); };
 
-    it('shows the new section immediately and fills in its ref_id once the add lands after a retry', async () => {
+    it('shows the new section with its live-computed label immediately, even while the add is retried', async () => {
       const { container, api } = renderEditor();
       api.addSection
         .mockRejectedValueOnce(network())
-        .mockImplementationOnce(async (_id, _order, data) => ({ ...data, ref_id: 'T9' }));
+        .mockImplementationOnce(async (_id, _order, data) => data);
 
       await addText();
-      expect(refs(container)).toEqual(['S1', 'S2', 'T1', 'T2', '']);
+      // Computed from position, not the server response — appears right away as the 3rd
+      // text-type section, and doesn't change once the (retried) add actually lands.
+      expect(refs(container)).toEqual(['S1', 'S2', 'T1', 'T2', 'T3']);
 
       await tick(5000);
       expect(api.addSection).toHaveBeenCalledTimes(2);
-      expect(refs(container)).toEqual(['S1', 'S2', 'T1', 'T2', 'T9']);
+      expect(refs(container)).toEqual(['S1', 'S2', 'T1', 'T2', 'T3']);
       expect(toast.error).not.toHaveBeenCalledWith('section_add_failed');
     });
 
@@ -248,17 +251,20 @@ describe('DocumentEditor structural failures', () => {
       const gate = deferredItem();
       api.addSection.mockImplementationOnce(() => gate.promise);
 
+      const idsBefore = new Set(Object.keys(cells));
       await addText();
-      act(() => cells['']({ description: 'typed early' }));
+      const newId = Object.keys(cells).find(id => !idsBefore.has(id))!;
+
+      act(() => cells[newId]({ description: 'typed early' }));
       await tick(1000);
       expect(api.updateText).not.toHaveBeenCalled(); // held behind the add
 
-      await act(async () => { gate.resolve({ id: 'T9', item_type: 'desc', ref_id: 'T9', description: '' }); });
+      await act(async () => { gate.resolve({ id: newId, item_type: 'desc', description: '' }); });
       await tick(0);
 
-      expect(api.updateText).toHaveBeenCalledWith('doc', expect.any(String), 'typed early', expect.anything());
+      expect(api.updateText).toHaveBeenCalledWith('doc', newId, 'typed early', expect.anything());
       // The server's empty description must not overwrite what was typed meanwhile.
-      expect(latestData.T9).toMatchObject({ ref_id: 'T9', description: 'typed early' });
+      expect(latestData[newId]).toMatchObject({ description: 'typed early' });
     });
 
     it('removes the section again and toasts when the add is rejected', async () => {
@@ -273,7 +279,7 @@ describe('DocumentEditor structural failures', () => {
 
     it('disables adding at the 100-section limit', async () => {
       const { config, api } = makeConfig();
-      const full: Item[] = Array.from({ length: 100 }, (_, i) => ({ id: `T${i + 1}`, item_type: 'desc', ref_id: `T${i + 1}`, description: '' }));
+      const full: Item[] = Array.from({ length: 100 }, (_, i) => ({ id: `T${i + 1}`, item_type: 'desc', description: '' }));
       render(<DocumentEditor documentId="doc" initialName="Doc" initialItems={full} config={config} />);
 
       const button = screen.getByText('btn_text').closest('button')!;
@@ -331,7 +337,10 @@ describe('DocumentEditor structural failures', () => {
       await tick(5000);
 
       expect(api.reorderSection).toHaveBeenCalledTimes(2);
-      expect(refs(container)).toEqual(['S2', 'T1', 'T2', 'S1']);
+      // Ids reordered to [S2, T1, T2, S1], but labels are computed by position among
+      // same-type siblings, so the now-first scheme section reads "S1" regardless of
+      // which underlying item it is — this is the reorder-relabeling the feature exists for.
+      expect(refs(container)).toEqual(['S1', 'T1', 'T2', 'S2']);
       expect(toast.error).not.toHaveBeenCalledWith('section_reorder_failed');
     });
 

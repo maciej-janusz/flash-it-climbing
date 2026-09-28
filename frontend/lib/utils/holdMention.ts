@@ -1,4 +1,5 @@
 import type { BetaItem } from '@/types/betadocs';
+import { resolveMention, toSectionSummaries } from '@/components/document/cells/text/suggestion';
 
 const MAX_SNIPPET_WORDS = 8;
 
@@ -18,6 +19,7 @@ export function getHoldMentionSnippet(items: BetaItem[], holdId: string): HoldMe
 
   const parser = new DOMParser();
   const selector = `span[data-type="holdTag"][data-hold-id="${CSS.escape(holdId)}"]`;
+  const sections = toSectionSummaries(items);
 
   for (const item of items) {
     if (item.item_type !== 'desc' || !item.description) continue;
@@ -41,10 +43,15 @@ export function getHoldMentionSnippet(items: BetaItem[], holdId: string): HoldMe
       }
       if (node.nodeType === Node.ELEMENT_NODE && (node as Element).matches('span[data-type="holdTag"]')) {
         if (passedTag) {
+          const otherHoldId = (node as Element).getAttribute('data-hold-id');
+          const sectionId = (node as Element).getAttribute('data-section-id');
+          const resolved = otherHoldId ? resolveMention(sections, sectionId, otherHoldId) : null;
           raw.push({
             type: 'mention',
-            label: (node as Element).getAttribute('data-display-name') || '',
-            holdId: (node as Element).getAttribute('data-hold-id'),
+            label: resolved
+              ? `${resolved.sectionLabel}-${resolved.holdLabel}`
+              : (node as Element).getAttribute('data-display-name') || '',
+            holdId: otherHoldId,
           });
         }
         return; // never descend into a mention chip's own label markup

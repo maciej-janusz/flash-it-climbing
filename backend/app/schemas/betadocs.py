@@ -49,21 +49,18 @@ class RouteMedia(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
     order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
-    ref_id: str = Field("", description="Reference ID (e.g., M1)")
     content: Annotated[Union[ImageMedia, VideoMedia], Field(discriminator="media_type")]
 
 class RouteDesc(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
     order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
-    ref_id: str = Field("", description="Reference ID (e.g., T1)")
     description: str = Field("", min_length=0, max_length=20000, description="Description of the route")
 
 class RouteScheme(BasicModel):
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
     order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
-    ref_id: str = Field("", description="Reference ID (e.g., S1)")
     image_url: str = Field(..., description="URL of the route scheme image")
     thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
     height: int = Field(..., description="height of image")
@@ -76,11 +73,10 @@ BetaItem = Annotated[Union[RouteMedia, RouteDesc, RouteScheme], Field(discrimina
 class RouteDescCreate(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
     id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
-    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     description: str = Field("", max_length=20000, description="Description of the route")
 
     def to_item(self) -> RouteDesc:
-        kwargs = {"ref_id": self.ref_id, "description": self.description}
+        kwargs = {"description": self.description}
         if self.id:
             kwargs["id"] = self.id
         return RouteDesc(**kwargs)
@@ -107,11 +103,10 @@ class VideoMediaCreate(BasicModel):
 class RouteMediaCreate(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
     id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
-    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     content: Annotated[Union[ImageMediaCreate, VideoMediaCreate], Field(discriminator="media_type")]
 
     def to_item(self) -> RouteMedia:
-        kwargs = {"ref_id": self.ref_id, "content": self.content.to_content()}
+        kwargs = {"content": self.content.to_content()}
         if self.id:
             kwargs["id"] = self.id
         return RouteMedia(**kwargs)
@@ -122,12 +117,10 @@ class RouteSchemeCreate(BasicModel):
     from upload endpoints."""
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
     id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
-    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     holds: List[Hold] = Field([], max_length=MAX_HOLDS_PER_SCHEME, description="List of holds on the route")
 
     def to_item(self) -> RouteScheme:
         kwargs = {
-            "ref_id": self.ref_id,
             "image_url": "",
             "thumbnail_url": None,
             "width": 0,

@@ -34,7 +34,7 @@ const line = (id: string, routeId: string, number: number): TopoLine => ({
 });
 
 const makeScheme = (lines: TopoLine[]): TopoScheme => ({
-  item_type: 'scheme', id: 'scheme-1', ref_id: 'S1', image_url: 'img', thumbnail_url: null, height: 100, width: 100, lines,
+  item_type: 'scheme', id: 'scheme-1', image_url: 'img', thumbnail_url: null, height: 100, width: 100, lines,
 });
 
 // Owns the scheme like TopoSchemeCell does, so optimistic updates and reverts are visible.

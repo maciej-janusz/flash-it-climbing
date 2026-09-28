@@ -1,11 +1,11 @@
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { useMemo, useState, useEffect } from 'react';
 import type { HoldTagOptions } from './HoldTagExtension';
-import { isSchemeSection, schemeHolds, schemeLines } from './suggestion';
+import { resolveMention } from './suggestion';
 
 export const HoldTagNodeView = (props: NodeViewProps) => {
   const { node } = props;
-  const { holdId, displayName } = node.attrs;
+  const { holdId, sectionId, displayName } = node.attrs;
 
   // Tiptap types an extension's option bag as `any` once it reaches a node view, so
   // this is where the shape declared on HoldTagExtension has to be re-stated.
@@ -22,15 +22,12 @@ export const HoldTagNodeView = (props: NodeViewProps) => {
     }
   }, [options]);
 
-  const exists = useMemo(() => {
-    return allSections.filter(isSchemeSection).some((s) => {
-      const holds = schemeHolds(s.data);
-      if (holds) return holds.some((h) => h.id === holdId);
-      const lines = schemeLines(s.data);
-      if (lines) return lines.some((l) => l.id === holdId);
-      return false;
-    });
-  }, [allSections, holdId]);
+  // Recomputed on every render from the hold's current section+position — a reorder,
+  // insert or delete elsewhere in the document is reflected immediately, instead of the
+  // frozen `displayName` text captured once at insert time.
+  const resolved = useMemo(() => resolveMention(allSections, sectionId, holdId), [allSections, sectionId, holdId]);
+  const exists = resolved !== null;
+  const label = resolved ? `${resolved.sectionLabel}-${resolved.holdLabel}` : displayName;
 
   const baseClasses = "inline-flex items-center gap-1 mx-1 rounded whitespace-nowrap overflow-hidden leading-none relative group/holdtag align-middle";
 
@@ -41,7 +38,7 @@ export const HoldTagNodeView = (props: NodeViewProps) => {
   return (
     <NodeViewWrapper as="span" className={`${baseClasses} ${exists ? activeClasses : inactiveClasses}`}>
       <span className={`px-1.5 py-0.5 text-xs font-bold uppercase ${prefixBg} select-none`} contentEditable={false}>
-        {displayName}
+        {label}
       </span>
     </NodeViewWrapper>
   );

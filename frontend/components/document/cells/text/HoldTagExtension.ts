@@ -38,6 +38,14 @@ export const HoldTagExtension = Node.create<HoldTagOptions>({
         parseHTML: element => element.getAttribute('data-hold-id'),
         renderHTML: attributes => attributes.holdId ? { 'data-hold-id': attributes.holdId } : {},
       },
+      sectionId: {
+        default: null,
+        parseHTML: element => element.getAttribute('data-section-id'),
+        renderHTML: attributes => attributes.sectionId ? { 'data-section-id': attributes.sectionId } : {},
+      },
+      // Superseded by sectionId + live recomputation, but still declared (and never written
+      // going forward) so it round-trips instead of being silently dropped from documents
+      // that predate this — same "additive, don't strip" rule the backend migration follows.
       refId: {
         default: null,
         parseHTML: element => element.getAttribute('data-ref-id'),

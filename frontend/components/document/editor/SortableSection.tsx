@@ -109,6 +109,7 @@ export const SortableSection = React.memo(function SortableSection({
     prevProps.isDragging === nextProps.isDragging &&
     prevProps.isOver === nextProps.isOver &&
     prevProps.index === nextProps.index &&
+    prevProps.refId === nextProps.refId &&
     prevProps.cellStatus?.title === nextProps.cellStatus?.title &&
     prevProps.cellStatus?.hint === nextProps.cellStatus?.hint
   );

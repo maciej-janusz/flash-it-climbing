@@ -25,6 +25,7 @@ function BetaDocumentCell({ item, items }: { item: BetaItem; items: BetaItem[] }
   return (
     <DocumentViewerCellRenderer
       item={item}
+      allItems={items}
       config={{
         renderScheme: (schemeItem) => (
           <ReadOnlyScheme item={schemeItem as RouteScheme} items={items} holdsOpacity={holdsOpacity} zoomPan={zoomPan} />

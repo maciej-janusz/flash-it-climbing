@@ -16,6 +16,8 @@ import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useRouter } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
+import { computeSectionLabel } from '@/lib/utils/itemLabels';
+import { AllSectionsProvider } from './AllSectionsContext';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -38,7 +40,7 @@ export interface FieldSaver<Item> {
   save: (documentId: string, itemId: string, partial: Partial<Item>, signal?: AbortSignal) => Promise<unknown>;
 }
 
-export interface DocumentEditorConfig<Item extends { id: string; item_type: string; ref_id?: string }> extends DocumentCellRendererConfig<Item> {
+export interface DocumentEditorConfig<Item extends { id: string; item_type: string }> extends DocumentCellRendererConfig<Item> {
   namespace: string;
   viewHref: string;
   unauthorizedRedirect: string;
@@ -67,14 +69,14 @@ export interface DocumentEditorConfig<Item extends { id: string; item_type: stri
   };
 }
 
-interface DocumentEditorProps<Item extends { id: string; item_type: string; ref_id?: string }> {
+interface DocumentEditorProps<Item extends { id: string; item_type: string }> {
   documentId: string;
   initialName: string;
   initialItems: Item[];
   config: DocumentEditorConfig<Item>;
 }
 
-export function DocumentEditor<Item extends { id: string; item_type: string; ref_id?: string }>({
+export function DocumentEditor<Item extends { id: string; item_type: string }>({
   documentId,
   initialName,
   initialItems,
@@ -246,11 +248,12 @@ export function DocumentEditor<Item extends { id: string; item_type: string; ref
     const data = { ...config.defaultItemFor(type), id: newId } as Item;
     // Optimistic, like delete/reorder. It's appended at the end, and the queue holds every
     // later save until the add lands, so edits made in the new section right away already
-    // target the right item. Only ref_id comes from the server.
+    // target the right item. Its display label is computed from `sections` itself (see
+    // `sectionLabel` below), so there's nothing left to patch in once the add lands.
     setSections(prev => [...prev, { id: newId, type, data }]);
     setFocusedId(newId);
 
-    const added = await runStructural(
+    await runStructural(
       () => config.api.addSection(documentId, -1, data),
       () => {
         setSections(prev => prev.filter(s => s.id !== newId));
@@ -258,9 +261,6 @@ export function DocumentEditor<Item extends { id: string; item_type: string; ref
       },
       'section_add_failed',
     );
-    if (added === undefined) return;
-    // Patch in ref_id alone — the rest of `data` may already hold the user's edits.
-    setSections(prev => prev.map(s => (s.id === newId ? { ...s, data: { ...s.data, ref_id: added.ref_id } } : s)));
   };
 
   // Per-section, per-field debounce (text, and extraFieldSavers such as beta's holds). A
@@ -398,6 +398,7 @@ export function DocumentEditor<Item extends { id: string; item_type: string; ref
       />
 
       <div className="space-y-4 md:space-y-6">
+        <AllSectionsProvider value={sections}>
         {sections.map((section, index) => {
           const isDragging = draggedIndex === index;
           const isOver = dragOverIndex === index;
@@ -410,7 +411,7 @@ export function DocumentEditor<Item extends { id: string; item_type: string; ref
               sectionId={section.id}
               sectionType={section.type}
               index={index}
-              refId={section.data.ref_id}
+              refId={computeSectionLabel(sections.map(s => ({ id: s.id, type: s.type })), section.id)}
               isFocused={isFocused}
               isDragging={isDragging}
               isOver={isOver}
@@ -438,6 +439,7 @@ export function DocumentEditor<Item extends { id: string; item_type: string; ref
             </SortableSection>
           );
         })}
+        </AllSectionsProvider>
 
         {sections.length === 0 && (
           <div className="text-center py-16 text-flash-text-muted border-2 border-dashed border-flash-border/30 rounded-2xl">

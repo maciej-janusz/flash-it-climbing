@@ -1,6 +1,7 @@
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import type { Hold, HoldType, RouteScheme } from "@/types/betadocs";
 import type { TopoLine, TopoScheme } from "@/types/topo";
+import { computeHoldLabel, computeLineLabel, computeSectionLabel } from "@/lib/utils/itemLabels";
 
 /**
  * The two scheme shapes the autocomplete can label. A beta scheme marks individual
@@ -8,8 +9,8 @@ import type { TopoLine, TopoScheme } from "@/types/topo";
  * way, which is why one suggestion plugin serves both editors.
  */
 export type TaggableScheme =
-  | Pick<RouteScheme, "ref_id" | "holds">
-  | Pick<TopoScheme, "ref_id" | "lines">;
+  | Pick<RouteScheme, "holds">
+  | Pick<TopoScheme, "lines">;
 
 /** A section as the autocomplete sees it: enough to label and resolve a hold. */
 export interface SectionSummary {
@@ -31,6 +32,12 @@ export function isSchemeSection(
   return section.type === "scheme" && typeof section.data === "object" && section.data !== null;
 }
 
+/** A document's raw items, viewed as sections — for consumers (read-only viewer, PDF
+ * export) that hold the items array itself rather than an editor's own section list. */
+export function toSectionSummaries(items: { id: string; item_type: string }[]): SectionSummary[] {
+  return items.map(item => ({ id: item.id, type: item.item_type, data: item }));
+}
+
 export function schemeHolds(scheme: TaggableScheme): Hold[] | null {
   return "holds" in scheme && Array.isArray(scheme.holds) ? scheme.holds : null;
 }
@@ -48,7 +55,8 @@ export interface HoldMentionItem {
   id: string;
   holdId: string;
   schemeId: string;
-  refId: string;
+  /** Live-computed, autocomplete-display only — never persisted. */
+  sectionLabel: string;
   label: string;
   type: TaggableType;
 }
@@ -56,9 +64,93 @@ export interface HoldMentionItem {
 /** What gets written into the document when a hold entry is picked. */
 export interface HoldMentionSelection {
   id: string;
-  refId: string;
+  /** The section's stable id — this, not a label, is what makes the mention resolvable later. */
+  sectionId: string;
+  /** Frozen into `displayName` at insert time only, as a fallback for a mention that can no
+   * longer be resolved live (e.g. its hold was deleted). */
+  sectionLabel: string;
   label: string;
   type: TaggableType;
+}
+
+/** A resolved `@`-mention: the hold/line's current section+position label, live-computed. */
+export interface ResolvedMention {
+  sectionLabel: string;
+  holdLabel: string;
+  type: TaggableType;
+}
+
+function sectionTypeList(sections: SectionSummary[]): { id: string; type: string }[] {
+  return sections.map(s => ({ id: s.id, type: s.type }));
+}
+
+/**
+ * Resolves a mention to its current display label. `sectionId` is the hint stamped on the
+ * mention (added going forward, backfilled for old data by a migration); when it's missing
+ * or points at a section that's gone, falls back to scanning every scheme section for the
+ * hold/line id, since a hold's id is unique within its document. Returns null when the
+ * hold/line no longer exists anywhere — the caller renders that as a dangling mention.
+ */
+export function resolveMention(
+  sections: SectionSummary[],
+  sectionId: string | null | undefined,
+  holdId: string,
+): ResolvedMention | null {
+  const schemeSections = sections.filter(isSchemeSection);
+  const containing = (s: (typeof schemeSections)[number]) => {
+    const holds = schemeHolds(s.data);
+    if (holds?.some(h => h.id === holdId)) return true;
+    const lines = schemeLines(s.data);
+    return !!lines?.some(l => l.id === holdId);
+  };
+  const target = (sectionId ? schemeSections.find(s => s.id === sectionId) : undefined)
+    ?? schemeSections.find(containing);
+  if (!target) return null;
+
+  const sectionLabel = computeSectionLabel(sectionTypeList(sections), target.id);
+
+  const holds = schemeHolds(target.data);
+  if (holds) {
+    const hold = holds.find(h => h.id === holdId);
+    const holdLabel = computeHoldLabel(holds, holdId);
+    if (!hold || holdLabel === null) return null;
+    return { sectionLabel, holdLabel, type: hold.type };
+  }
+  const lines = schemeLines(target.data);
+  if (lines) {
+    const holdLabel = computeLineLabel(lines, holdId);
+    if (holdLabel === null) return null;
+    return { sectionLabel, holdLabel, type: "line" };
+  }
+  return null;
+}
+
+/** Every mentionable hold/line across all scheme sections, labelled for the `@` autocomplete. */
+export function listMentionCandidates(sections: SectionSummary[]): HoldMentionItem[] {
+  const typeList = sectionTypeList(sections);
+  const items: HoldMentionItem[] = [];
+
+  sections.filter(isSchemeSection).forEach(s => {
+    const sectionLabel = computeSectionLabel(typeList, s.id);
+    const holds = schemeHolds(s.data);
+    const lines = schemeLines(s.data);
+
+    if (holds) {
+      holds.forEach(h => {
+        const label = computeHoldLabel(holds, h.id);
+        if (label === null) return;
+        items.push({ id: `${sectionLabel}-${label}`, holdId: h.id, schemeId: s.id, sectionLabel, label, type: h.type });
+      });
+    } else if (lines) {
+      lines.forEach(l => {
+        const label = computeLineLabel(lines, l.id);
+        if (label === null) return;
+        items.push({ id: `${sectionLabel}-${label}`, holdId: l.id, schemeId: s.id, sectionLabel, label, type: "line" });
+      });
+    }
+  });
+
+  return items;
 }
 
 /** One entry in the `#` autocomplete. */

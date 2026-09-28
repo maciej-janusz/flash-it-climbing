@@ -5,8 +5,8 @@ import type { BetaItem } from '@/types/betadocs';
 const hold = (id: string, name: string) =>
   `<span data-type="holdTag" data-hold-id="${id}" data-display-name="${name}">@${name}</span>`;
 const hashtag = (label: string) => `<span data-type="hashtag" data-label="${label}">#${label}</span>`;
-const desc = (description: string) => ({ item_type: 'desc', ref_id: 'T1', description }) as BetaItem;
-const scheme = { item_type: 'scheme', ref_id: 'S1', image_url: '', height: 0, width: 0, holds: [] } as unknown as BetaItem;
+const desc = (description: string) => ({ item_type: 'desc', description }) as BetaItem;
+const scheme = { item_type: 'scheme', image_url: '', height: 0, width: 0, holds: [] } as unknown as BetaItem;
 
 describe('getHoldMentionSnippet', () => {
   beforeAll(() => {

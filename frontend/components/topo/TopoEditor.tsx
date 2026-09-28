@@ -24,9 +24,9 @@ export function TopoEditor({ initialData }: { initialData: TopoDocument }) {
       deleteDocument: topoApi.deleteTopo,
     },
     defaultItemFor: (type): DistributiveOmit<TopoItem, 'id'> => {
-      if (type === 'text') return { item_type: 'desc', ref_id: '', description: '' };
-      if (type === 'media') return { item_type: 'media', ref_id: '', content: { media_type: 'image', url: '', thumbnail_url: null, width: 0, height: 0, alt_text: '' } };
-      return { item_type: 'scheme', ref_id: '', image_url: '', thumbnail_url: null, width: 0, height: 0, lines: [] };
+      if (type === 'text') return { item_type: 'desc', description: '' };
+      if (type === 'media') return { item_type: 'media', content: { media_type: 'image', url: '', thumbnail_url: null, width: 0, height: 0, alt_text: '' } };
+      return { item_type: 'scheme', image_url: '', thumbnail_url: null, width: 0, height: 0, lines: [] };
     },
     deleteDialog: {
       titleKey: 'topo_delete_title',

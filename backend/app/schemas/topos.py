@@ -36,14 +36,12 @@ class TopoMedia(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
     order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
-    ref_id: str = Field("", description="Reference ID")
     content: Annotated[Union[ImageMedia, VideoMedia], Field(discriminator="media_type")]
 
 class TopoDesc(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
     order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
-    ref_id: str = Field("", description="Reference ID")
     description: str = Field("", min_length=0, max_length=20000, description="Description")
 
 class TopoPoint(BasicModel):
@@ -68,7 +66,6 @@ class TopoScheme(BasicModel):
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), description="Stable identity of this item, addressed independently of its position in items[]")
     order: int = Field(0, description="Persistent sort position among sibling items, kept in sync with array position")
-    ref_id: str = Field("", description="Reference ID")
     image_url: str = Field(..., description="URL of the topo background image")
     thumbnail_url: Optional[str] = Field(None, description="URL of the thumbnail image")
     height: int = Field(..., description="height of image")
@@ -81,11 +78,10 @@ TopoItem = Annotated[Union[TopoMedia, TopoDesc, TopoScheme], Field(discriminator
 class TopoDescCreate(BasicModel):
     item_type: Literal[ItemType.DESC] = ItemType.DESC
     id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
-    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     description: str = Field("", max_length=20000)
 
     def to_item(self) -> TopoDesc:
-        kwargs = {"ref_id": self.ref_id, "description": self.description}
+        kwargs = {"description": self.description}
         if self.id:
             kwargs["id"] = self.id
         return TopoDesc(**kwargs)
@@ -112,11 +108,10 @@ class VideoMediaCreate(BasicModel):
 class TopoMediaCreate(BasicModel):
     item_type: Literal[ItemType.MEDIA] = ItemType.MEDIA
     id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
-    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     content: Annotated[Union[ImageMediaCreate, VideoMediaCreate], Field(discriminator="media_type")]
 
     def to_item(self) -> TopoMedia:
-        kwargs = {"ref_id": self.ref_id, "content": self.content.to_content()}
+        kwargs = {"content": self.content.to_content()}
         if self.id:
             kwargs["id"] = self.id
         return TopoMedia(**kwargs)
@@ -126,12 +121,10 @@ class TopoSchemeCreate(BasicModel):
     """A scheme is created without a background; the image arrives from an upload."""
     item_type: Literal[ItemType.SCHEME] = ItemType.SCHEME
     id: Optional[str] = Field(None, description="Client-generated UUID for optimistic create; server generates one when omitted")
-    ref_id: str = Field("", description="Reference ID; generated server-side when empty")
     lines: List[TopoLine] = Field([], max_length=MAX_LINES_PER_SCHEME, description="Vector lines representing routes")
 
     def to_item(self) -> TopoScheme:
         kwargs = {
-            "ref_id": self.ref_id,
             "image_url": "",
             "thumbnail_url": None,
             "width": 0,

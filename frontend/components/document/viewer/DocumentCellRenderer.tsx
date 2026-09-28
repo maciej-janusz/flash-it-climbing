@@ -3,6 +3,7 @@ import { Type, Map, Image as ImageIcon } from 'lucide-react';
 import { ReadOnlyText } from './ReadOnlyText';
 import { ReadOnlyMedia } from './ReadOnlyMedia';
 import type { DescItemLike, MediaItemLike } from '../types';
+import { computeSectionLabel } from '@/lib/utils/itemLabels';
 
 export interface DocumentViewerCellRendererConfig<Item> {
   /** The one part that isn't generic — beta renders holds, topo renders numbered lines. */
@@ -11,21 +12,27 @@ export interface DocumentViewerCellRendererConfig<Item> {
   renderSchemeHeaderExtra?: (item: Item) => React.ReactNode;
 }
 
-interface DocumentViewerCellRendererProps<Item extends { item_type: string; ref_id?: string }> {
+interface DocumentViewerCellRendererProps<Item extends { id: string; item_type: string }> {
   item: Item;
+  /** Every item in the document, in order — used to compute this section's live label and
+   * to resolve `@`-mentions inside a desc item's text. */
+  allItems: Item[];
   config: DocumentViewerCellRendererConfig<Item>;
 }
 
-export function DocumentViewerCellRenderer<Item extends { item_type: string; ref_id?: string }>({
+export function DocumentViewerCellRenderer<Item extends { id: string; item_type: string }>({
   item,
+  allItems,
   config,
 }: DocumentViewerCellRendererProps<Item>) {
+  const sectionLabel = computeSectionLabel(allItems.map(i => ({ id: i.id, type: i.item_type })), item.id);
+
   const renderContent = () => {
     switch (item.item_type) {
       case 'desc':
         return (
           <div className="p-5 md:p-8 w-full flex flex-col min-h-[140px]">
-            <ReadOnlyText item={item as unknown as DescItemLike} />
+            <ReadOnlyText item={item as unknown as DescItemLike} allItems={allItems} />
           </div>
         );
       case 'media':
@@ -46,9 +53,9 @@ export function DocumentViewerCellRenderer<Item extends { item_type: string; ref
             {item.item_type === 'scheme' && <Map size={14} className="text-flash-primary" />}
             {item.item_type === 'media' && <ImageIcon size={14} className="text-purple-500" />}
           </span>
-          {item.ref_id && (
+          {sectionLabel && (
             <span className="text-[11px] font-bold text-flash-text-muted uppercase tracking-wider bg-flash-bg/50 px-1.5 py-0.5 rounded border border-flash-border/30">
-              {item.ref_id}
+              {sectionLabel}
             </span>
           )}
         </div>

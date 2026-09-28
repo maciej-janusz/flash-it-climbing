@@ -61,7 +61,6 @@ export function DocumentCellRenderer<Item extends { item_type: string }>({
             onChange={(description) => updateSectionData(section.id, { description } as unknown as Partial<Item>)}
             isFocused={isFocused}
             onStatusChange={(status) => handleStatusChange(section.id, status)}
-            allSections={allSections}
           />
         </div>
       );

@@ -71,11 +71,15 @@ export function renderHoldsOnCanvas(
     ctx.font = `bold ${Math.max(10, pxRadius * 0.9)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    
-    ctx.lineWidth = Math.max(1, pxRadius * 0.15);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+
+    // Black glyph on a solid white outline — the same crisp-ring look as the hold
+    // circle itself — reads clearly against every hold color (including the pale
+    // yellow foot-hold ring, where a colored fill used to nearly disappear).
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2, pxRadius * 0.22);
+    ctx.strokeStyle = '#FFFFFF';
     ctx.strokeText(label, pxX, pxY);
-    ctx.fillStyle = HOLD_COLORS[h.type];
+    ctx.fillStyle = '#000000';
     ctx.fillText(label, pxX, pxY);
   });
 }

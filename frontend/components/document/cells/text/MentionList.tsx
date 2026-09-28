@@ -15,7 +15,7 @@ export const MentionList = forwardRef<SuggestionListHandle, MentionListProps>((p
   const selectItem = (index: number) => {
     const item = props.items[index];
     if (item) {
-      props.command({ id: item.holdId, refId: item.refId, label: item.label, type: item.type });
+      props.command({ id: item.holdId, sectionId: item.schemeId, sectionLabel: item.sectionLabel, label: item.label, type: item.type });
     }
   };
 
@@ -66,7 +66,7 @@ export const MentionList = forwardRef<SuggestionListHandle, MentionListProps>((p
             }}
           >
             <span>
-                <span className="font-bold mr-2 text-flash-text-muted">{item.refId}</span>
+                <span className="font-bold mr-2 text-flash-text-muted">{item.sectionLabel}</span>
                 <span>{item.type === 'line' ? props.tLine : item.type === 'foot' ? props.tFoot : props.tHand} {item.label}</span>
             </span>
             <span className="text-xs font-mono bg-flash-bg-secondary px-1.5 py-0.5 rounded text-flash-text-muted">{item.id}</span>

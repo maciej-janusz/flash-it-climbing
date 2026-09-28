@@ -129,18 +129,6 @@ class ToposCoreService(ToposBaseService):
             new_item.content.thumbnail_url = metadata.get("thumbnail_url") or ""
             new_item.content.duration_seconds = metadata.get("duration_seconds", 0)
 
-        if not new_item.ref_id:
-            prefix = "S" if new_item.item_type == "scheme" else "T" if new_item.item_type == "desc" else "M"
-            max_num = 0
-            for item in topo.items:
-                if item.item_type == new_item.item_type and getattr(item, "ref_id", "").startswith(prefix):
-                    try:
-                        num = int(item.ref_id[1:])
-                        if num > max_num: max_num = num
-                    except ValueError:
-                        pass
-            new_item.ref_id = f"{prefix}{max_num + 1}"
-
         if payload.insert_at == -1:
             topo.items.append(new_item)
         else:

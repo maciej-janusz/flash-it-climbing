@@ -59,16 +59,22 @@ export function ReadOnlyScheme({
 
     setContainerSize({ width, height });
 
-    // Backing store must match device pixels, not CSS pixels, or the overlay looks
-    // soft/pixelated on high-DPR screens (most phones run 2-3x) even though the photo
-    // beneath it renders crisply.
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
+    // The backing store is sized to the source image's own resolution (matching the
+    // editor's SchemeCanvas), not the CSS display box — hold circles are drawn fine
+    // regardless, since a stroked arc stays smooth even scaled up, but the hold-number
+    // labels are raster text: sized to a CSS-pixel canvas, they read as flat/fixed-size
+    // across different hold radii (every value under ~11px collapses to the same 10px
+    // floor) and go visibly blocky under the viewer's own pinch/scroll zoom. Sizing to
+    // naturalWidth/Height gives the same headroom the editor already has, so `pxRadius`
+    // (and the font size derived from it in renderHoldsOnCanvas) spans a wide enough
+    // range to actually track each hold's own size, and stays crisp when zoomed.
+    const nativeWidth = img.naturalWidth || width;
+    const nativeHeight = img.naturalHeight || height;
+    canvas.width = nativeWidth;
+    canvas.height = nativeHeight;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.scale(dpr, dpr);
-      renderHoldsOnCanvas(ctx, item.holds, width, height, selectedHoldId);
+      renderHoldsOnCanvas(ctx, item.holds, nativeWidth, nativeHeight, selectedHoldId);
     }
   }, [item.holds, selectedHoldId]);
 

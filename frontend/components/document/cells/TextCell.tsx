@@ -14,9 +14,9 @@ import { HoldTagExtension, type SectionsListener } from './text/HoldTagExtension
 import type {
   HoldMentionItem,
   HoldMentionSelection,
-  SectionSummary,
   TagMentionItem,
 } from './text/suggestion';
+import { useAllSections } from '../editor/AllSectionsContext';
 import { TagOut } from '@/types/api';
 import { metadataApi } from "@/lib/api/metadataApi";
 
@@ -32,12 +32,17 @@ interface TextCellProps {
   onChange?: (content: string) => void;
   isFocused: boolean;
   onStatusChange?: (status: {title: string, hint: string} | null) => void;
-  allSections?: SectionSummary[];
 }
 
-export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange, isFocused, onStatusChange, allSections }: TextCellProps) {
+export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange, isFocused, onStatusChange }: TextCellProps) {
   const t = useTranslations(namespace);
   const locale = useLocale();
+  // Read from context, not a prop: SortableSection is memoized against its own props and
+  // deliberately ignores `children`, so a prop carrying the live sections list would never
+  // reach this component when this cell's own props (isFocused, index, ...) haven't
+  // changed — exactly the case where some *other* section reorders and this cell's mention
+  // needs to relabel. Context bypasses that memo bailout.
+  const allSections = useAllSections();
   
   const debouncedOnChange = useDebouncedCallback((html: string) => {
     onChange?.(html);
@@ -137,6 +142,17 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
       {/* Formatting Toolbar - Only visible when cell is focused */}
       {isFocused && (
         <div className="flex flex-wrap items-center gap-1 p-1.5 bg-flash-bg border border-flash-border rounded-lg shadow-flash-card animate-fade-in mb-4 w-fit transition-all">
+          <ToolbarButton
+            onClick={() => editor.chain().focus().insertContent('@').run()}
+            icon={<AtSign className="w-4 h-4" />}
+            title={t('insert_mention')}
+          />
+          <ToolbarButton
+            onClick={() => editor.chain().focus().insertContent('#').run()}
+            icon={<Hash className="w-4 h-4" />}
+            title={t('insert_hashtag')}
+          />
+          <div className="w-px h-5 bg-flash-border mx-1"></div>
           <ToolbarButton 
             onClick={() => editor.chain().focus().toggleBold().run()} 
             isActive={editor.isActive('bold')} 
@@ -186,17 +202,6 @@ export function TextCell({ namespace = "BetaDocs", initialContent = "", onChange
             isActive={editor.isActive('blockquote')}
             icon={<Quote className="w-4 h-4" />}
             title={t('format_quote')}
-          />
-          <div className="w-px h-5 bg-flash-border mx-1"></div>
-          <ToolbarButton
-            onClick={() => editor.chain().focus().insertContent('@').run()}
-            icon={<AtSign className="w-4 h-4" />}
-            title={t('insert_mention')}
-          />
-          <ToolbarButton
-            onClick={() => editor.chain().focus().insertContent('#').run()}
-            icon={<Hash className="w-4 h-4" />}
-            title={t('insert_hashtag')}
           />
           <div className="w-px h-5 bg-flash-border mx-1"></div>
           <ToolbarButton

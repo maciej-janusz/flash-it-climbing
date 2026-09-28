@@ -23,12 +23,10 @@ export interface DocumentVideoMedia {
 
 export interface MediaItemLike {
   item_type: 'media';
-  ref_id?: string;
   content: DocumentImageMedia | DocumentVideoMedia;
 }
 
 export interface DescItemLike {
   item_type: 'desc';
-  ref_id?: string;
   description: string;
 }

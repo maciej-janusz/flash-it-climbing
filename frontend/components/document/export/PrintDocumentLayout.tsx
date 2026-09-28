@@ -1,7 +1,7 @@
 import React from 'react';
 import { PrintItemRenderer, type PrintItemRendererConfig } from './PrintItemRenderer';
 
-interface PrintDocumentLayoutProps<Item extends { item_type: string; ref_id?: string }> {
+interface PrintDocumentLayoutProps<Item extends { id: string; item_type: string }> {
   items: Item[];
   name: string;
   authorName: string;
@@ -27,7 +27,7 @@ function hasDescContent(item: { item_type: string; description?: string }): bool
  * packs onto A4 pages one at a time. The header band (title/author) is itself the first such
  * unit, so the pagination loop needs no special-casing for it.
  */
-export function PrintDocumentLayout<Item extends { item_type: string; ref_id?: string; description?: string }>({
+export function PrintDocumentLayout<Item extends { id: string; item_type: string; description?: string }>({
   items,
   name,
   authorName,
@@ -68,11 +68,11 @@ export function PrintDocumentLayout<Item extends { item_type: string; ref_id?: s
         // may render more than one. Every other item type gets the single wrapper as before.
         item.item_type === 'scheme' ? (
           <React.Fragment key={index}>
-            <PrintItemRenderer item={item} namespace={namespace} config={config} />
+            <PrintItemRenderer item={item} allItems={items} namespace={namespace} config={config} />
           </React.Fragment>
         ) : (
           <div key={index} data-pdf-item className="border border-gray-300 rounded-xl overflow-hidden">
-            <PrintItemRenderer item={item} namespace={namespace} config={config} />
+            <PrintItemRenderer item={item} allItems={items} namespace={namespace} config={config} />
           </div>
         )
       )}
