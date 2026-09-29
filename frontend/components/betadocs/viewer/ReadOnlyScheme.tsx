@@ -170,10 +170,15 @@ export function ReadOnlyScheme({
           className="absolute top-0 left-0 w-full h-full"
           style={{ opacity: holdsOpacity }}
         />
+        {selectedHold && bubbleSegments && (
+          <HoldMentionBubble
+            hold={selectedHold}
+            segments={bubbleSegments}
+            containerSize={containerSize}
+            scale={zoomPan.scale}
+          />
+        )}
       </div>
-      {selectedHold && bubbleSegments && !zoomPan.isZoomed && (
-        <HoldMentionBubble hold={selectedHold} segments={bubbleSegments} containerSize={containerSize} />
-      )}
     </div>
       <ZoomControl zoomPan={zoomPan} />
     </div>
