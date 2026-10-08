@@ -1,0 +1,7 @@
+node_modules/
+out/
+.env
+# Large media: the cropped screen recording. The generated voiceover and
+# sound effects (public/narration, public/sfx) are small and committed, so the video
+# renders from a fresh clone without an ElevenLabs key.
+public/*.mp4

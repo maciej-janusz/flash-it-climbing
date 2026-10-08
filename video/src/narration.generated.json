@@ -1,0 +1,52 @@
+{
+  "intro": {
+    "file": "narration/intro.mp3",
+    "seconds": 2.229,
+    "hash": "fd8654e2728e9b333f6f495cb56e323ca4012b55"
+  },
+  "01-find-route": {
+    "file": "narration/01-find-route.mp3",
+    "seconds": 2.508,
+    "hash": "5185638e80878033f5d7b3dd943dec20eb5e8126"
+  },
+  "02-upload-photo": {
+    "file": "narration/02-upload-photo.mp3",
+    "seconds": 3.019,
+    "hash": "718a88be4ab22511d16f6deccb7384729953d165"
+  },
+  "04-add-holds": {
+    "file": "narration/04-add-holds.mp3",
+    "seconds": 6.362,
+    "hash": "020f36a95e26d47661c73b02f2414a5d7d10dbfa"
+  },
+  "05-edit-holds": {
+    "file": "narration/05-edit-holds.mp3",
+    "seconds": 5.573,
+    "hash": "7036b8c3b731bdf99d9d4fdcb58c9311684099f3"
+  },
+  "06-draw-line": {
+    "file": "narration/06-draw-line.mp3",
+    "seconds": 1.858,
+    "hash": "23812f273d34bde11c35ae52ba9473cd203a438b"
+  },
+  "11-describe": {
+    "file": "narration/11-describe.mp3",
+    "seconds": 4.737,
+    "hash": "c0fa87200e52d9713ee9669267ad0ebc0cd8784d"
+  },
+  "12-media": {
+    "file": "narration/12-media.mp3",
+    "seconds": 2.554,
+    "hash": "34294e72178c231deecdec194415ea096fd1cba4"
+  },
+  "13-result": {
+    "file": "narration/13-result.mp3",
+    "seconds": 2.461,
+    "hash": "eb6a389da1f636ffccacb4d2736af94498142e3d"
+  },
+  "outro": {
+    "file": "narration/outro.mp3",
+    "seconds": 2.694,
+    "hash": "a6274b7fe4054b5149e0fe1557986594ddc1e76d"
+  }
+}

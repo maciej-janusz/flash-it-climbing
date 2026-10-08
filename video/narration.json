@@ -1,0 +1,16 @@
+{
+  "$comment": "Voiceover lines, one per piece of the video, keyed by step id (plus intro/outro). `spoken` is what the voice reads, so symbols and URLs are written the way they should sound. Each line starts with its title card and runs on under the recording; if a line is longer than card + shot, the card is held longer. Regenerate the audio with `npm run voiceover`.",
+  "voice": { "model": "eleven_multilingual_v2", "language": "en" },
+  "lines": [
+    { "id": "intro", "spoken": "Here's how to share your beta on Flash It." },
+    { "id": "01-find-route", "spoken": "First, find your route and open its page." },
+    { "id": "02-upload-photo", "spoken": "Add a scheme section and upload a photo of the wall." },
+    { "id": "04-add-holds", "spoken": "Tap the wall to place your holds in order. Hands swap left and right automatically, then switch to feet." },
+    { "id": "05-edit-holds", "spoken": "Made a mistake? Select any hold to change its type, its number, or its size." },
+    { "id": "06-draw-line", "spoken": "Pick a color and draw the move." },
+    { "id": "11-describe", "spoken": "Now describe it. Type at to mention a hold, and hash to add a tag." },
+    { "id": "12-media", "spoken": "You can add photos or a video link too." },
+    { "id": "13-result", "spoken": "And that's it. Your beta is live." },
+    { "id": "outro", "spoken": "Share your beta on flash it climbing dot com." }
+  ]
+}
