@@ -93,7 +93,7 @@ export function RouteRecommendations() {
               
               <div className="relative z-10">
                 <div className="flex justify-between items-start mb-2">
-                  <span className="text-2xl font-black text-white group-hover:text-flash-primary transition-colors">{route.grade}</span>
+                  <span className="font-mono text-2xl font-extrabold text-white group-hover:text-flash-primary transition-colors">{route.grade}</span>
                   <span className="text-[10px] uppercase font-bold tracking-widest text-flash-text-muted bg-white/5 px-2 py-1 rounded-md">
                     {route.type === "boulder" ? "Boulder" : "Lead"}
                   </span>

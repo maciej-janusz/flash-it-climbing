@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 const locales = ["pl", "en"] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

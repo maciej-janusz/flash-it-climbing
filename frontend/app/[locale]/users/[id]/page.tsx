@@ -6,7 +6,7 @@ import { ProfileStats } from "@/components/profile/ProfileStats";
 import { PublicPublications } from "@/components/profile/PublicPublications";
 import type { Metadata } from "next";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 
 interface PublicProfilePageProps {
   params: Promise<{ id: string; locale: string }>;
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PublicProfilePageProps): Prom
     description,
     openGraph: {
       type: "profile",
-      title: `${name} — FlashIt`,
+      title: `${name} — Flash It`,
       description,
       images: user.picture ? [{ url: user.picture }] : undefined,
     },

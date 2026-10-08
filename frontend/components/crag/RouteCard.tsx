@@ -25,7 +25,7 @@ export function RouteCard({ route }: RouteCardProps) {
             {route.type === "boulder" ? t('type_boulder') : t('type_lead')}
           </p>
         </div>
-        <span className="text-2xl font-black text-flash-primary drop-shadow-glow">
+        <span className="font-mono text-2xl font-extrabold text-flash-primary drop-shadow-glow">
           {route.grade}
         </span>
       </div>

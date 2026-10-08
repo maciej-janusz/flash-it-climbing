@@ -4,8 +4,8 @@ A climbing app for sharing route beta (technique guides) and crag topos (route
 diagrams). Full-stack: FastAPI backend + Next.js frontend, orchestrated via Docker
 Compose, with MongoDB, Redis and MinIO (S3-compatible media storage) alongside.
 
-For architecture notes and where things live, see [CLAUDE.md](CLAUDE.md). For going
-live behind nginx + Let's Encrypt, automatic deployment and backups, see
+Live at [flash-it-climbing.com](https://flash-it-climbing.com). For going live behind
+nginx + Let's Encrypt, automatic deployment and backups, see
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Running with Docker
@@ -84,5 +84,30 @@ backend/    FastAPI app (see backend/app for the actual layout)
 frontend/   Next.js app (App Router, next-intl for en/pl)
 nginx/      Reverse proxy templates used in production
 scripts/    Operational scripts: backup, restore, Let's Encrypt bootstrap
+brand/      Brand assets: logo variants, app icons, social/OG images, motifs
+video/      Remotion project for the YouTube tutorial video (see video/README.md)
 .github/    CI/CD pipeline (test, lint, build, deploy)
 ```
+
+`brand/` and `video/` aren't part of the app build: CI and the Docker images only use
+`backend/`, `frontend/` and `nginx/`.
+
+### Backend layout (`backend/app/`)
+
+- `main.py` — app entry point; sets up Beanie, the MinIO bucket, the Redis cache and
+  the WebSocket manager.
+- `api/` — HTTP handlers per domain (routebase, betadocs, topos, chat, metadata,
+  recommendations, sitemap); `api/router.py` aggregates them.
+- `services/` — business logic, mirroring the endpoints.
+- `models/` — Beanie documents (MongoDB collections); `schemas/` — request/response
+  schemas.
+- `auth/` — fastapi-users with JWT + Google OAuth (cookie `flashit_token`).
+- `db/` — Mongo client, Beanie init, seeders and `migrations/`.
+
+### Frontend layout (`frontend/`)
+
+- `app/[locale]/` — all routes, localized (`en`, `pl`) via next-intl.
+- `lib/api/` — API clients per domain; client-side calls use
+  `NEXT_PUBLIC_API_BASE_URL`, server-side calls `INTERNAL_API_URL`.
+- `components/` — UI grouped by domain (betadocs, topo, crag, route, chat, …).
+- `messages/` — translations.

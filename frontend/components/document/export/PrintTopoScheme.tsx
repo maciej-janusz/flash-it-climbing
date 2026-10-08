@@ -113,7 +113,7 @@ export function PrintTopoScheme({ item, cragId, onDataLoaded }: PrintTopoSchemeP
                     return (
                       <tr key={line.id} className="border-b border-gray-200">
                         <td className="px-4 py-3 text-center align-middle">
-                          <div className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-white shadow-md bg-flash-primary">
+                          <div className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-flash-bg shadow-md bg-flash-primary">
                             {line.number}
                           </div>
                         </td>

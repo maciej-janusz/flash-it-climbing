@@ -207,7 +207,7 @@ export function MediaCell({ namespace = "BetaDocs", isFocused, onStatusChange, i
                 <button 
                   onClick={handleAddVideo}
                   disabled={!videoInput.trim()}
-                  className="bg-flash-primary text-white px-4 py-2 rounded-lg font-medium text-sm hover:bg-[#D94A00] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="bg-flash-primary text-flash-bg px-4 py-2 rounded-lg font-bold text-sm hover:bg-flash-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   <Check className="w-4 h-4" /> {t('media_add_btn')}
                 </button>

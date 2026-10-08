@@ -27,6 +27,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-outfit)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       borderRadius: {
         flash: "0.75rem",
@@ -36,6 +37,9 @@ const config: Config = {
       boxShadow: {
         "flash-card": "0 4px 20px -2px rgba(0, 0, 0, 0.5)",
         "flash-glow": "0 0 15px -3px rgba(242, 92, 5, 0.3)",
+      },
+      dropShadow: {
+        glow: "0 0 12px rgba(242, 92, 5, 0.35)",
       },
       keyframes: {
         "fade-in": {

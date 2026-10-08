@@ -171,7 +171,7 @@ export function RouteHero({ route }: { route: Route }) {
             </>
           ) : (
             <>
-              <span className="text-4xl md:text-5xl font-black text-flash-primary drop-shadow-glow">
+              <span className="font-mono text-4xl md:text-5xl font-extrabold text-flash-primary drop-shadow-glow">
                 {route.grade}
               </span>
               <div className="h-8 w-[2px] bg-white/10 hidden md:block" />

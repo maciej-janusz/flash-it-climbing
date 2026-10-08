@@ -267,7 +267,7 @@ export function TopoRouteTable({
   );
 
   return (
-    <div className="bg-flash-background rounded-2xl border border-flash-border/50 overflow-hidden shadow-xl w-full flex flex-col">
+    <div className="bg-flash-bg rounded-2xl border border-flash-border/50 overflow-hidden shadow-xl w-full flex flex-col">
       <div className="p-4 border-b border-flash-border/50 bg-black/20 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <h3 className="font-bold text-lg flex items-center gap-2">
@@ -309,7 +309,7 @@ export function TopoRouteTable({
                 <tr key={line.id} className={`border-b border-flash-border/20 transition-colors ${isActive ? 'bg-flash-primary/10' : 'hover:bg-white/5'}`}>
                   <td className="px-4 py-3 text-center align-middle">
                     <div 
-                      className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-white shadow-md bg-flash-primary"
+                      className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-flash-bg shadow-md bg-flash-primary"
                     >
                       {line.number}
                     </div>
@@ -434,7 +434,7 @@ export function TopoRouteTable({
 
       {isMounted && isAddModalOpen && createPortal(
         <div className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-flash-background border border-flash-border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
+          <div className="bg-flash-bg border border-flash-border rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
             
             <div className="p-4 border-b border-flash-border/50 flex items-center justify-between bg-black/20">
               <h3 className="font-bold text-lg flex items-center gap-2">
@@ -485,7 +485,7 @@ export function TopoRouteTable({
                       >
                         <span className="font-bold">{r.name}</span>
                         <div className="flex items-center gap-3">
-                          <span className="text-xs text-flash-text-muted tracking-wider font-bold group-hover:text-flash-primary/70">{r.grade}</span>
+                          <span className="font-mono text-xs text-flash-text-muted font-semibold group-hover:text-flash-primary/70">{r.grade}</span>
                           <Plus className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
                       </button>

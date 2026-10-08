@@ -7,7 +7,7 @@ export async function IndexCard() {
     const t = await getTranslations('Home');
 
     return (
-      <section className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-[#101010] to-[#050505] p-8 md:p-16 border border-white/5 shadow-2xl">
+      <section className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-flash-bg-secondary to-flash-bg p-8 md:p-16 border border-white/5 shadow-2xl">
         {/* Dynamic Background Elements */}
         <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/4 w-[30rem] h-[30rem] bg-flash-primary/20 blur-[120px] rounded-full animate-float mix-blend-screen" />
         <div className="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/4 w-[25rem] h-[25rem] bg-flash-accent/15 blur-[100px] rounded-full animate-float-delayed mix-blend-screen" />

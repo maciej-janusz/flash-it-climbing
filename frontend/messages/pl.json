@@ -1,7 +1,7 @@
 {
   "Global": {
-    "meta_title_default": "FlashIt — Wspinanie, Topo, Bety",
-    "meta_title_template": "%s — FlashIt",
+    "meta_title_default": "Flash It — Wspinanie, Topo, Bety",
+    "meta_title_template": "%s — Flash It",
     "meta_description": "Przeglądaj rejony i drogi wspinaczkowe, sprawdzaj topo i bety wideo albo dodaj własne bety i topo.",
     "meta_keywords": "wspinaczka, bouldering, topo, beta, drogi wspinaczkowe, climbing, rejony wspinaczkowe, betadocs"
   },
@@ -251,7 +251,7 @@
     "start_creating": "Zacznij tworzyć",
     "explore_areas": "Eksploruj rejony",
     "meta_title": "Flash It - Wspinaj się mądrzej",
-    "meta_description": "FlashIt — przeglądaj rejony i drogi wspinaczkowe, sprawdzaj topo i bety albo dodaj własne."
+    "meta_description": "Flash It — przeglądaj rejony i drogi wspinaczkowe, sprawdzaj topo i bety albo dodaj własne."
   },
   "Explore": {
     "title": "Eksploruj ",
@@ -490,7 +490,7 @@
     "coords_unrecognized": "Nie rozpoznano formatu współrzędnych. Użyj formatu z kropką dziesiętną."
   },
   "BetaDocs": {
-    "meta_description": "Poradnik (beta) do drogi {route}. Autor: {author}. Zobacz szczegółowy opis przejścia na FlashIt.",
+    "meta_description": "Poradnik (beta) do drogi {route}. Autor: {author}. Zobacz szczegółowy opis przejścia na Flash It.",
     "back_to_route": "Wróć",
     "view_route": "Zobacz drogę",
     "edit_beta": "Edytuj betę",
@@ -695,7 +695,7 @@
     "chat_start_error": "Nie udało się rozpocząć czatu."
   },
   "PublicProfile": {
-    "meta_description": "Profil wspinaczy {name} na FlashIt. Przeglądaj opublikowane bety i topo.",
+    "meta_description": "Profil wspinaczy {name} na Flash It. Przeglądaj opublikowane bety i topo.",
     "member_since": "Dołączył(a) w {date}",
     "height": "Wzrost",
     "birth_year": "Rok urodzenia",
@@ -714,7 +714,7 @@
     "no_preferences": "Ten użytkownik nie podał jeszcze preferencji."
   },
   "Topo": {
-    "meta_description": "Topo rejonu {crag} na FlashIt. Przeglądaj drogi, linie i schematy skalne.",
+    "meta_description": "Topo rejonu {crag} na Flash It. Przeglądaj drogi, linie i schematy skalne.",
     "delete_confirm": "Czy na pewno chcesz usunąć to Topo? Tej operacji nie można cofnąć.",
     "delete_success": "Topo zostało usunięte",
     "delete_error": "Nie udało się usunąć Topo",

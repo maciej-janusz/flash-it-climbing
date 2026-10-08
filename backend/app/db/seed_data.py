@@ -26,6 +26,7 @@ TAGS: list[tuple[str, str, dict[str, str]]] = [
     ("balance", TAG_CATEGORY_STYLE, {"en": "Balance", "pl": "Balans"}),
     ("shoulder", TAG_CATEGORY_STYLE, {"en": "Shoulder", "pl": "W plecki"}),
     ("heel-hook", TAG_CATEGORY_STYLE, {"en": "Heel hook", "pl": "Haczenie pięty"}),
+    ("drop-knee", TAG_CATEGORY_STYLE, {"en": "Drop knee", "pl": "Drop knee"}),
     ("toe-hook", TAG_CATEGORY_STYLE, {"en": "Toe hook", "pl": "Haczenie palców"}),
     ("kneebar", TAG_CATEGORY_STYLE, {"en": "Kneebar", "pl": "Kolanko"}),
     ("compression", TAG_CATEGORY_STYLE, {"en": "Compression", "pl": "Kompresja"}),

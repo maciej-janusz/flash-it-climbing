@@ -66,11 +66,11 @@ export function ProfileSetupPreferences({
                   onChange={(e) => setSportLevelOs(e.target.value)}
                   className="w-full bg-black/40 border-2 border-white/5 hover:border-white/20 rounded-2xl py-4 px-4 text-white font-black text-center appearance-none outline-none focus:border-flash-primary transition-all cursor-pointer"
                 >
-                  <option value="" className="bg-flash-dark">
+                  <option value="" className="bg-flash-bg-secondary">
                     --
                   </option>
                   {CLIMBING_GRADES.map((g) => (
-                    <option key={g} value={g} className="bg-flash-dark">
+                    <option key={g} value={g} className="bg-flash-bg-secondary">
                       {g}
                     </option>
                   ))}
@@ -91,11 +91,11 @@ export function ProfileSetupPreferences({
                   onChange={(e) => setSportLevelRp(e.target.value)}
                   className="w-full bg-black/40 border-2 border-white/5 hover:border-white/20 rounded-2xl py-4 px-4 text-white font-black text-center appearance-none outline-none focus:border-flash-primary transition-all cursor-pointer"
                 >
-                  <option value="" className="bg-flash-dark">
+                  <option value="" className="bg-flash-bg-secondary">
                     --
                   </option>
                   {CLIMBING_GRADES.map((g) => (
-                    <option key={g} value={g} className="bg-flash-dark">
+                    <option key={g} value={g} className="bg-flash-bg-secondary">
                       {g}
                     </option>
                   ))}
@@ -116,11 +116,11 @@ export function ProfileSetupPreferences({
                   onChange={(e) => setSportLevelFlash(e.target.value)}
                   className="w-full bg-black/40 border-2 border-white/5 hover:border-white/20 rounded-2xl py-4 px-4 text-white font-black text-center appearance-none outline-none focus:border-flash-primary transition-all cursor-pointer"
                 >
-                  <option value="" className="bg-flash-dark">
+                  <option value="" className="bg-flash-bg-secondary">
                     --
                   </option>
                   {CLIMBING_GRADES.map((g) => (
-                    <option key={g} value={g} className="bg-flash-dark">
+                    <option key={g} value={g} className="bg-flash-bg-secondary">
                       {g}
                     </option>
                   ))}
@@ -147,11 +147,11 @@ export function ProfileSetupPreferences({
                   onChange={(e) => setBoulderLevelRp(e.target.value)}
                   className="w-full bg-black/40 border-2 border-white/5 hover:border-white/20 rounded-2xl py-4 px-4 text-white font-black text-center appearance-none outline-none focus:border-flash-primary transition-all cursor-pointer"
                 >
-                  <option value="" className="bg-flash-dark">
+                  <option value="" className="bg-flash-bg-secondary">
                     --
                   </option>
                   {CLIMBING_GRADES.map((g) => (
-                    <option key={g} value={g.toUpperCase()} className="bg-flash-dark">
+                    <option key={g} value={g.toUpperCase()} className="bg-flash-bg-secondary">
                       {g.toUpperCase()}
                     </option>
                   ))}
@@ -172,11 +172,11 @@ export function ProfileSetupPreferences({
                   onChange={(e) => setBoulderLevelFlash(e.target.value)}
                   className="w-full bg-black/40 border-2 border-white/5 hover:border-white/20 rounded-2xl py-4 px-4 text-white font-black text-center appearance-none outline-none focus:border-flash-primary transition-all cursor-pointer"
                 >
-                  <option value="" className="bg-flash-dark">
+                  <option value="" className="bg-flash-bg-secondary">
                     --
                   </option>
                   {CLIMBING_GRADES.map((g) => (
-                    <option key={g} value={g.toUpperCase()} className="bg-flash-dark">
+                    <option key={g} value={g.toUpperCase()} className="bg-flash-bg-secondary">
                       {g.toUpperCase()}
                     </option>
                   ))}

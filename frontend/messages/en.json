@@ -1,7 +1,7 @@
 {
   "Global": {
-    "meta_title_default": "FlashIt — Climbing, Topos, Betas",
-    "meta_title_template": "%s — FlashIt",
+    "meta_title_default": "Flash It — Climbing, Topos, Betas",
+    "meta_title_template": "%s — Flash It",
     "meta_description": "Browse climbing crags and routes, check topos and beta videos, or share your own climbing beta and topo guides.",
     "meta_keywords": "climbing, bouldering, topo, beta, climbing routes, crags, betadocs"
   },
@@ -252,7 +252,7 @@
     "start_creating": "Start creating",
     "explore_areas": "Explore Crags",
     "meta_title": "Flash It - Climb smarter",
-    "meta_description": "FlashIt — browse climbing crags and routes, check topo guides and climbing beta, or add your own."
+    "meta_description": "Flash It — browse climbing crags and routes, check topo guides and climbing beta, or add your own."
   },
   "Explore": {
     "title": "Explore ",
@@ -491,7 +491,7 @@
     "coords_unrecognized": "Unrecognized coordinates format. Use decimal format."
   },
   "BetaDocs": {
-    "meta_description": "Beta guide for {route} by {author}. See a detailed description of the ascent on FlashIt.",
+    "meta_description": "Beta guide for {route} by {author}. See a detailed description of the ascent on Flash It.",
     "back_to_route": "Back",
     "view_route": "View route",
     "edit_beta": "Edit Beta",
@@ -696,7 +696,7 @@
     "chat_start_error": "Failed to start chat."
   },
   "PublicProfile": {
-    "meta_description": "Climber {name} on FlashIt. Browse their published betas and topos.",
+    "meta_description": "Climber {name} on Flash It. Browse their published betas and topos.",
     "member_since": "Member since {date}",
     "height": "Height",
     "birth_year": "Birth year",
@@ -715,7 +715,7 @@
     "no_preferences": "This user hasn't provided preferences yet."
   },
   "Topo": {
-    "meta_description": "Topo for {crag} on FlashIt. Browse routes, lines and rock schemes.",
+    "meta_description": "Topo for {crag} on Flash It. Browse routes, lines and rock schemes.",
     "delete_confirm": "Are you sure you want to delete this Topo? This cannot be undone.",
     "delete_success": "Topo deleted successfully",
     "delete_error": "Failed to delete Topo",

@@ -5,7 +5,7 @@ import { IndexCard } from "@/components/home/IndexCard";
 import { RouteRecommendations } from "@/components/home/RouteRecommendations";
 import type { Metadata } from "next";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 
 export async function generateMetadata(
   { params }: { params: Promise<{ locale: string }> }

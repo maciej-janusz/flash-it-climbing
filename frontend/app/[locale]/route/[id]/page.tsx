@@ -14,7 +14,7 @@ type Props = {
 
 export const revalidate = 60;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
@@ -35,7 +35,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     description,
     openGraph: {
       type: "article",
-      title: `${route.name} (${route.grade}) — FlashIt`,
+      title: `${route.name} (${route.grade}) — Flash It`,
       description,
     },
     alternates: {

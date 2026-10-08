@@ -273,7 +273,7 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="font-black text-sm text-flash-primary drop-shadow-glow">
+                        <span className="font-mono font-extrabold text-sm text-flash-primary drop-shadow-glow">
                           {r.grade}
                         </span>
                         <ArrowRight className="w-4 h-4 text-flash-text-disabled group-hover:text-flash-primary transition-colors transform group-hover:translate-x-1" />
@@ -308,7 +308,7 @@ export function SearchBar({ enableShortcut = false }: SearchBarProps) {
           </div>
 
           {/* Footer Area with Add Route Link */}
-          <div className="p-4 bg-[#0a0a0a] border-t border-white/5 flex items-center justify-between shadow-inner">
+          <div className="p-4 bg-flash-bg-secondary border-t border-white/5 flex items-center justify-between shadow-inner">
             <span className="text-xs text-flash-text-muted font-medium">{t('not_found')}</span>
             <Link
               href={

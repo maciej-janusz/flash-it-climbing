@@ -90,7 +90,7 @@ export function CragSelector({ selectedCrag, onSelect, disabled, countryId }: Cr
         <div className="absolute right-5 top-1/2 -translate-y-1/2 w-5 h-5 border-2 border-flash-primary border-t-transparent rounded-full animate-spin" />
       )}
       {isOpen && query.length >= 2 && results.length === 0 && !loading && (
-        <div className="absolute z-30 w-full mt-2 bg-[#0a0a0a] rounded-2xl border border-white/10 p-8 text-center text-flash-text-muted shadow-2xl">
+        <div className="absolute z-30 w-full mt-2 bg-flash-bg-secondary rounded-2xl border border-white/10 p-8 text-center text-flash-text-muted shadow-2xl">
           {t('not_found')}
         </div>
       )}

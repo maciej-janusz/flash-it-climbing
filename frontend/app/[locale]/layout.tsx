@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { ToastContainer } from "@/components/ui/Toast";
 import "../globals.css";
@@ -9,7 +9,7 @@ import { FooterVisibility } from "@/components/layout/FooterVisibility";
 import { AppMain } from "@/components/layout/AppMain";
 import { CookieConsent } from "@/components/layout/CookieConsent";
 import { AnalyticsPageView } from "@/components/layout/AnalyticsPageView";
-import { Outfit } from "next/font/google";
+import { JetBrains_Mono, Outfit } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthContext";
 import { AuthModalWrapper } from "@/components/auth/AuthModalWrapper";
 import { NextIntlClientProvider } from "next-intl";
@@ -21,11 +21,26 @@ const outfit = Outfit({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+// Data face from the brandbook: grades, topo labels (S1, T2) and other figures that
+// should line up and read as data rather than prose. Applied via Tailwind's `font-mono`.
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "600", "800"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  themeColor: "#050505",
+};
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Global" });
+  // Rendered from brand/social/og-image-{en,pl}.svg; the tagline is localized, so each locale gets its own.
+  const ogImage = locale === "pl" ? "/og-image-pl.jpg" : "/og-image-en.jpg";
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -37,19 +52,19 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     keywords: t("meta_keywords").split(",").map(k => k.trim()),
     openGraph: {
       type: "website",
-      siteName: "FlashIt",
+      siteName: "Flash It",
       locale: locale === "pl" ? "pl_PL" : "en_US",
       alternateLocale: locale === "pl" ? ["en_US"] : ["pl_PL"],
       title: t("meta_title_default"),
       description: t("meta_description"),
       url: SITE_URL,
-      images: [{ url: "/og-image.jpg", width: 1024, height: 1024 }],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: t("meta_title_default") }],
     },
     twitter: {
       card: "summary_large_image",
       title: t("meta_title_default"),
       description: t("meta_description"),
-      images: ["/og-image.jpg"],
+      images: [ogImage],
     },
     robots: {
       index: true,
@@ -64,7 +79,7 @@ export default async function RootLayout({ children, params }: { children: React
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={outfit.variable} suppressHydrationWarning>
+    <html lang={locale} className={`${outfit.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh flex flex-col bg-flash-bg text-flash-text font-sans selection:bg-flash-primary/30 selection:text-white">
         <NextIntlClientProvider messages={messages}>
           <AuthProvider>

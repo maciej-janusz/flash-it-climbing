@@ -1,4 +1,4 @@
-name: FlashIt CI/CD Pipeline
+name: Flash It CI/CD Pipeline
 
 on:
   push:

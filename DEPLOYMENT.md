@@ -14,7 +14,7 @@ as before — nothing here changes that.
 
 1. Clone the repo onto the server and `cd` into it.
 2. Copy `.env.example` to `.env` and fill in real values. In particular:
-   - `DOMAIN` — your domain, e.g. `flashit.app`.
+   - `DOMAIN` — your domain, e.g. `flash-it-climbing.com`.
    - `API_BASE_URL`, `NEXT_PUBLIC_API_BASE_URL`, `FRONTEND_URL`, `NEXT_PUBLIC_SITE_URL`
      — all set to `https://<DOMAIN>` (frontend and backend share one origin in
      prod). `API_BASE_URL` specifically also controls the cookie `Secure` flag

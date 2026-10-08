@@ -4,7 +4,7 @@ import { BetaViewer } from "@/components/betadocs/BetaViewer";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flashit.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 
 type Props = {
   params: Promise<{ id: string; locale: string }>;
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     openGraph: {
       type: "article",
-      title: `${beta.name} — FlashIt`,
+      title: `${beta.name} — Flash It`,
       description,
     },
     alternates: {
@@ -63,7 +63,7 @@ export default async function BetaViewPage({ params }: { params: Promise<{ id: s
     ...(beta.updated_at ? { dateModified: beta.updated_at } : {}),
     publisher: {
       "@type": "Organization",
-      name: "FlashIt"
+      name: "Flash It"
     }
   };
 

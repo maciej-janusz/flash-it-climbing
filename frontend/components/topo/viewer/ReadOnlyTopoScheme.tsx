@@ -115,7 +115,7 @@ export function ReadOnlyTopoScheme({ item, cragId, zoomPan }: { item: TopoScheme
 
       {/* 2. Routes Table */}
       {item.lines.length > 0 && (
-        <div className="bg-flash-background border-t border-flash-border/50 overflow-hidden w-full flex flex-col">
+        <div className="bg-flash-bg border-t border-flash-border/50 overflow-hidden w-full flex flex-col">
           <div className="p-4 border-b border-flash-border/50 bg-black/20 flex items-center gap-3">
             <h3 className="font-bold text-lg flex items-center gap-2">
               <Layers className="w-5 h-5 text-flash-primary" />
@@ -147,7 +147,7 @@ export function ReadOnlyTopoScheme({ item, cragId, zoomPan }: { item: TopoScheme
                       onMouseLeave={() => setActiveRouteId(null)}
                     >
                       <td className="px-4 py-3 text-center align-middle">
-                        <div className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-white shadow-md bg-flash-primary">
+                        <div className="inline-flex items-center justify-center w-6 h-6 rounded-md font-black text-xs text-flash-bg shadow-md bg-flash-primary">
                           {line.number}
                         </div>
                       </td>

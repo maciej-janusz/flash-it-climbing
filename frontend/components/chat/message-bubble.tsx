@@ -42,7 +42,7 @@ export function MessageBubble({ message, isMe, onDelete }: MessageBubbleProps) {
           className={`px-5 py-3 rounded-2xl shadow-sm text-[15px] leading-relaxed ${
             message.is_deleted ? "bg-white/5 text-flash-text-muted italic border border-white/10" :
             isMe
-              ? "bg-flash-primary text-white rounded-br-sm shadow-[0_4px_20px_-2px_rgba(242,92,5,0.4)]"
+              ? "bg-flash-primary text-flash-bg font-medium rounded-br-sm shadow-[0_4px_20px_-2px_rgba(242,92,5,0.4)]"
               : "bg-white/10 text-white rounded-bl-sm border border-white/5 backdrop-blur-sm"
           }`}
         >
