@@ -2,6 +2,7 @@ import { CreationGuide } from "@/components/create/CreationGuide";
 import { BookOpen } from "lucide-react";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { BETA_TUTORIAL_URL } from "@/lib/externalLinks";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -23,6 +24,17 @@ export default async function CreateBetaGuidePage() {
       exploreHref="/explore"
       exploreCta={t("guide_beta_explore_cta")}
       backToCreateLabel={t("back_to_create")}
+      video={
+        BETA_TUTORIAL_URL
+          ? {
+              href: BETA_TUTORIAL_URL,
+              thumbnail: "/tutorial/beta-tutorial.jpg",
+              title: t("guide_beta_video_title"),
+              description: t("guide_beta_video_desc"),
+              cta: t("guide_beta_video_cta"),
+            }
+          : undefined
+      }
     />
   );
 }

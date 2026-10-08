@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Link } from "@/i18n/routing";
 import { getTranslations } from "next-intl/server";
-import { Instagram, Facebook } from "lucide-react";
+import { SOCIAL_LINKS } from "@/lib/externalLinks";
 
 export async function Footer() {
   const t = await getTranslations("Footer");
@@ -9,7 +9,7 @@ export async function Footer() {
 
   return (
     <footer className="border-t border-white/5 bg-flash-bg-secondary/40 backdrop-blur-md mt-16">
-      <div className="mx-auto max-w-6xl px-6 py-12 grid grid-cols-1 sm:grid-cols-3 gap-10">
+      <div className={`mx-auto max-w-6xl px-6 py-12 grid grid-cols-1 gap-10 ${SOCIAL_LINKS.length > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <div className="flex flex-col gap-3">
           <Image
             src="/logo.svg"
@@ -40,31 +40,28 @@ export async function Footer() {
           </Link>
         </div>
 
-        <div className="flex flex-col gap-3 sm:items-end">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-flash-text-disabled">
-            {t("social_heading")}
-          </h3>
-          <div className="flex items-center gap-4">
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              className="text-flash-text-muted hover:text-flash-primary transition-colors"
-            >
-              <Instagram className="w-5 h-5" />
-            </a>
-            <a
-              href="https://facebook.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Facebook"
-              className="text-flash-text-muted hover:text-flash-primary transition-colors"
-            >
-              <Facebook className="w-5 h-5" />
-            </a>
+        {/* Only the channels configured in env are shown; with none, the column is left out. */}
+        {SOCIAL_LINKS.length > 0 && (
+          <div className="flex flex-col gap-3 sm:items-end">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-flash-text-disabled">
+              {t("social_heading")}
+            </h3>
+            <div className="flex items-center gap-4">
+              {SOCIAL_LINKS.map(({ name, href, Icon }) => (
+                <a
+                  key={name}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={name}
+                  className="text-flash-text-muted hover:text-flash-primary transition-colors"
+                >
+                  <Icon className="w-5 h-5" />
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="border-t border-white/5">

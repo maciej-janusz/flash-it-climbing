@@ -1,7 +1,17 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import { Link } from "@/i18n/routing";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { Search, ArrowLeft, ArrowRight, PenLine } from "lucide-react";
+import { Search, ArrowLeft, ArrowRight, PenLine, Play, ExternalLink } from "lucide-react";
+
+/** A walkthrough video on YouTube; the card links out rather than embedding a player. */
+interface GuideVideo {
+  href: string;
+  thumbnail: string;
+  title: string;
+  description: string;
+  cta: string;
+}
 
 interface CreationGuideProps {
   icon: ReactNode;
@@ -13,9 +23,10 @@ interface CreationGuideProps {
   exploreHref: string;
   exploreCta: string;
   backToCreateLabel: string;
+  video?: GuideVideo;
 }
 
-export function CreationGuide({ icon, title, subtitle, steps, editingTitle, editingDesc, exploreHref, exploreCta, backToCreateLabel }: CreationGuideProps) {
+export function CreationGuide({ icon, title, subtitle, steps, editingTitle, editingDesc, exploreHref, exploreCta, backToCreateLabel, video }: CreationGuideProps) {
   return (
     <div className="max-w-2xl mx-auto space-y-8 py-8 px-4">
       <Link
@@ -48,6 +59,41 @@ export function CreationGuide({ icon, title, subtitle, steps, editingTitle, edit
           ))}
         </ol>
       </GlassCard>
+
+      {/* Between the steps and the editor description: the steps say where to start, the
+          video shows what comes next in motion, and the text below it then reads as a
+          reference for what was just seen. */}
+      {video && (
+        <a
+          href={video.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group block glass-card rounded-[2rem] overflow-hidden animate-fade-in focus:outline-none focus-visible:ring-2 focus-visible:ring-flash-primary/60"
+        >
+          <div className="relative aspect-video overflow-hidden">
+            <Image
+              src={video.thumbnail}
+              alt=""
+              fill
+              sizes="(min-width: 672px) 640px, 100vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-flash-bg/80 via-flash-bg/20 to-transparent" />
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="w-16 h-16 rounded-full bg-flash-primary text-flash-bg flex items-center justify-center shadow-flash-glow transition-transform duration-300 group-hover:scale-110">
+                <Play className="w-7 h-7 translate-x-0.5" fill="currentColor" />
+              </span>
+            </span>
+          </div>
+          <div className="p-5 md:p-6 flex flex-col gap-1.5">
+            <h2 className="text-lg md:text-xl font-bold text-white">{video.title}</h2>
+            <p className="text-sm text-flash-text-muted leading-relaxed">{video.description}</p>
+            <span className="mt-2 inline-flex items-center gap-1.5 text-flash-primary font-black text-sm uppercase tracking-tighter">
+              {video.cta} <ExternalLink className="w-4 h-4" />
+            </span>
+          </div>
+        </a>
+      )}
 
       <GlassCard className="animate-fade-in" title={editingTitle} icon={<PenLine className="w-5 h-5" />}>
         <p className="text-sm text-flash-text-muted leading-relaxed">{editingDesc}</p>
