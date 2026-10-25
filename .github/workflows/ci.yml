@@ -156,6 +156,9 @@ jobs:
         host: ${{ secrets.DEPLOY_HOST }}
         username: ${{ secrets.DEPLOY_USER }}
         key: ${{ secrets.DEPLOY_SSH_KEY }}
+        # The action's default is 10m; a cold frontend build on the server alone takes
+        # about that long, and a timeout kills the script mid-`docker compose build`.
+        command_timeout: 30m
         script: |
           set -e
           cd ${{ secrets.DEPLOY_PATH }}
