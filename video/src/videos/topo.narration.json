@@ -1,0 +1,52 @@
+{
+  "intro": {
+    "file": "narration/topo/intro.mp3",
+    "seconds": 2.276,
+    "hash": "30087b56026efc00781e7c05f8657c1fa63d1fc9"
+  },
+  "01-find-crag": {
+    "file": "narration/topo/01-find-crag.mp3",
+    "seconds": 2.415,
+    "hash": "cf4192dcf891f5cbf72ee94917d5f90917568b85"
+  },
+  "02-new-topo": {
+    "file": "narration/topo/02-new-topo.mp3",
+    "seconds": 3.111,
+    "hash": "75bde792f4581373edd0773c56ed71a63f3549c0"
+  },
+  "03-upload-photo": {
+    "file": "narration/topo/03-upload-photo.mp3",
+    "seconds": 2.926,
+    "hash": "718a88be4ab22511d16f6deccb7384729953d165"
+  },
+  "04-add-routes": {
+    "file": "narration/topo/04-add-routes.mp3",
+    "seconds": 7.755,
+    "hash": "d24c124e98e3f36d6c45df737f7b60420966725c"
+  },
+  "05-draw-lines": {
+    "file": "narration/topo/05-draw-lines.mp3",
+    "seconds": 4.783,
+    "hash": "3130ae92a6254b83c2d8d56b6e0020e72618e8e0"
+  },
+  "06-route-details": {
+    "file": "narration/topo/06-route-details.mp3",
+    "seconds": 4.133,
+    "hash": "2c5ce086131b7fcddd5572aa12547e06912acf48"
+  },
+  "07-describe": {
+    "file": "narration/topo/07-describe.mp3",
+    "seconds": 4.18,
+    "hash": "855839a43d1cea1f7a94bfef9d416810aad76ca5"
+  },
+  "08-result": {
+    "file": "narration/topo/08-result.mp3",
+    "seconds": 2.74,
+    "hash": "1c6b704bd7fd56ec158b86570d6a53d0f956e8b9"
+  },
+  "outro": {
+    "file": "narration/topo/outro.mp3",
+    "seconds": 2.74,
+    "hash": "5823291083d7f995fab94903c5432c3114f10558"
+  }
+}

@@ -10,6 +10,9 @@ const configured = (value: string | undefined) => value?.trim() || undefined;
 /** The YouTube walkthrough of adding a beta, linked from the "How to add beta?" guide. */
 export const BETA_TUTORIAL_URL = configured(process.env.NEXT_PUBLIC_BETA_TUTORIAL_URL);
 
+/** The YouTube walkthrough of adding a topo, linked from the "How to add a topo?" guide. */
+export const TOPO_TUTORIAL_URL = configured(process.env.NEXT_PUBLIC_TOPO_TUTORIAL_URL);
+
 export type SocialLink = { name: string; href: string; Icon: LucideIcon };
 
 /** Footer social links, in display order; only the configured ones are listed. */

@@ -238,7 +238,10 @@
     "guide_topo_step3": "Przełącz się na zakładkę „Przewodniki Topo” i kliknij „Dodaj topo”",
     "guide_topo_editing_title": "Jak wygląda edycja?",
     "guide_topo_editing_desc": "Edytor działa na sekcjach, które swobodnie dodajesz i przestawiasz: Tekst, Media oraz Schemat. Media to zwykłe zdjęcia bez adnotacji — np. dojazd czy widok ogólny na skałę. Schemat to zdjęcie skały, na którym rysujesz przebieg dróg i łączysz każdą narysowaną linię z konkretną drogą z bazy — to on faktycznie prowadzi wspinacza. W tekście wpisz @, żeby wspomnieć konkretną linię ze Schematu, albo #, żeby dodać tag stylu lub techniki. Wszystko zapisuje się automatycznie w trakcie pracy.",
-    "guide_topo_explore_cta": "Albo przeglądaj rejony"
+    "guide_topo_explore_cta": "Albo przeglądaj rejony",
+    "guide_topo_video_title": "Zobacz to w półtorej minuty",
+    "guide_topo_video_desc": "Krótki film pokazuje, jak dodać topo: zdjęcie rejonu, dodawanie dróg i rysowanie ich linii. Film jest po angielsku.",
+    "guide_topo_video_cta": "Obejrzyj na YouTube"
   },
   "Home": {
     "features_1_title": "Eksploruj Rejony",

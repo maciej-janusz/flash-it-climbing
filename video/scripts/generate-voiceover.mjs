@@ -2,12 +2,12 @@
 // Generates the voiceover with ElevenLabs. The free plan is enough for this video;
 // it requires crediting ElevenLabs in the video description and not monetizing it.
 //
-//   cp .env.example .env   # fill in the API key and voice id
-//   npm run voiceover      # add -- --force to regenerate every line
+//   cp .env.example .env          # fill in the API key and voice id
+//   npm run voiceover -- <video>  # e.g. topo; add --force to regenerate every line
 //
-// Writes public/narration/<id>.mp3 for every line in narration.json, and
-// src/narration.generated.json with each line's length, which the video uses to place
-// the audio and to hold a title card longer when a line needs the room.
+// Writes public/narration/<video>/<id>.mp3 for every line in narration/<video>.json,
+// and src/videos/<video>.narration.json with each line's length, which the video uses
+// to place the audio and to hold a title card longer when a line needs the room.
 // Lines whose text hasn't changed are skipped, so edits only cost credits for the
 // lines that changed.
 
@@ -17,9 +17,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const NARRATION = JSON.parse(readFileSync(join(ROOT, "narration.json"), "utf8"));
-const AUDIO_DIR = join(ROOT, "public/narration");
-const MANIFEST_PATH = join(ROOT, "src/narration.generated.json");
+const VIDEO = process.argv.slice(2).find((a) => !a.startsWith("--"));
+if (!VIDEO || !existsSync(join(ROOT, `narration/${VIDEO}.json`))) {
+  console.error("Usage: npm run voiceover -- <video>   (a file in narration/, e.g. topo)");
+  process.exit(1);
+}
+const NARRATION = JSON.parse(readFileSync(join(ROOT, `narration/${VIDEO}.json`), "utf8"));
+const AUDIO_DIR = join(ROOT, `public/narration/${VIDEO}`);
+const MANIFEST_PATH = join(ROOT, `src/videos/${VIDEO}.narration.json`);
 
 const API_KEY = process.env.ELEVENLABS_API_KEY;
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID;
@@ -42,7 +47,7 @@ const manifest = {};
 const lines = NARRATION.lines;
 for (const [i, line] of lines.entries()) {
   const hash = fingerprint(line.spoken);
-  const file = `narration/${line.id}.mp3`;
+  const file = `narration/${VIDEO}/${line.id}.mp3`;
   if (!FORCE && previous[line.id]?.hash === hash && existsSync(join(ROOT, "public", file))) {
     manifest[line.id] = previous[line.id];
     console.log(`= ${line.id} (unchanged)`);

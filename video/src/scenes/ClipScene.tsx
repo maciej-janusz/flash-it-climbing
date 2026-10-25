@@ -3,7 +3,7 @@ import { AbsoluteFill, Audio, Freeze, OffthreadVideo, Sequence, staticFile, useC
 import { C, WIDTH } from "../brand";
 import { SRC_H, SRC_W } from "../footage";
 import { SpotRing } from "../components/Overlays";
-import type { Step } from "../timeline";
+import type { Step } from "../tutorial";
 
 // Always the whole page: the 2940x1654 clip scaled to fill the 16:9 frame.
 const SCALE = WIDTH / SRC_W;
@@ -17,7 +17,7 @@ const CLICK_BEFORE_END_SEC = 0.4;
  * held for `padFrames` while the transition reveals the shot, and the last frame is
  * held for the step's `holdEnd` plus `padFrames`, so no action happens under a transition.
  */
-export const ClipScene: React.FC<{ step: Step; padFrames: number }> = ({ step, padFrames }) => {
+export const ClipScene: React.FC<{ step: Step; footage: string; padFrames: number }> = ({ step, footage, padFrames }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const { rate } = step;
@@ -39,7 +39,7 @@ export const ClipScene: React.FC<{ step: Step; padFrames: number }> = ({ step, p
 
   const video = (from: number, extra: object = {}) => (
     <OffthreadVideo
-      src={staticFile("screen.mp4")}
+      src={staticFile(footage)}
       trimBefore={Math.round(from * fps)}
       playbackRate={rate}
       muted

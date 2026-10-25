@@ -5,10 +5,10 @@
   "scripts": {
     "studio": "remotion studio",
     "prepare-footage": "node scripts/prepare-footage.mjs",
-    "preview": "remotion render BetaTutorial out/preview.mp4 --scale=0.5 --crf=26",
+    "preview": "remotion render --scale=0.5 --crf=26",
     "voiceover": "node --env-file=.env scripts/generate-voiceover.mjs",
     "sfx": "node --env-file=.env scripts/generate-sfx.mjs",
-    "render": "remotion render BetaTutorial out/flash-it-beta-tutorial.mp4 --concurrency=2",
+    "render": "remotion render --concurrency=2",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

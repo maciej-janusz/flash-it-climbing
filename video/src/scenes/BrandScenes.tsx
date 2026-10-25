@@ -10,7 +10,7 @@ const Glow: React.FC = () => (
   <AbsoluteFill style={{ background: "radial-gradient(60% 70% at 72% 45%, rgba(242,92,5,0.16), rgba(242,92,5,0) 70%)" }} />
 );
 
-export const Intro: React.FC = () => {
+export const Intro: React.FC<{ tagline: [string, string] }> = ({ tagline }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = (delay: number) => spring({ frame: frame - delay, fps, config: { damping: 14, stiffness: 120, mass: 0.8 } });
@@ -34,7 +34,7 @@ export const Intro: React.FC = () => {
             transform: `translateY(${interpolate(smooth(42), [0, 1], [20, 0])}px)`,
           }}
         >
-          Know the beta. <span style={{ color: C.orange }}>Flash the route.</span>
+          {tagline[0]} <span style={{ color: C.orange }}>{tagline[1]}</span>
         </div>
       </div>
     </AbsoluteFill>
@@ -42,7 +42,7 @@ export const Intro: React.FC = () => {
 };
 
 /** Ends on the CTA; the right half stays calm for YouTube end-screen elements. */
-export const Outro: React.FC = () => {
+export const Outro: React.FC<{ headline: [string, string] }> = ({ headline }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const smooth = (delay: number) => spring({ frame: frame - delay, fps, config: { damping: 200 } });
@@ -67,9 +67,9 @@ export const Outro: React.FC = () => {
             transform: `translateY(${interpolate(smooth(10), [0, 1], [20, 0])}px)`,
           }}
         >
-          Share your beta.
+          {headline[0]}
           <br />
-          Help someone send.
+          {headline[1]}
         </div>
         <div
           style={{

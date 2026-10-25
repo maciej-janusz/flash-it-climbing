@@ -15,7 +15,7 @@ const OUT = join(ROOT, "public/sfx");
 const API_KEY = process.env.ELEVENLABS_API_KEY;
 const FORCE = process.argv.includes("--force");
 
-// The video picks these up by name (src/BetaTutorial.tsx, src/scenes/ClipScene.tsx).
+// The video picks these up by name (src/TutorialVideo.tsx, src/scenes/ClipScene.tsx).
 const EFFECTS = {
   whoosh: { text: "Soft airy whoosh swipe for a video transition, clean, modern, short", seconds: 0.8 },
   click: { text: "Single soft mouse click, clean UI click, close and dry", seconds: 0.5 },

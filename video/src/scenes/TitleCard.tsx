@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { C, FONT } from "../brand";
-import { STEPS, type Step } from "../timeline";
+import type { Step } from "../tutorial";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
@@ -9,14 +9,14 @@ const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ROUTE_X = [1500, 1600, 1470, 1590, 1480, 1610, 1500, 1580];
 const ROUTE_TOP = 150;
 const ROUTE_BOTTOM = 930;
-const nodeY = (i: number) => ROUTE_BOTTOM - ((ROUTE_BOTTOM - ROUTE_TOP) * i) / (STEPS.length - 1);
+const nodeY = (i: number, total: number) => ROUTE_BOTTOM - ((ROUTE_BOTTOM - ROUTE_TOP) * i) / (total - 1);
 
-const RouteProgress: React.FC<{ index: number }> = ({ index }) => {
+const RouteProgress: React.FC<{ index: number; total: number }> = ({ index, total }) => {
   const frame = useCurrentFrame();
   // The line climbs from the previous hold to this step's hold while the card is up.
   const climb = interpolate(frame, [8, 38], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
   const reached = index - 1 + climb;
-  const pts = STEPS.map((_, i) => [ROUTE_X[i], nodeY(i)] as const);
+  const pts = Array.from({ length: total }, (_, i) => [ROUTE_X[i % ROUTE_X.length], nodeY(i, total)] as const);
 
   const drawn: string[] = [];
   for (let i = 0; i < pts.length; i++) {
@@ -57,7 +57,7 @@ const RouteProgress: React.FC<{ index: number }> = ({ index }) => {
 };
 
 /** Text-only card that introduces a step; the recording follows on its own. */
-export const TitleCard: React.FC<{ step: Step; index: number }> = ({ step, index }) => {
+export const TitleCard: React.FC<{ step: Step; index: number; total: number }> = ({ step, index, total }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const rise = (delay: number) => {
@@ -68,10 +68,10 @@ export const TitleCard: React.FC<{ step: Step; index: number }> = ({ step, index
   return (
     <AbsoluteFill style={{ background: C.ink }}>
       <AbsoluteFill style={{ background: "radial-gradient(55% 75% at 80% 50%, rgba(242,92,5,0.10), rgba(5,5,5,0) 70%)" }} />
-      <RouteProgress index={index} />
+      <RouteProgress index={index} total={total} />
       <div style={{ position: "absolute", left: 160, top: 0, bottom: 0, width: 1100, display: "flex", flexDirection: "column", justifyContent: "center", gap: 26 }}>
         <div style={{ ...rise(4), fontFamily: FONT.data, fontWeight: 600, fontSize: 28, letterSpacing: 4, color: C.ember }}>
-          STEP {String(index + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}
+          STEP {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
         </div>
         <div style={{ ...rise(8), fontFamily: FONT.display, fontWeight: 800, fontSize: 112, lineHeight: 1, letterSpacing: -3, color: C.chalk }}>
           {step.title}

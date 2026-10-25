@@ -1,37 +1,14 @@
-// Every coordinate below is in pixels of public/screen.mp4 (2940x1654: the web page
-// cropped out of the Retina recording by scripts/prepare-footage.mjs). Every time is
-// in seconds of that same clip, so values can be read straight off a paused frame.
-// Cut points were picked from half-second frame sheets of the recording.
+import type { Step, Tutorial } from "../tutorial";
+import narration from "./beta.narration.json";
 
-export type Segment = { from: number; to: number };
-/** Pulsing ring that points at a control while it is being used. */
-export type Spot = { from: number; to: number; x: number; y: number; r: number };
-
-/**
- * One step = a title card (text only) followed by a shot of the whole page
- * (recording only, never zoomed). The two never share the screen.
- */
-export type Step = {
-  id: string;
-  title: string;
-  /** One or two short sentences for the title card. */
-  card: string;
-  /** Only the parts worth watching; everything between them is cut. */
-  segments: Segment[];
-  /** Playback speed, kept low so viewers can follow along. */
-  rate: number;
-  /** Seconds to hold the last frame, so a short action can settle before the cut. */
-  holdEnd?: number;
-  /** Segments (by index) that show typing: they get keyboard sound instead of a click. */
-  typingSegments?: number[];
-  spots?: Spot[];
-};
+// How to add a beta. Cut from the 2026-10-07 screen recording; cut points were picked
+// from quarter-second frame sheets of it.
 
 // Left toolbar (x=115) and right option panel (x=2818) of the scheme editor.
 const TOOLBAR_X = 115;
 const PANEL_X = 2818;
 
-export const STEPS: Step[] = [
+const STEPS: Step[] = [
   {
     id: "01-find-route",
     title: "Find your route",
@@ -165,5 +142,11 @@ export const STEPS: Step[] = [
   },
 ];
 
-export const sourceSeconds = (s: Step) => s.segments.reduce((n, seg) => n + (seg.to - seg.from), 0);
-export const shotSeconds = (s: Step) => sourceSeconds(s) / s.rate + (s.holdEnd ?? 0);
+export const BETA: Tutorial = {
+  id: "beta",
+  footage: "footage/beta.mp4",
+  steps: STEPS,
+  lines: narration,
+  tagline: ["Know the beta.", "Flash the route."],
+  outro: ["Share your beta.", "Help someone send."],
+};

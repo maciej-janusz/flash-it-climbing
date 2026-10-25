@@ -162,8 +162,9 @@ env vars — see the `args:` block on the `frontend` service in
 
 - Changing `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SITE_URL`,
   `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_GA_MEASUREMENT_ID` or the external links
-  (`NEXT_PUBLIC_BETA_TUTORIAL_URL`, `NEXT_PUBLIC_SOCIAL_*_URL`) requires `--build` on
-  the frontend. A plain restart keeps the old value.
+  (`NEXT_PUBLIC_BETA_TUTORIAL_URL`, `NEXT_PUBLIC_TOPO_TUTORIAL_URL`,
+  `NEXT_PUBLIC_SOCIAL_*_URL`) requires `--build` on the frontend. A plain restart
+  keeps the old value.
 - Leaving one unset used to produce an image that looked fine while sending every
   visitor's API call to their own machine. `docker-compose.prod.yml` now declares the
   three load-bearing ones with Compose's `:?` form, so a missing value stops the build

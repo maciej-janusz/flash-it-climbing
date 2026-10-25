@@ -239,7 +239,10 @@
     "guide_topo_step3": "Switch to the \"Topo Guides\" tab and click \"Add topo\"",
     "guide_topo_editing_title": "What does editing look like?",
     "guide_topo_editing_desc": "The editor works with sections you add and freely reorder: text, Media, and Scheme. Media is a plain photo with no annotations — e.g. the approach or a general view of the crag. Scheme is a photo of the crag where you draw the routes and link each drawn line to an actual route from the database — that's the part that actually guides a climber. In the text, type @ to mention a specific line from the Scheme, or # to add a style or technique tag. Everything saves automatically as you go.",
-    "guide_topo_explore_cta": "Or browse crags"
+    "guide_topo_explore_cta": "Or browse crags",
+    "guide_topo_video_title": "See it in under 90 seconds",
+    "guide_topo_video_desc": "A short walkthrough of adding a topo: uploading the crag photo, adding routes and drawing their lines.",
+    "guide_topo_video_cta": "Watch on YouTube"
   },
   "Home": {
     "features_1_title": "Explore Crags",

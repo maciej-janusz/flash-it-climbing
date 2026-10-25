@@ -1,0 +1,47 @@
+{
+  "intro": {
+    "file": "narration/explore/intro.mp3",
+    "seconds": 2.461,
+    "hash": "9e93440f37c947ae28e004ddd5aef1eb716b14c4"
+  },
+  "01-explore": {
+    "file": "narration/explore/01-explore.mp3",
+    "seconds": 3.947,
+    "hash": "04c631d5043f07e06d3a2344c3ac9ea44ddb2257"
+  },
+  "02-map": {
+    "file": "narration/explore/02-map.mp3",
+    "seconds": 2.694,
+    "hash": "bb765f414d4eb7ad06d0279ad05721f011ca7f86"
+  },
+  "03-crag": {
+    "file": "narration/explore/03-crag.mp3",
+    "seconds": 3.994,
+    "hash": "9b133819d7b4e7e3a50eedb704b3ff6f9c222218"
+  },
+  "04-topo": {
+    "file": "narration/explore/04-topo.mp3",
+    "seconds": 3.158,
+    "hash": "c9f64e7146522a160e1e257795ec9f53a0c1b961"
+  },
+  "05-route": {
+    "file": "narration/explore/05-route.mp3",
+    "seconds": 3.019,
+    "hash": "2afed3462e053940be009f88f035b77fe8534476"
+  },
+  "06-beta": {
+    "file": "narration/explore/06-beta.mp3",
+    "seconds": 4.783,
+    "hash": "7347ebb0c148a419a361d725839fc2269f6a58ae"
+  },
+  "07-pdf": {
+    "file": "narration/explore/07-pdf.mp3",
+    "seconds": 4.133,
+    "hash": "a1e661cf5d69277c02ade84cb35025ff5f7c67a9"
+  },
+  "outro": {
+    "file": "narration/explore/outro.mp3",
+    "seconds": 3.065,
+    "hash": "dd13d4b930ad09a339f91f77fbca6e86057f2f54"
+  }
+}

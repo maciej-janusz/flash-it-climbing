@@ -1,0 +1,16 @@
+{
+  "$comment": "Voiceover lines for the topo tutorial, one per piece of the video, keyed by step id (plus intro/outro). `spoken` is what the voice reads, so symbols are written the way they should sound. Regenerate with `npm run voiceover -- topo`.",
+  "voice": { "model": "eleven_multilingual_v2", "language": "en" },
+  "lines": [
+    { "id": "intro", "spoken": "Here's how to add a topo on Flash It." },
+    { "id": "01-find-crag", "spoken": "Find the crag and open its page." },
+    { "id": "02-new-topo", "spoken": "Open the Topo Guides tab and start a new topo." },
+    { "id": "03-upload-photo", "spoken": "Add a scheme section and upload a photo of the wall." },
+    { "id": "04-add-routes", "spoken": "Add the routes on the wall. Pick one from the database, or if it's not there yet, create it right here with Quick Add." },
+    { "id": "05-draw-lines", "spoken": "Now draw each line. Click along the route, then press Enter to finish." },
+    { "id": "06-route-details", "spoken": "Tag the formations and style, and set the length and number of bolts." },
+    { "id": "07-describe", "spoken": "Describe the crag. Type at to mention a line from your scheme." },
+    { "id": "08-result", "spoken": "And that's it. Your topo is live." },
+    { "id": "outro", "spoken": "Add your topo on flash it climbing dot com." }
+  ]
+}

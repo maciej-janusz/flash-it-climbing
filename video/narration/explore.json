@@ -1,0 +1,15 @@
+{
+  "$comment": "Voiceover lines for the explore tutorial, one per piece of the video, keyed by step id (plus intro/outro). `spoken` is what the voice reads. Regenerate with `npm run voiceover -- explore`.",
+  "voice": { "model": "eleven_multilingual_v2", "language": "en" },
+  "lines": [
+    { "id": "intro", "spoken": "Here's how to explore crags on Flash It." },
+    { "id": "01-explore", "spoken": "Open Explore to browse every crag, as a list or on the map." },
+    { "id": "02-map", "spoken": "Click a pin to see the crag, then open it." },
+    { "id": "03-crag", "spoken": "You'll find all its routes here, and its topos one tab away." },
+    { "id": "04-topo", "spoken": "Hover a route to see exactly which line it is." },
+    { "id": "05-route", "spoken": "Click a route to open its page and its betas." },
+    { "id": "06-beta", "spoken": "Click any hold to read what it's for, and zoom in for the details." },
+    { "id": "07-pdf", "spoken": "Save it as a PDF to read at the crag, even without signal." },
+    { "id": "outro", "spoken": "Find your next project on flash it climbing dot com." }
+  ]
+}

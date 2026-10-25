@@ -2,6 +2,7 @@ import { CreationGuide } from "@/components/create/CreationGuide";
 import { Layers } from "lucide-react";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { TOPO_TUTORIAL_URL } from "@/lib/externalLinks";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -23,6 +24,17 @@ export default async function CreateTopoGuidePage() {
       exploreHref="/explore"
       exploreCta={t("guide_topo_explore_cta")}
       backToCreateLabel={t("back_to_create")}
+      video={
+        TOPO_TUTORIAL_URL
+          ? {
+              href: TOPO_TUTORIAL_URL,
+              thumbnail: "/tutorial/topo-tutorial.jpg",
+              title: t("guide_topo_video_title"),
+              description: t("guide_topo_video_desc"),
+              cta: t("guide_topo_video_cta"),
+            }
+          : undefined
+      }
     />
   );
 }
