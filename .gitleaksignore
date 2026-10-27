@@ -1,0 +1,2 @@
+# Expired dev JWT pasted into a string in an early commit (exp 2026-03-02); not present in HEAD.
+703779df94c3cc6fdf2cdcf78e669b9d3ba42bff:backend/app/core/user_manager.py:jwt:110
