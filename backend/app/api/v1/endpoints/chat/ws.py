@@ -1,6 +1,8 @@
 import asyncio
 import json
 import logging
+import time
+from collections import deque
 import redis.asyncio as redis
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
 from beanie import PydanticObjectId
@@ -13,6 +15,38 @@ from typing import Dict, Set
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+# Per-connection budget for incoming frames. Generous for a human (typing indicators
+# included) but stops a script from using one socket to flood the DB with messages.
+WS_RATE_LIMIT_MESSAGES = 60
+WS_RATE_LIMIT_WINDOW_SECONDS = 10.0
+
+
+class MessageRateLimiter:
+    """Sliding-window limiter for one WebSocket connection."""
+
+    def __init__(self, max_messages: int = WS_RATE_LIMIT_MESSAGES, window: float = WS_RATE_LIMIT_WINDOW_SECONDS):
+        self.max_messages = max_messages
+        self.window = window
+        self._timestamps: deque[float] = deque()
+
+    def allow(self) -> bool:
+        now = time.monotonic()
+        while self._timestamps and now - self._timestamps[0] > self.window:
+            self._timestamps.popleft()
+        if len(self._timestamps) >= self.max_messages:
+            return False
+        self._timestamps.append(now)
+        return True
+
+
+def is_origin_allowed(origin: str | None) -> bool:
+    """Browsers always send Origin on a WebSocket handshake, so a cross-site page cannot
+    hide it. A missing header means a non-browser client, which has no victim's cookie to
+    ride, so it is let through to the normal cookie authentication."""
+    if origin is None:
+        return True
+    return origin in get_settings().cors_origins
 
 class ConnectionManager:
     def __init__(self):
@@ -135,8 +169,13 @@ async def websocket_endpoint(
     websocket: WebSocket,
     user_manager: UserManager = Depends(get_user_manager)
 ):
+    if not is_origin_allowed(websocket.headers.get("origin")):
+        # Closing before accept() rejects the handshake with HTTP 403.
+        await websocket.close(code=1008)
+        return
+
     await websocket.accept()
-    
+
     try:
         token = websocket.cookies.get("flashit_token")
         if not token:
@@ -154,10 +193,14 @@ async def websocket_endpoint(
 
     user_id_str = str(user.id)
     
+    rate_limiter = MessageRateLimiter()
+
     try:
         await manager.connect(user_id_str, websocket)
         while True:
             data = await websocket.receive_json()
+            if not rate_limiter.allow():
+                continue
             msg_type = data.get("type")
 
             try:

@@ -17,6 +17,39 @@ const MEDIA_ORIGIN = new URL(process.env.MEDIA_URL ?? "http://localhost:9000");
 // therefore serves the original files, exactly as it did before.
 const OPTIMIZE_IMAGES = MEDIA_ORIGIN.protocol === "https:";
 
+// Origins the browser is allowed to talk to besides our own. Derived from the same env vars
+// the client code reads, so the policy follows whatever the deployment is configured with.
+const API_ORIGIN = new URL(process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000");
+const WS_ORIGIN = `${API_ORIGIN.protocol === "https:" ? "wss" : "ws"}://${API_ORIGIN.host}`;
+const SENTRY_ORIGIN = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SENTRY_DSN ?? "").origin;
+  } catch {
+    return "";
+  }
+})();
+
+// Report-only on purpose: Next.js hydration relies on inline scripts, so 'unsafe-inline' is
+// still allowed until nonces are wired in, and a policy that blocks something legitimate
+// should show up in the console first rather than break a page. Switch the header name to
+// Content-Security-Policy once the console is clean in production.
+const isDev = process.env.NODE_ENV !== "production";
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${MEDIA_ORIGIN.origin} https://lh3.googleusercontent.com https://i.ytimg.com https://img.youtube.com https://i.vimeocdn.com https://*.tile.openstreetmap.org https://unpkg.com https://www.googletagmanager.com https://*.google-analytics.com`,
+  `media-src 'self' blob: ${MEDIA_ORIGIN.origin}`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${API_ORIGIN.origin} ${WS_ORIGIN} ${MEDIA_ORIGIN.origin} ${SENTRY_ORIGIN} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
+  "frame-src https://www.youtube.com https://player.vimeo.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -58,6 +91,14 @@ const nextConfig = {
     // reach the optimizer as markup.
     dangerouslyAllowSVG: false,
     contentDispositionType: "attachment",
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: CONTENT_SECURITY_POLICY }],
+      },
+    ];
   },
   logging: {
     // Server Function invocations are logged with their raw arguments in dev
