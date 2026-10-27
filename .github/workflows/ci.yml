@@ -69,8 +69,9 @@ jobs:
       env:
         NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
 
+  # Runs in parallel with the test jobs: it only proves the images build, and `deploy`
+  # still waits on it, so a broken Dockerfile blocks a release just the same.
   docker-build:
-    needs: [backend-test, frontend-checks]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
 
@@ -103,7 +104,9 @@ jobs:
           NEXT_PUBLIC_API_BASE_URL=https://ci.invalid
           MEDIA_URL=https://ci.invalid
         cache-from: type=gha
-        cache-to: type=gha,mode=max
+        # mode=max also exports the deps/builder stages (node_modules), which took ~200s
+        # per run to upload while saving only ~25s of `npm ci` on a hit.
+        cache-to: type=gha,mode=min
 
   nginx-config:
     runs-on: ubuntu-latest
