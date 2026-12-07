@@ -233,6 +233,7 @@ export function TopoSchemeCell({ topoId, itemId, cragId, initialScheme, onChange
           onSchemeUpdated={updateSchemeState}
           topoId={topoId}
           itemId={itemId}
+          saveField={saveField}
         />
       )}
     </div>

@@ -27,6 +27,18 @@ describe('api', () => {
     vi.unstubAllGlobals();
   });
 
+  it('leaves Content-Type to the browser for multipart uploads', async () => {
+    const fetchMock = mockFetch(200, {});
+    const body = new FormData();
+    body.append('file', new Blob(['x']), 'a.png');
+
+    await api('/v1/upload', { method: 'PUT', body });
+
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.headers).toEqual({});
+    expect(init.body).toBe(body);
+  });
+
   it('sends JSON with credentials to BASE + path and returns the response', async () => {
     const fetchMock = mockFetch(200, { ok: true });
 

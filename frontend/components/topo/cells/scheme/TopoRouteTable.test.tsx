@@ -49,6 +49,9 @@ function Harness({ initial, onSelectRoute = vi.fn() }: { initial: TopoScheme; on
       activeRouteId="l1"
       onSelectRoute={onSelectRoute}
       onSchemeUpdated={setScheme}
+      // Pass-through stand-in for the editor's save queue: what reaches it is what the
+      // table asked to save, and a rejection is a save the queue gave up on.
+      saveField={(_key, run) => run(new AbortController().signal)}
     />
   );
 }
@@ -137,7 +140,7 @@ describe('TopoRouteTable', () => {
     expect(lengthInput.value).toBe('0');
 
     await act(async () => { fireEvent.focusOut(lengthInput, { target: { value: '25' } }); });
-    expect(topoApi.updateSchemeLineMetadata).toHaveBeenLastCalledWith('t1', 'scheme-1', 'l1', expect.objectContaining({ length: 25 }));
+    expect(topoApi.updateSchemeLineMetadata).toHaveBeenLastCalledWith('t1', 'scheme-1', 'l1', expect.objectContaining({ length: 25 }), expect.any(AbortSignal));
   });
 
   describe('fast add', () => {

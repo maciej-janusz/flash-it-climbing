@@ -92,6 +92,8 @@ export interface BetaDocument {
   likes_count: number;
   is_liked_by_me: boolean;
   comments_count: number;
+  /** Optimistic-concurrency version; the editor sends it back as If-Match. */
+  version?: number;
   created_at?: string;
   updated_at?: string;
 }

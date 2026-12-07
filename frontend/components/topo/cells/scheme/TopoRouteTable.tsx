@@ -21,6 +21,9 @@ type TopoRouteTableProps = {
   activeRouteId: string | null;
   onSelectRoute: (id: string | null) => void;
   onSchemeUpdated: (scheme: TopoScheme) => void;
+  /** The document's save queue: every write must go through it, so this table's saves are
+   * ordered with the rest of the editor's and carry the right document version. */
+  saveField: <T>(key: string, run: (signal: AbortSignal) => Promise<T>) => Promise<T>;
 };
 
 
@@ -32,7 +35,8 @@ export function TopoRouteTable({
   scheme, 
   activeRouteId, 
   onSelectRoute,
-  onSchemeUpdated 
+  onSchemeUpdated,
+  saveField,
 }: TopoRouteTableProps) {
   const t = useTranslations("Topo");
   const locale = useLocale();
@@ -52,6 +56,13 @@ export function TopoRouteTable({
   const [isMounted, setIsMounted] = useState(false);
   const [openTagsPopover, setOpenTagsPopover] = useState<{lineId: string, type: "formations" | "styles", top: number, left: number} | null>(null);
   const [pendingRemoveLineId, setPendingRemoveLineId] = useState<string | null>(null);
+
+  // The whole line list shares the canvas's queue key, so a line added or removed here and
+  // a point edit on the canvas coalesce into one latest list instead of racing.
+  const saveLines = (newLines: TopoLine[]) =>
+    saveField(`lines:${itemId}`, signal => topoApi.updateSchemeLines(topoId, itemId, newLines, signal));
+  const saveLineMetadata = (lineId: string, metadata: TopoLine["metadata"]) =>
+    saveField(`line-meta:${itemId}:${lineId}`, signal => topoApi.updateSchemeLineMetadata(topoId, itemId, lineId, metadata, signal));
 
   const handleOpenTags = (e: React.MouseEvent, lineId: string, type: "formations" | "styles") => {
     if (openTagsPopover?.lineId === lineId && openTagsPopover?.type === type) {
@@ -111,7 +122,7 @@ export function TopoRouteTable({
     onSchemeUpdated(updatedScheme);
     
     try {
-      await topoApi.updateSchemeLines(topoId, itemId, newLines);
+      await saveLines(newLines);
     } catch {
       showToast(t("scheme_err_save_line"), "error");
       onSchemeUpdated(scheme); // revert
@@ -194,7 +205,7 @@ export function TopoRouteTable({
     }
 
     try {
-      await topoApi.updateSchemeLines(topoId, itemId, newLines);
+      await saveLines(newLines);
     } catch {
       showToast(t("scheme_err_delete"), "error");
       onSchemeUpdated(scheme);
@@ -224,7 +235,7 @@ export function TopoRouteTable({
     onSchemeUpdated({ ...scheme, lines: newLines });
     
     try {
-      await topoApi.updateSchemeLineMetadata(topoId, itemId, lineId, newLines[lineIndex].metadata);
+      await saveLineMetadata(lineId, newLines[lineIndex].metadata);
     } catch {
       onSchemeUpdated(scheme); // revert
       showToast(t("scheme_err_metadata"), "error");
@@ -252,7 +263,7 @@ export function TopoRouteTable({
     onSchemeUpdated({ ...scheme, lines: newLines });
 
     try {
-      await topoApi.updateSchemeLineMetadata(topoId, itemId, lineId, newLines[lineIndex].metadata);
+      await saveLineMetadata(lineId, newLines[lineIndex].metadata);
     } catch {
       onSchemeUpdated(scheme); // revert
       showToast(t("scheme_err_metadata"), "error");

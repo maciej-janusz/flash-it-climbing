@@ -48,29 +48,46 @@ describe('useSaveState', () => {
     expect(result.current.saveState).toBe('idle');
   });
 
-  it('a newer save for the same key aborts one already in flight and both callers resolve to the latest value', async () => {
+  it('a newer save for the same key waits for the one in flight, then sends the latest value; both callers get it', async () => {
     const { result } = renderHook(() => useSaveState());
 
-    const firstGate = deferred<void>();
-    const firstRun = vi.fn((signal: AbortSignal) => new Promise<string>((resolve, reject) => {
-      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
-      firstGate.promise.then(() => resolve('first-value'));
-    }));
+    const firstGate = deferred<string>();
+    let firstSignal!: AbortSignal;
+    const firstRun = vi.fn((signal: AbortSignal) => { firstSignal = signal; return firstGate.promise; });
     const secondRun = vi.fn(async () => 'second-value');
 
     let p1!: Promise<string>;
     let p2!: Promise<string>;
     act(() => { p1 = result.current.saveField('text:0', firstRun); });
-    expect(firstRun).toHaveBeenCalledTimes(1);
-
     act(() => { p2 = result.current.saveField('text:0', secondRun); });
-    expect(secondRun).toHaveBeenCalledTimes(1); // started immediately, didn't wait for the first to finish
 
+    // Never aborted: the server would still apply it, and could apply it after the newer one.
+    expect(firstSignal.aborted).toBe(false);
+    expect(secondRun).not.toHaveBeenCalled();
+
+    await act(async () => { firstGate.resolve('first-value'); });
     await tick(0);
 
+    expect(secondRun).toHaveBeenCalledTimes(1);
     await expect(p1).resolves.toBe('second-value');
     await expect(p2).resolves.toBe('second-value');
     expect(result.current.pendingCount).toBe(0);
+  });
+
+  it('a dropped outdated value does not reject callers when a newer value is queued behind it', async () => {
+    const { result } = renderHook(() => useSaveState());
+
+    const firstGate = deferred<string>();
+    const secondRun = vi.fn(async () => 'fixed-name');
+    let p1!: Promise<string>;
+    act(() => { p1 = result.current.saveField('name', () => firstGate.promise); });
+    act(() => { result.current.saveField('name', secondRun); });
+
+    await act(async () => { firstGate.reject(new ApiError('BETA_NAME_ALREADY_EXISTS', 400)); });
+    await tick(0);
+
+    expect(secondRun).toHaveBeenCalledTimes(1);
+    await expect(p1).resolves.toBe('fixed-name');
   });
 
   it('a save for a different key is not blocked by a cooling-down failure on another key', async () => {
@@ -222,14 +239,64 @@ describe('useSaveState', () => {
     expect(result.current.pendingCount).toBe(0);
   });
 
-  it('a field save still rejects its caller on every transient failure', async () => {
+  it('a field save keeps its caller waiting through transient failures and resolves once a retry lands', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const run = vi.fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce('landed');
+    const settled = vi.fn();
+
+    act(() => { result.current.saveField('lines:s1', run).then(v => settled('ok', v), e => settled('err', e)); });
+    await tick(0);
+    expect(result.current.saveState).toBe('error');
+    expect(settled).not.toHaveBeenCalled(); // a rollback now would undo what the retry sends
+
+    await tick(5000);
+    expect(settled).toHaveBeenCalledWith('ok', 'landed');
+  });
+
+  it('a 404 drops a structural op instead of jamming the queue behind it', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const err = new ApiError('BETA_NOT_FOUND', 404);
+    const settled = vi.fn();
+
+    act(() => { result.current.saveStructural(async () => { throw err; }).catch(settled); });
+    const fieldRun = vi.fn(async () => 'ok');
+    act(() => { result.current.saveField('text:0', fieldRun); });
+    await tick(0);
+
+    expect(settled).toHaveBeenCalledWith(err);
+    expect(fieldRun).toHaveBeenCalledTimes(1);
+    expect(result.current.pendingCount).toBe(0);
+  });
+
+  it('a 409 on a field save freezes the queue too', async () => {
     const { result } = renderHook(() => useSaveState());
     const settled = vi.fn();
 
-    act(() => { result.current.saveField('name', async () => { throw new Error('network'); }).catch(settled); });
+    act(() => { result.current.saveField('text:0', async () => { throw new ApiError('DOCUMENT_VERSION_CONFLICT', 409); }).catch(settled); });
     await tick(0);
-
+    expect(result.current.saveState).toBe('conflict');
     expect(settled).toHaveBeenCalledTimes(1);
+
+    const next = vi.fn(async () => 'x');
+    act(() => { result.current.saveField('text:1', next); });
+    await tick(10000);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('a failed upload is dropped and reported, never retried in the background', async () => {
+    const { result } = renderHook(() => useSaveState());
+    const run = vi.fn(async () => { throw new Error('network'); });
+    const settled = vi.fn();
+
+    act(() => { result.current.saveUpload(run).catch(settled); });
+    await tick(0);
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(result.current.pendingCount).toBe(0);
+
+    await tick(20000);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('warns on beforeunload while something is pending, and stops once settled', async () => {
