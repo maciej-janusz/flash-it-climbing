@@ -272,3 +272,20 @@ async def test_deleting_topo_removes_its_tags(test_user, test_crag, test_route):
     topo_id, _, _ = await _topo_with_tagged_line(test_user, test_crag, test_route)
     await ToposCoreService.delete_topo(topo_id, test_user)
     assert await _route_stats(test_route) == {}
+
+
+async def test_cross_origin_editor_can_send_if_match_and_read_etag(auth_client, test_user, test_route):
+    from app.core.config import get_settings
+    origin = get_settings().cors_origins[0]
+    beta_id = await _create_beta(test_user, test_route)
+
+    preflight = await auth_client.options(
+        f"/v1/betadocs/section/{beta_id}",
+        headers={"Origin": origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "if-match,content-type"},
+    )
+    assert preflight.status_code == 200
+    assert "if-match" in preflight.headers["access-control-allow-headers"].lower()
+
+    _, response = await _add_desc(auth_client, beta_id, headers={"If-Match": '"0"', "Origin": origin})
+    assert response.headers["etag"] == '"1"'
+    assert "etag" in response.headers["access-control-expose-headers"].lower()
