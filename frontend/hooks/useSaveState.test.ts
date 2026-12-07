@@ -74,6 +74,40 @@ describe('useSaveState', () => {
     expect(result.current.pendingCount).toBe(0);
   });
 
+  it('never has two requests in flight at once, across keys and kinds', async () => {
+    // Every write carries the document version as If-Match and adopts the next one from
+    // its response: a second request sent before the first answered would claim the same
+    // version and be rejected as a conflict. So whatever is queued, at most one runs.
+    const { result } = renderHook(() => useSaveState());
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const gates: Array<ReturnType<typeof deferred<string>>> = [];
+    const run = () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      const gate = deferred<string>();
+      gates.push(gate);
+      return gate.promise.finally(() => { inFlight -= 1; });
+    };
+
+    act(() => {
+      result.current.saveField('text:a', run);
+      result.current.saveField('text:b', run);
+      result.current.saveStructural(run);
+      result.current.saveUpload(run);
+      result.current.saveField('text:a', run); // newer value for a key already in flight
+    });
+
+    for (let i = 0; i < 10 && gates.length > 0; i++) {
+      expect(inFlight).toBe(1);
+      await act(async () => { gates.shift()!.resolve('ok'); });
+      await tick(0);
+    }
+
+    expect(maxInFlight).toBe(1);
+    expect(result.current.pendingCount).toBe(0);
+  });
+
   it('a dropped outdated value does not reject callers when a newer value is queued behind it', async () => {
     const { result } = renderHook(() => useSaveState());
 
