@@ -1,4 +1,4 @@
-import { api, BASE } from "./api";
+import { api, BASE, writeFetch } from "./api";
 
 export const authApi = {
   updateProfile: async (data: {
@@ -72,7 +72,7 @@ export const authApi = {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await fetch(`${BASE}/auth/users/me/avatar`, {
+    const res = await writeFetch(`${BASE}/auth/users/me/avatar`, {
       method: "POST",
       headers,
       body: formData,
@@ -88,7 +88,7 @@ export const authApi = {
 
   deleteAvatar: async () => {
     const headers: Record<string, string> = {};
-    const res = await fetch(`${BASE}/auth/users/me/avatar`, {
+    const res = await writeFetch(`${BASE}/auth/users/me/avatar`, {
       method: "DELETE",
       headers,
       credentials: "include",

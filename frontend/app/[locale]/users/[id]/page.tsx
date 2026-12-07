@@ -1,5 +1,5 @@
 import { authApi } from "@/lib/api/authApi";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileStats } from "@/components/profile/ProfileStats";
@@ -7,6 +7,15 @@ import { PublicPublications } from "@/components/profile/PublicPublications";
 import type { Metadata } from "next";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
+
+// ISR: no ids are prerendered at build time; each page is cached on its first visit and
+// re-rendered in the background at most every 60 s. Writes made from the browser purge the
+// cache straight away (see app/api/revalidate/route.ts), so edits show up on the next load.
+export const revalidate = 60;
+
+export function generateStaticParams() {
+  return [];
+}
 
 interface PublicProfilePageProps {
   params: Promise<{ id: string; locale: string }>;
@@ -47,6 +56,7 @@ export async function generateMetadata({ params }: PublicProfilePageProps): Prom
 
 export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
   const { id, locale } = await params;
+  setRequestLocale(locale);
   const user = await authApi.getPublicUser(id);
 
   if (!user) {

@@ -1,6 +1,6 @@
 import { Mountain, MapPin, Share2 } from "lucide-react";
 import { FeatureCard } from "@/components/home/FeatureCard";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { IndexCard } from "@/components/home/IndexCard";
 import { RouteRecommendations } from "@/components/home/RouteRecommendations";
 import type { Metadata } from "next";
@@ -25,7 +25,9 @@ export async function generateMetadata(
   };
 }
 
-export default async function HomePage() {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations('Home');
 
   const features = [
