@@ -56,6 +56,7 @@ export function BetaEditor({ initialData }: { initialData: BetaDocument }) {
       documentId={betaId}
       initialName={initialData.name}
       initialItems={initialData.items}
+      initialVersion={initialData.version}
       config={config}
     />
   );

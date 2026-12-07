@@ -1,5 +1,5 @@
-import { api, BASE, normalizeId } from "./api";
-import { extractErrorCode } from "./errorParsing";
+import { api, normalizeId } from "./api";
+import { documentWrite } from "./documentVersion";
 import { BetaItem, Hold, BetaDocument } from "@/types/betadocs";
 import { CommentOut } from "@/types/comments";
 
@@ -31,8 +31,10 @@ export const betaApi = {
     }
   },
 
+  // Every write below goes through documentWrite: it sends the version this client last
+  // saw as If-Match and adopts the new one from the response (see documentVersion.ts).
   updateBetaName: async (id: string, name: string, signal?: AbortSignal) => {
-    await api(`/v1/betadocs/name/${id}`, {
+    await documentWrite(id, `/v1/betadocs/name/${id}`, {
       method: "PUT",
       body: JSON.stringify({ name }),
       signal
@@ -40,7 +42,7 @@ export const betaApi = {
   },
 
   addBetaSection: async (id: string, insert_at: number, data: BetaItem) => {
-    const res = await api(`/v1/betadocs/section/${id}`, {
+    const res = await documentWrite(id, `/v1/betadocs/section/${id}`, {
       method: "POST",
       body: JSON.stringify({ insert_at, data })
     });
@@ -48,52 +50,43 @@ export const betaApi = {
   },
 
   deleteBetaSection: async (id: string, item_id: string) => {
-    await api(`/v1/betadocs/section/${id}`, {
+    await documentWrite(id, `/v1/betadocs/section/${id}`, {
       method: "DELETE",
       body: JSON.stringify({ item_id })
     });
   },
 
   reorderBetaSection: async (id: string, ordered_ids: string[]) => {
-    await api(`/v1/betadocs/section/${id}/reorder`, {
+    await documentWrite(id, `/v1/betadocs/section/${id}/reorder`, {
       method: "PUT",
       body: JSON.stringify({ ordered_ids })
     });
   },
 
   updateBetaText: async (id: string, item_id: string, description: string, signal?: AbortSignal) => {
-    const res = await api(`/v1/betadocs/${id}/section/${item_id}/text`, {
+    return await documentWrite(id, `/v1/betadocs/${id}/section/${item_id}/text`, {
       method: "PUT",
       body: JSON.stringify({ description }),
       signal
     });
-    return res;
   },
 
   updateBetaHolds: async (id: string, item_id: string, holds: Hold[], signal?: AbortSignal) => {
-    const res = await api(`/v1/betadocs/${id}/section/${item_id}/holds`, {
+    return await documentWrite(id, `/v1/betadocs/${id}/section/${item_id}/holds`, {
       method: "PUT",
       body: JSON.stringify({ holds }),
       signal
     });
-    return res;
   },
 
   uploadBetaImage: async (id: string, item_id: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("alt_text", "");
-
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/image`, {
+    const res = await documentWrite(id, `/v1/betadocs/${id}/section/${item_id}/image`, {
       method: "PUT",
       body: formData,
-      credentials: "include",
     });
-
-    if (!res.ok) {
-      throw new Error("Failed to upload image");
-    }
-
     return await res.json();
   },
 
@@ -102,18 +95,11 @@ export const betaApi = {
     if (blob) {
       formData.append("file", blob, "canvas.png");
     }
-
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/canvas`, {
+    const res = await documentWrite(id, `/v1/betadocs/${id}/section/${item_id}/canvas`, {
       method: "PUT",
       body: formData,
-      credentials: "include",
       signal
     });
-
-    if (!res.ok) {
-      throw new Error("Failed to upload canvas");
-    }
-
     return await res.json();
   },
 
@@ -121,28 +107,15 @@ export const betaApi = {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("alt_text", alt_text);
-
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/media/image`, {
+    const res = await documentWrite(id, `/v1/betadocs/${id}/section/${item_id}/media/image`, {
       method: "PUT",
       body: formData,
-      credentials: "include",
     });
-
-    if (!res.ok) {
-      let errorMessage = res.statusText;
-      try {
-        const errorData = await res.json();
-        errorMessage = extractErrorCode(errorData) ?? errorData.message ?? res.statusText;
-      } catch {
-        // keep res.statusText
-      }
-      throw new Error(errorMessage);
-    }
     return res.json();
   },
 
   updateBetaMediaVideo: async (id: string, item_id: string, video_url: string) => {
-    const res = await api(`/v1/betadocs/${id}/section/${item_id}/media/video`, {
+    const res = await documentWrite(id, `/v1/betadocs/${id}/section/${item_id}/media/video`, {
       method: "PUT",
       body: JSON.stringify({ video_url })
     });

@@ -142,6 +142,19 @@ class StorageService:
         await anyio.to_thread.run_sync(_delete)
 
     @staticmethod
+    async def delete_files_quietly(*file_urls: str | None) -> None:
+        """Best-effort cleanup of files that are no longer referenced: skips empty
+        values, and logs instead of raising, because by the time this runs the document
+        change it follows has already been committed."""
+        for url in file_urls:
+            if not url:
+                continue
+            try:
+                await StorageService.delete_file(url)
+            except Exception as e:
+                logger.warning("Could not delete unreferenced file %s: %s", url, e)
+
+    @staticmethod
     async def upload_image_and_thumbnail(file: UploadFile, folder: str = "media") -> tuple[str, str, int, int]:
         """Uploads an image, processes it, generates a thumbnail, and returns URLs and dimensions."""
         raw = await StorageService._read_within_limit(file)
