@@ -1,39 +1,37 @@
 from fastapi import HTTPException, UploadFile
 from app.models.users import UserDocument
-from app.schemas.topos import TopoScheme, SchemeUpdateResponse, TopoLine
+from app.schemas.topos import TopoScheme, SchemeUpdateResponse, TopoLine, TopoRouteMetadata
+from app.services.tags_aggregator import apply_tag_count_diff, topo_lines_tag_counts
 from app.services.storage import StorageService
+from app.services.doc_versioning import ensure_expected_version
 from .base import ToposBaseService
 
 class ToposSchemeService(ToposBaseService):
     @staticmethod
     async def update_scheme_image(topo_id: str, item_id: str, file: UploadFile, user: UserDocument) -> SchemeUpdateResponse:
+        # Authorize and validate the target before uploading, then re-read the document
+        # afterwards: the upload stays outside the read-modify-write window.
         topo = await ToposSchemeService.get_authorized_topo(topo_id, user)
-        item = ToposSchemeService.get_section(topo, item_id, TopoScheme)
+        ToposSchemeService.get_section(topo, item_id, TopoScheme)
+        ensure_expected_version(topo)
 
-        old_url = item.image_url
         url, thumb_url, width, height = await StorageService.upload_image_and_thumbnail(file, folder="topos")
 
         try:
+            topo = await ToposSchemeService.get_authorized_topo(topo_id, user)
+            item = ToposSchemeService.get_section(topo, item_id, TopoScheme)
+            old_files = (item.image_url, item.thumbnail_url)
             item.image_url = url
             item.thumbnail_url = thumb_url
             item.width = width
             item.height = height
             ToposSchemeService.sync_thumbnail(topo)
             await ToposSchemeService.commit(topo)
-        except Exception as e:
-            try:
-                await StorageService.delete_file(url)
-                await StorageService.delete_file(thumb_url)
-            except Exception:
-                pass
-            raise e
+        except Exception:
+            await StorageService.delete_files_quietly(url, thumb_url)
+            raise
 
-        if old_url:
-            try:
-                await StorageService.delete_file(old_url)
-            except Exception:
-                pass
-
+        await StorageService.delete_files_quietly(*old_files)
         return SchemeUpdateResponse(image_url=url, width=width, height=height)
 
     @staticmethod
@@ -45,43 +43,26 @@ class ToposSchemeService(ToposBaseService):
         if len(ids) != len(set(ids)):
             raise HTTPException(status_code=400, detail="DUPLICATE_LINE_ID")
 
+        # Replacing the lines can drop a tagged line or move it to another route, so
+        # the route tag stats follow the whole before/after difference.
+        old_counts = topo_lines_tag_counts(section.lines)
         section.lines = lines
         await ToposSchemeService.commit(topo)
+        await apply_tag_count_diff(old_counts, topo_lines_tag_counts(lines))
         return section.model_dump()
 
     @staticmethod
     async def update_scheme_line_metadata(topo_id: str, item_id: str, line_id: str, metadata: dict, user: UserDocument) -> None:
-        from app.schemas.topos import TopoRouteMetadata
-        from app.services.tags_aggregator import TagsAggregator
-
         topo = await ToposSchemeService.get_authorized_topo(topo_id, user)
         section = ToposSchemeService.get_section(topo, item_id, TopoScheme)
 
-        target_line = None
-        for line in section.lines:
-            if line.id == line_id:
-                target_line = line
-                break
-
+        target_line = next((line for line in section.lines if line.id == line_id), None)
         if not target_line:
             raise HTTPException(status_code=404, detail="LINE_NOT_FOUND")
 
-        old_tags = set()
-        if target_line.metadata:
-            old_tags.update(target_line.metadata.formations)
-            old_tags.update(target_line.metadata.styles)
-
+        old_counts = topo_lines_tag_counts([target_line])
         target_line.metadata = TopoRouteMetadata(**metadata)
-
-        if target_line.route_id:
-            new_tags = set(target_line.metadata.formations)
-            new_tags.update(target_line.metadata.styles)
-
-            added = list(new_tags - old_tags)
-            removed = list(old_tags - old_tags.intersection(new_tags))
-
-            if added or removed:
-                await TagsAggregator.modify_tag_stats(target_line.route_id, tags_to_add=added, tags_to_remove=removed)
-
         await ToposSchemeService.commit(topo)
+        # Only once the change is stored: a rejected (409) write must not move the stats.
+        await apply_tag_count_diff(old_counts, topo_lines_tag_counts([target_line]))
         return None

@@ -6,74 +6,59 @@ from app.schemas.betadocs import (
     RouteScheme, SchemeUpdateResponse, CanvasUpdateResponse, AddHold, UpdateHold, UpdateAllHolds,
 )
 from app.services.storage import StorageService
+from app.services.doc_versioning import ensure_expected_version
 from .base import BetaDocsBaseService
 
 class BetaDocsSchemeService(BetaDocsBaseService):
     @staticmethod
     async def update_scheme_image(beta_id: str, item_id: str, file: UploadFile, user: UserDocument) -> SchemeUpdateResponse:
+        # Authorize and validate the target before uploading, then re-read the document
+        # afterwards: the upload stays outside the read-modify-write window.
         beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
-        item = BetaDocsSchemeService.get_section(beta, item_id, RouteScheme)
-
-        old_url = item.image_url
+        BetaDocsSchemeService.get_section(beta, item_id, RouteScheme)
+        ensure_expected_version(beta)
 
         url, thumb_url, width, height = await StorageService.upload_image_and_thumbnail(file, folder="schemes")
 
         try:
+            beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
+            item = BetaDocsSchemeService.get_section(beta, item_id, RouteScheme)
+            old_files = (item.image_url, item.thumbnail_url)
             item.image_url = url
             item.thumbnail_url = thumb_url
             item.width = width
             item.height = height
             BetaDocsSchemeService.sync_thumbnail(beta)
             await BetaDocsSchemeService.commit(beta)
-        except Exception as e:
-            try:
-                await StorageService.delete_file(url)
-                await StorageService.delete_file(thumb_url)
-            except Exception:
-                pass
-            raise e
-            
-        if old_url:
-            try:
-                await StorageService.delete_file(old_url)
-            except Exception:
-                pass
-                
+        except Exception:
+            await StorageService.delete_files_quietly(url, thumb_url)
+            raise
+
+        await StorageService.delete_files_quietly(*old_files)
         return SchemeUpdateResponse(image_url=url, width=width, height=height)
 
     @staticmethod
     async def update_scheme_canvas(beta_id: str, item_id: str, file: Optional[UploadFile], user: UserDocument) -> CanvasUpdateResponse:
         beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
-        item = BetaDocsSchemeService.get_section(beta, item_id, RouteScheme)
+        BetaDocsSchemeService.get_section(beta, item_id, RouteScheme)
+        ensure_expected_version(beta)
 
-        old_url = item.canvas_url
-
+        url = width = height = None
         if file:
             url, width, height = await StorageService.upload_image(file, folder="canvases")
-            try:
-                item.canvas_url = url
-                await BetaDocsSchemeService.commit(beta)
-            except Exception as e:
-                try:
-                    await StorageService.delete_file(url)
-                except Exception:
-                    pass
-                raise e
-            if old_url:
-                try:
-                    await StorageService.delete_file(old_url)
-                except Exception:
-                    pass
-            return CanvasUpdateResponse(canvas_url=url, width=width, height=height)
-        else:
-            item.canvas_url = None
+
+        try:
+            beta = await BetaDocsSchemeService.get_authorized_beta(beta_id, user)
+            item = BetaDocsSchemeService.get_section(beta, item_id, RouteScheme)
+            old_url = item.canvas_url
+            item.canvas_url = url
             await BetaDocsSchemeService.commit(beta)
-            if old_url:
-                try:
-                    await StorageService.delete_file(old_url)
-                except Exception:
-                    pass
-            return CanvasUpdateResponse(canvas_url=None, width=None, height=None)
+        except Exception:
+            await StorageService.delete_files_quietly(url)
+            raise
+
+        await StorageService.delete_files_quietly(old_url)
+        return CanvasUpdateResponse(canvas_url=url, width=width, height=height)
 
     @staticmethod
     async def add_hold(beta_id: str, item_id: str, payload: AddHold, user: UserDocument) -> None:

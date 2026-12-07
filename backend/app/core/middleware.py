@@ -5,11 +5,15 @@ from slowapi.middleware import SlowAPIMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import Settings
+from app.services.doc_versioning import DocumentVersionMiddleware
 
 DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
 
 def setup_middlewares(app: FastAPI, settings: Settings, limiter: Limiter) -> None:
     app.state.limiter = limiter
+    # Added first so it is the innermost middleware, sharing the endpoint's task —
+    # that is what lets services report the new document version back as `ETag`.
+    app.add_middleware(DocumentVersionMiddleware)
     app.add_middleware(SlowAPIMiddleware)
 
     @app.middleware("http")
@@ -33,6 +37,8 @@ def setup_middlewares(app: FastAPI, settings: Settings, limiter: Limiter) -> Non
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # The editor reads the document's new version from this header after every save.
+        expose_headers=["ETag"],
     )
 
     app.add_middleware(

@@ -43,6 +43,8 @@ async def test_update_media_section(test_user, test_route):
     
     db_beta = await BetaDocument.get(beta_data["id"])
     assert db_beta.items[0].content.url == res.url
+    old_thumbnail = db_beta.items[0].content.thumbnail_url
+    assert old_thumbnail
     
     with patch("app.services.streaming.StreamingService.extract_video_metadata") as mock_extract:
         mock_extract.return_value = {
@@ -56,7 +58,9 @@ async def test_update_media_section(test_user, test_route):
             video_res = await BetaDocsMediaService.update_media_video(beta_id_str, media.id, video_req, test_user)
             
             assert video_res.thumbnail_url == "http://thumb.jpg"
-            mock_delete.assert_called_once_with(res.url)
+            # Both files the image section owned go, not just the full-size image.
+            deleted = [c.args[0] for c in mock_delete.call_args_list]
+            assert deleted == [res.url, old_thumbnail]
             
     db_beta = await BetaDocument.get(beta_data["id"])
     assert db_beta.items[0].content.video_url == "https://youtube.com/watch?v=123"
