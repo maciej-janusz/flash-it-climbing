@@ -2,9 +2,18 @@ import { topoApi } from "@/lib/api/topoApi";
 import { notFound } from "next/navigation";
 import { TopoViewer } from "@/components/topo/TopoViewer";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
+
+// ISR: no ids are prerendered at build time; each page is cached on its first visit and
+// re-rendered in the background at most every 60 s. Writes made from the browser purge the
+// cache straight away (see app/api/revalidate/route.ts), so edits show up on the next load.
+export const revalidate = 60;
+
+export function generateStaticParams() {
+  return [];
+}
 
 type Props = {
   params: Promise<{ id: string; locale: string }>;
@@ -41,9 +50,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function TopoViewPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = await params;
-  const topo = await topoApi.getTopo(resolvedParams.id);
+export default async function TopoViewPage({ params }: Props) {
+  const { id, locale } = await params;
+  setRequestLocale(locale);
+  const topo = await topoApi.getTopo(id);
 
   if (!topo) {
     notFound();

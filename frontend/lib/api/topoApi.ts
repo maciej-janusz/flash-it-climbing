@@ -1,4 +1,4 @@
-import { api, BASE, normalizeId } from "./api";
+import { api, BASE, normalizeId, writeFetch } from "./api";
 import { extractErrorCode } from "./errorParsing";
 import { TopoDocument, TopoItem, TopoLine, TopoRouteMetadata } from "@/types/topo";
 import { CommentOut } from "@/types/comments";
@@ -107,7 +107,7 @@ export const topoApi = {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await fetch(`${BASE}/v1/topos/${id}/section/${item_id}/scheme-image`, {
+    const res = await writeFetch(`${BASE}/v1/topos/${id}/section/${item_id}/scheme-image`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -124,7 +124,7 @@ export const topoApi = {
     const formData = new FormData();
     formData.append("file", file);
 
-    const res = await fetch(`${BASE}/v1/topos/${id}/section/${item_id}/media-image`, {
+    const res = await writeFetch(`${BASE}/v1/topos/${id}/section/${item_id}/media-image`, {
       method: "PUT",
       body: formData,
       credentials: "include",

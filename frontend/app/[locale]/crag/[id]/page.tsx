@@ -3,7 +3,7 @@ import { Link } from "@/i18n/routing";
 import { CragHeader } from "@/components/crag/CragHeader";
 import { ArrowLeft } from "lucide-react";
 import { CragTabs } from "@/components/crag/CragTabs";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { topoApi } from "@/lib/api/topoApi";
 import { Metadata } from "next";
 
@@ -11,7 +11,14 @@ type Props = {
   params: Promise<{ id: string; locale: string }>
 }
 
+// ISR: no ids are prerendered at build time; each page is cached on its first visit and
+// re-rendered in the background at most every 60 s. Writes made from the browser purge the
+// cache straight away (see app/api/revalidate/route.ts), so edits show up on the next load.
 export const revalidate = 60;
+
+export function generateStaticParams() {
+  return [];
+}
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 
@@ -51,6 +58,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CragDetailPage(props: Props) {
   const params = await props.params;
   const { id, locale } = params;
+  setRequestLocale(locale);
   const t = await getTranslations('Crag');
   
   const [crag, routes, topos] = await Promise.all([

@@ -32,6 +32,34 @@ export function notifyUnauthorized() {
   unauthorizedListeners.forEach((listener) => listener());
 }
 
+// Public pages (crag, route, beta, topo, user profiles) are served from Next's ISR cache, but
+// writes go from the browser straight to the backend, so Next never hears about them. After a
+// successful write the browser asks its own Next server to drop that cache; otherwise the author
+// would reload and keep seeing the old page until `revalidate` runs out.
+const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+function changesPublicPages(method: string | undefined, path: string) {
+  // Chat is never shown on a cached page, and messages are sent far too often to purge on each.
+  return !READ_METHODS.has((method ?? "GET").toUpperCase()) && !path.startsWith("/v1/chat");
+}
+
+export async function purgePublicPageCache(): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    await fetch("/api/revalidate", { method: "POST", credentials: "same-origin" });
+  } catch {
+    // The write itself succeeded; the only cost is a stale page until it revalidates.
+  }
+}
+
+// Multipart uploads can't go through api() (it forces a JSON content type), so they call this
+// in place of fetch to get the same cache purge.
+export async function writeFetch(url: string, init: RequestInit) {
+  const res = await fetch(url, init);
+  if (res.ok) await purgePublicPageCache();
+  return res;
+}
+
 export async function api(path: string, options?: RequestInit) {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -76,6 +104,9 @@ export async function api(path: string, options?: RequestInit) {
       errorMessage = res.statusText;
     }
     throw new ApiError(errorMessage, res.status);
+  }
+  if (changesPublicPages(options?.method, path)) {
+    await purgePublicPageCache();
   }
   return res;
 }

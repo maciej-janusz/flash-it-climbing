@@ -1,4 +1,4 @@
-import { api, BASE, normalizeId } from "./api";
+import { api, BASE, normalizeId, writeFetch } from "./api";
 import { extractErrorCode } from "./errorParsing";
 import { BetaItem, Hold, BetaDocument } from "@/types/betadocs";
 import { CommentOut } from "@/types/comments";
@@ -84,7 +84,7 @@ export const betaApi = {
     formData.append("file", file);
     formData.append("alt_text", "");
 
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/image`, {
+    const res = await writeFetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/image`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -103,7 +103,7 @@ export const betaApi = {
       formData.append("file", blob, "canvas.png");
     }
 
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/canvas`, {
+    const res = await writeFetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/canvas`, {
       method: "PUT",
       body: formData,
       credentials: "include",
@@ -122,7 +122,7 @@ export const betaApi = {
     formData.append("file", file);
     formData.append("alt_text", alt_text);
 
-    const res = await fetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/media/image`, {
+    const res = await writeFetch(`${BASE}/v1/betadocs/${id}/section/${item_id}/media/image`, {
       method: "PUT",
       body: formData,
       credentials: "include",
