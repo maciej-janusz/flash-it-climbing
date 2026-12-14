@@ -1,5 +1,5 @@
-import { api, BASE, normalizeId } from "./api";
-import { extractErrorCode } from "./errorParsing";
+import { api, normalizeId } from "./api";
+import { documentWrite } from "./documentVersion";
 import { TopoDocument, TopoItem, TopoLine, TopoRouteMetadata } from "@/types/topo";
 import { CommentOut } from "@/types/comments";
 
@@ -47,8 +47,10 @@ export const topoApi = {
     }
   },
 
+  // Every write below goes through documentWrite: it sends the version this client last
+  // saw as If-Match and adopts the new one from the response (see documentVersion.ts).
   updateTopoName: async (id: string, name: string, signal?: AbortSignal) => {
-    await api(`/v1/topos/${id}/name`, {
+    await documentWrite(id, `/v1/topos/${id}/name`, {
       method: "PUT",
       body: JSON.stringify({ name }),
       signal
@@ -56,7 +58,7 @@ export const topoApi = {
   },
 
   addTopoSection: async (id: string, insert_at: number, data: TopoItem) => {
-    const res = await api(`/v1/topos/${id}/section`, {
+    const res = await documentWrite(id, `/v1/topos/${id}/section`, {
       method: "POST",
       body: JSON.stringify({ insert_at, data })
     });
@@ -64,87 +66,65 @@ export const topoApi = {
   },
 
   deleteTopoSection: async (id: string, item_id: string) => {
-    await api(`/v1/topos/${id}/section`, {
+    await documentWrite(id, `/v1/topos/${id}/section`, {
       method: "DELETE",
       body: JSON.stringify({ item_id })
     });
   },
 
   reorderTopoSection: async (id: string, ordered_ids: string[]) => {
-    await api(`/v1/topos/${id}/section/reorder`, {
+    await documentWrite(id, `/v1/topos/${id}/section/reorder`, {
       method: "PUT",
       body: JSON.stringify({ ordered_ids })
     });
   },
 
   updateTopoText: async (id: string, item_id: string, description: string, signal?: AbortSignal) => {
-    const res = await api(`/v1/topos/${id}/section/${item_id}/text`, {
+    return await documentWrite(id, `/v1/topos/${id}/section/${item_id}/text`, {
       method: "PUT",
       body: JSON.stringify({ description }),
       signal
     });
-    return res;
   },
 
   updateSchemeLines: async (id: string, item_id: string, lines: TopoLine[], signal?: AbortSignal) => {
-    const res = await api(`/v1/topos/${id}/section/${item_id}/lines`, {
+    return await documentWrite(id, `/v1/topos/${id}/section/${item_id}/lines`, {
       method: "PUT",
       body: JSON.stringify({ lines }),
       signal
     });
-    return res;
   },
 
-  updateSchemeLineMetadata: async (id: string, item_id: string, line_id: string, metadata: TopoRouteMetadata) => {
-    const res = await api(`/v1/topos/${id}/section/${item_id}/line/${line_id}/metadata`, {
+  updateSchemeLineMetadata: async (id: string, item_id: string, line_id: string, metadata: TopoRouteMetadata, signal?: AbortSignal) => {
+    return await documentWrite(id, `/v1/topos/${id}/section/${item_id}/line/${line_id}/metadata`, {
       method: "PUT",
-      body: JSON.stringify(metadata)
+      body: JSON.stringify(metadata),
+      signal
     });
-    return res;
   },
 
   uploadSchemeImage: async (id: string, item_id: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
-
-    const res = await fetch(`${BASE}/v1/topos/${id}/section/${item_id}/scheme-image`, {
+    const res = await documentWrite(id, `/v1/topos/${id}/section/${item_id}/scheme-image`, {
       method: "PUT",
       body: formData,
-      credentials: "include",
     });
-
-    if (!res.ok) {
-      throw new Error("Failed to upload image");
-    }
-
     return await res.json();
   },
 
   uploadMediaImage: async (id: string, item_id: string, file: File) => {
     const formData = new FormData();
     formData.append("file", file);
-
-    const res = await fetch(`${BASE}/v1/topos/${id}/section/${item_id}/media-image`, {
+    const res = await documentWrite(id, `/v1/topos/${id}/section/${item_id}/media-image`, {
       method: "PUT",
       body: formData,
-      credentials: "include",
     });
-
-    if (!res.ok) {
-      let errorMessage = res.statusText;
-      try {
-        const errorData = await res.json();
-        errorMessage = extractErrorCode(errorData) ?? errorData.message ?? res.statusText;
-      } catch {
-        // keep res.statusText
-      }
-      throw new Error(errorMessage);
-    }
     return res.json();
   },
 
   updateMediaVideo: async (id: string, item_id: string, video_url: string) => {
-    await api(`/v1/topos/${id}/section/${item_id}/media-video`, {
+    await documentWrite(id, `/v1/topos/${id}/section/${item_id}/media-video`, {
       method: "PUT",
       body: JSON.stringify({ video_url })
     });

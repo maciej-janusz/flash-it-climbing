@@ -16,6 +16,9 @@ interface QueueEntry {
   kind: EntryKind;
   run: (signal: AbortSignal) => Promise<unknown>;
   waiters: Waiter[];
+  // Bumped whenever a newer value replaces `run`. If it changed while a request was in
+  // flight, that request carried an outdated value: the entry is not done yet.
+  generation: number;
   // Set the moment this entry fails and is kept around for retry — drain() skips it
   // until RETRY_DELAY_MS has passed, so a single failure doesn't get hammered every tick.
   failedAt: number | null;
@@ -24,49 +27,54 @@ interface QueueEntry {
 let uidCounter = 0;
 const nextUid = () => `__unkeyed_${++uidCounter}`;
 
-/** A 400/422 drops the entry for good; any other failure stays queued and is retried. */
 export const isValidationError = (err: unknown) => err instanceof ApiError && (err.status === 422 || err.status === 400);
-const isConflictError = (err: unknown) => err instanceof ApiError && err.status === 409;
-const isAbortError = (err: unknown) => err instanceof DOMException && err.name === 'AbortError';
+/** A 400/404/422 drops the entry for good: the request itself can't succeed (invalid
+ * value, or its target no longer exists), so retrying would only jam the queue. Any
+ * other failure — network, 5xx, 401 until the user signs back in — stays queued. */
+export const isDroppedError = (err: unknown) => isValidationError(err) || (err instanceof ApiError && err.status === 404);
+export const isConflictError = (err: unknown) => err instanceof ApiError && err.status === 409;
 
 /**
- * One save queue per document. Every betadocs/topos mutation — structural (insert/delete/
- * reorder) or field-level (text/holds/lines/canvas/name) — now goes through the backend's
- * shared `commit()`, which applies an optimistic-concurrency `version` check on every write,
- * not just structural ones; and sections/holds/lines are addressed by a stable id rather
- * than array position, so a structural op's retry can no longer invalidate another save's
- * target. Given that, this queue's single-flight-per-document serialization isn't there to
- * protect index safety — it's what guarantees field saves converge on the latest value
- * (coalescing) instead of racing on the wire, and keeps the UI's `saveState` a true summary
- * of the whole queue rather than whichever request happens to settle last.
+ * One save queue per document, running one request at a time.
  *
- * Three entry kinds, keyed differently:
+ * Every betadocs/topos write carries the document version this client last saw
+ * (`If-Match`, see lib/api/documentVersion.ts) and adopts the new one from the response.
+ * Single-flight is what makes that work: two requests in flight would both claim the
+ * same version and the second would be rejected. It is also why an in-flight request is
+ * never aborted — aborting only stops the browser from waiting, the server still applies
+ * it, so a newer value for the same key could race it on the server and the older one
+ * could land last. A newer value waits for the in-flight one and then replaces it.
+ *
+ * Three entry kinds:
  * - 'field'  : keyed by a stable string (e.g. `text:<item-id>`, `holds:<item-id>`). A newer
- *              save for the same key replaces a still-queued one, or aborts one already in
- *              flight and takes its slot immediately — only the latest value for a key is
- *              ever sent.
- * - 'structural' : add/delete/reorder section. Never coalesced. If one fails, it still
- *              blocks everything queued after it (own retry included) until it resolves.
- *              Two reasons remain even with id-based addressing: (1) each structural op
- *              captures a complete snapshot of the item list/order at enqueue time — letting
- *              a later structural op run first, then having this one's retry land with its
- *              now-stale snapshot, would silently revert the later op's effect; (2) this
- *              queue has no per-item awareness, so it can't except "a field save for an
- *              unrelated item is fine" from "a field save for the item this create/delete
- *              hasn't resolved yet is not" — the latter would 404 server-side. Its promise
- *              settles only on the final outcome: it resolves once a retry lands, and
- *              rejects only on 400/422 (dropped) or 409. A 409 (DOCUMENT_VERSION_CONFLICT)
- *              means blind retry is actively unsafe (our own view of the document may be
- *              stale), so that stops retrying entirely and freezes the queue — the header
- *              surfaces this distinctly.
- * - 'upload' : unkeyed, queued in order, never blocks anything else.
+ *              save for the same key replaces a still-queued one — only the latest value
+ *              for a key is ever sent, and every caller for that key resolves with it.
+ * - 'structural' : add/delete/reorder section. Never coalesced. While unresolved it blocks
+ *              everything queued after it (its own retry included): it captured the item
+ *              list/order at enqueue time, so letting a later structural op overtake it
+ *              could have its retry revert that later op; and a field save for a section
+ *              whose create hasn't landed yet would 404.
+ * - 'upload' : unkeyed, queued in order, never retried in the background — a failed upload
+ *              is dropped and its caller told, so the UI never shows an image as failed
+ *              while a retry quietly stores it after all. The user just uploads again.
+ *
+ * Field and structural callers wait for the final outcome: through transient failures
+ * (which are retried) until the save lands, and are rejected only when it is dropped
+ * (400/404/422) or on a conflict. Rejecting them on every transient failure would make
+ * them roll back a change the queue is still going to send.
+ *
+ * A 409 (DOCUMENT_VERSION_CONFLICT) means the document changed elsewhere since this
+ * client last saw it. Resending our now-stale view could overwrite that change, so the
+ * whole queue freezes and the editor asks for a reload.
  */
 export function useSaveState() {
   const [saveState, setSaveState] = useState<SaveDisplayState>('idle');
   const [pendingCount, setPendingCount] = useState(0);
 
   const pendingRef = useRef<Map<string, QueueEntry>>(new Map());
-  const currentRef = useRef<{ key: string; controller: AbortController } | null>(null);
+  // The signal handed to each request is never aborted (see the docstring); it is kept
+  // so the request functions' signatures don't need to change.
+  const currentRef = useRef<{ key: string; controller: AbortController; generation: number } | null>(null);
   const conflictRef = useRef(false);
   const retryCountRef = useRef(0);
   const idleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -90,12 +98,20 @@ export function useSaveState() {
   };
 
   function settleSuccess(key: string, controller: AbortController, result: unknown) {
-    if (currentRef.current?.controller !== controller) return; // superseded already
+    if (currentRef.current?.controller !== controller) return;
+    const { generation } = currentRef.current;
     currentRef.current = null;
+    retryCountRef.current = 0;
 
     const entry = pendingRef.current.get(key);
+    if (entry && entry.generation !== generation) {
+      // A newer value arrived while this one was in flight — send that next; every
+      // caller for this key resolves once the newest value has landed.
+      entry.failedAt = null;
+      drain();
+      return;
+    }
     pendingRef.current.delete(key);
-    retryCountRef.current = 0;
     entry?.waiters.forEach(w => w.resolve(result));
     syncPendingCount();
 
@@ -106,23 +122,16 @@ export function useSaveState() {
   }
 
   function settleFailure(key: string, controller: AbortController, err: unknown) {
-    if (currentRef.current?.controller !== controller) return; // superseded already
+    if (currentRef.current?.controller !== controller) return;
+    const { generation } = currentRef.current;
     currentRef.current = null;
-
-    if (isAbortError(err)) {
-      // Deliberately cancelled because a newer value for this key took its place —
-      // nothing to reject, the newer entry is already queued under the same key.
-      drain();
-      return;
-    }
 
     const entry = pendingRef.current.get(key);
     if (!entry) { drain(); return; }
 
-    if (entry.kind === 'structural' && isConflictError(err)) {
-      // Our view of the document is stale (or an earlier retry landed ambiguously) —
-      // resending our now-stale snapshot could silently corrupt the document, so we stop
-      // retrying and freeze the whole queue instead of guessing.
+    if (isConflictError(err)) {
+      // Someone else changed the document since we last saw it — resending our stale view
+      // could overwrite their change, so stop and freeze the whole queue instead.
       conflictRef.current = true;
       entry.waiters.forEach(w => w.reject(err));
       pendingRef.current.delete(key);
@@ -131,8 +140,17 @@ export function useSaveState() {
       return;
     }
 
-    if (isValidationError(err)) {
-      // Retrying won't help — the value itself is invalid, not the connection.
+    if (isDroppedError(err) && entry.generation !== generation) {
+      // The rejected value has already been replaced by a newer one, which deserves its
+      // own attempt rather than sharing the old value's fate.
+      entry.failedAt = null;
+      drain();
+      return;
+    }
+
+    if (isDroppedError(err) || entry.kind === 'upload') {
+      // Retrying won't help (invalid value, missing target), or it's an upload, which is
+      // never retried behind its caller's back (see the docstring above).
       entry.waiters.forEach(w => w.reject(err));
       pendingRef.current.delete(key);
       syncPendingCount();
@@ -140,14 +158,9 @@ export function useSaveState() {
       return;
     }
 
-    // A structural op stays queued and is retried until it lands, so its callers keep
-    // waiting for that final outcome — rejecting them now would make them undo a change
-    // the server is still going to apply. Field/upload callers hear about each failure.
-    if (entry.kind !== 'structural') {
-      entry.waiters.forEach(w => w.reject(err));
-      entry.waiters = [];
-    }
-
+    // Stays queued and is retried until it lands, so its callers keep waiting for that
+    // final outcome — rejecting them now would make them undo a change the server is
+    // still going to apply.
     entry.failedAt = Date.now();
     setSaveState('error');
     drain();
@@ -188,7 +201,7 @@ export function useSaveState() {
 
     const entry = pending.get(chosenKey)!;
     const controller = new AbortController();
-    currentRef.current = { key: chosenKey, controller };
+    currentRef.current = { key: chosenKey, controller, generation: entry.generation };
     setSaveState('saving');
 
     entry.run(controller.signal).then(
@@ -205,19 +218,15 @@ export function useSaveState() {
 
       if (existing) {
         existing.run = run as (signal: AbortSignal) => Promise<unknown>;
+        existing.generation += 1;
         existing.waiters.push(waiter);
         existing.failedAt = null; // a fresh value supersedes any cooldown from a prior failed attempt
       } else {
-        pending.set(key, { kind, run: run as (signal: AbortSignal) => Promise<unknown>, waiters: [waiter], failedAt: null });
+        pending.set(key, { kind, run: run as (signal: AbortSignal) => Promise<unknown>, waiters: [waiter], failedAt: null, generation: 0 });
       }
 
-      if (kind === 'field' && currentRef.current?.key === key) {
-        // Same field is in flight right now — cancel it and take its slot immediately
-        // rather than waiting for the stale request to finish first.
-        currentRef.current.controller.abort();
-        currentRef.current = null;
-      }
-
+      // A save for this key already in flight is left to finish (see the docstring): the
+      // entry updated above is sent right after it, with the newest value.
       if (idleTimeoutRef.current) { clearTimeout(idleTimeoutRef.current); idleTimeoutRef.current = null; }
       syncPendingCount();
       drain();

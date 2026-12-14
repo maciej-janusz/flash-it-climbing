@@ -33,8 +33,11 @@ export function notifyUnauthorized() {
 }
 
 export async function api(path: string, options?: RequestInit) {
+  // Multipart bodies (file uploads) need the browser to set Content-Type itself, so it
+  // can add the boundary parameter.
+  const isFormData = typeof FormData !== "undefined" && options?.body instanceof FormData;
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...((options?.headers as Record<string, string>) || {}),
   };
 

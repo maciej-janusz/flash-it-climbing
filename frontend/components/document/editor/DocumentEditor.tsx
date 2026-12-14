@@ -10,7 +10,8 @@ import { SortableSection } from './SortableSection';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import type { SectionType, DescItemLike } from '../types';
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
-import { useSaveState, isValidationError } from '@/hooks/useSaveState';
+import { useSaveState, isDroppedError, isConflictError } from '@/hooks/useSaveState';
+import { setDocumentVersion, clearDocumentVersion } from '@/lib/api/documentVersion';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/components/providers/AuthContext';
@@ -73,6 +74,8 @@ interface DocumentEditorProps<Item extends { id: string; item_type: string }> {
   documentId: string;
   initialName: string;
   initialItems: Item[];
+  /** The loaded document's version, sent back with every write (see documentVersion.ts). */
+  initialVersion?: number;
   config: DocumentEditorConfig<Item>;
 }
 
@@ -80,6 +83,7 @@ export function DocumentEditor<Item extends { id: string; item_type: string }>({
   documentId,
   initialName,
   initialItems,
+  initialVersion,
   config,
 }: DocumentEditorProps<Item>) {
   const toast = useToast();
@@ -118,6 +122,14 @@ export function DocumentEditor<Item extends { id: string; item_type: string }>({
   );
 
   const { saveState, saveField, saveStructural, saveUpload, retryNow } = useSaveState();
+
+  // Seeded once per loaded document: from here on every write's response carries the next
+  // version. Effects run before any user interaction, so no write can go out unversioned.
+  useEffect(() => {
+    setDocumentVersion(documentId, initialVersion);
+    return () => clearDocumentVersion(documentId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentId]);
 
   // Content autosave only surfaces failures through the small header badge — toast once
   // per outage so a dead session (401) isn't silent while the user keeps typing. Latched
@@ -161,6 +173,8 @@ export function DocumentEditor<Item extends { id: string; item_type: string }>({
       if (err instanceof Error && err.message.includes("NAME_ALREADY_EXISTS")) {
         toast.error(t('name_exists'));
         setDocumentName(lastSavedName.current);
+      } else if (isConflictError(err)) {
+        // Already surfaced by the conflict toast; the document needs a reload either way.
       } else {
         toast.error(t('name_update_failed'));
       }
@@ -189,7 +203,7 @@ export function DocumentEditor<Item extends { id: string; item_type: string }>({
 
   // One failure policy for every structural op (add/delete/reorder). saveStructural keeps
   // retrying transient failures until they land and only rejects once an op is settled
-  // for good: a 400/422 means it was dropped — undo its optimistic change and say so; a
+  // for good: a 400/404/422 means it was dropped — undo its optimistic change and say so; a
   // 409 froze the queue and is surfaced by the conflict toast above (the document needs
   // a reload either way), so the UI is left as is. Returns undefined when it didn't land.
   const runStructural = async <T,>(run: () => Promise<T>, onDropped: () => void, failKey: string): Promise<T | undefined> => {
@@ -197,7 +211,7 @@ export function DocumentEditor<Item extends { id: string; item_type: string }>({
       return await saveStructural(run);
     } catch (err) {
       console.error(`Structural save failed (${failKey}):`, err);
-      if (isValidationError(err)) {
+      if (isDroppedError(err)) {
         onDropped();
         toast.error(t(failKey));
       }
