@@ -3,7 +3,7 @@ from app.models.betadocs import BetaDocument
 from app.services.utils import validate_id
 from app.schemas.betadocs import RouteScheme, RouteMedia, ImageMedia, VideoMedia
 from app.models.users import UserDocument
-from app.core.time import utcnow
+from app.services.doc_versioning import versioned_update
 
 class BetaDocsBaseService:
     @staticmethod
@@ -35,24 +35,14 @@ class BetaDocsBaseService:
 
     @staticmethod
     async def commit(beta: BetaDocument) -> None:
-        """Persists every pending in-memory change to `beta` behind an optimistic-
-        concurrency write: every mutation path bumps `version`, so no write — whether
-        it touches the item list, a single item's fields, or a hold inside a scheme —
-        can silently overwrite a concurrent one. A version mismatch raises 409 instead."""
-        result = await BetaDocument.get_motor_collection().update_one(
-            {"_id": beta.id, "version": beta.version},
-            {
-                "$set": {
-                    "items": [i.model_dump(by_alias=True) for i in beta.items],
-                    "thumbnail_url": beta.thumbnail_url,
-                    "updated_at": utcnow(),
-                },
-                "$inc": {"version": 1},
-            },
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
-        beta.version += 1
+        """Persists every pending in-memory change to `beta`'s items behind the
+        document's optimistic-concurrency guard (see app.services.doc_versioning):
+        a write based on a stale version is rejected with 409 instead of silently
+        overwriting a concurrent one."""
+        await versioned_update(beta, {
+            "items": [i.model_dump(by_alias=True) for i in beta.items],
+            "thumbnail_url": beta.thumbnail_url,
+        })
 
     @staticmethod
     def sync_thumbnail(beta: BetaDocument) -> None:

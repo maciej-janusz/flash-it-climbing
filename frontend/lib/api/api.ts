@@ -52,8 +52,8 @@ export async function purgePublicPageCache(): Promise<void> {
   }
 }
 
-// Multipart uploads can't go through api() (it forces a JSON content type), so they call this
-// in place of fetch to get the same cache purge.
+// For writes that call fetch directly instead of api() (the avatar upload), to get the same
+// cache purge.
 export async function writeFetch(url: string, init: RequestInit) {
   const res = await fetch(url, init);
   if (res.ok) await purgePublicPageCache();
@@ -61,8 +61,11 @@ export async function writeFetch(url: string, init: RequestInit) {
 }
 
 export async function api(path: string, options?: RequestInit) {
+  // Multipart bodies (file uploads) need the browser to set Content-Type itself, so it
+  // can add the boundary parameter.
+  const isFormData = typeof FormData !== "undefined" && options?.body instanceof FormData;
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...((options?.headers as Record<string, string>) || {}),
   };
 

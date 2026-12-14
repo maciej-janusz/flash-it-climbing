@@ -10,6 +10,7 @@ from app.schemas.betadocs import BetaCreate, SectionInsert, SectionDelete, Secti
 from app.services.storage import StorageService
 from app.services.utils import validate_id, extract_tags
 from app.services.tags_aggregator import TagsAggregator
+from app.services.doc_versioning import versioned_update, record_version, ensure_expected_version
 from .base import BetaDocsBaseService
 from beanie import PydanticObjectId
 import logging
@@ -132,51 +133,80 @@ class BetaDocsCoreService(BetaDocsBaseService):
             if crag:
                 await crag.update({"$inc": {"beta_cnt": -1}})
 
-        await BetaLike.find({"beta_id": beta.id}).delete()
-        await BetaComment.find({"beta_id": beta.id}).delete()
+        # The document itself is gone at this point; everything below is cleanup of what
+        # hung off it. Each step is logged on failure rather than aborting the rest, so
+        # one hiccup doesn't leave the remaining data orphaned too.
+        try:
+            await BetaLike.find({"beta_id": beta.id}).delete()
+        except Exception as e:
+            logger.error(f"Failed to delete likes for beta {beta_id}: {e}", exc_info=True)
+        try:
+            await BetaComment.find({"beta_id": beta.id}).delete()
+        except Exception as e:
+            logger.error(f"Failed to delete comments for beta {beta_id}: {e}", exc_info=True)
 
-        for url in urls_to_delete:
-            try:
-                await StorageService.delete_file(url)
-            except Exception:
-                pass
-        
+        await StorageService.delete_files_quietly(*urls_to_delete)
+
         if tags_to_remove:
-            await TagsAggregator.modify_tag_stats(beta.route_id, tags_to_remove=tags_to_remove)
+            try:
+                await TagsAggregator.modify_tag_stats(beta.route_id, tags_to_remove=tags_to_remove)
+            except Exception as e:
+                logger.error(f"Failed to update tag stats for deleted beta {beta_id}: {e}", exc_info=True)
         return None
 
     @staticmethod
     async def update_name(beta_id: str, payload: BetaSetName, user: UserDocument) -> None:
         beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
-        beta.name = payload.name
+        # Only `name` is written: a full-document save() would also write back this
+        # request's stale copy of items/likes_count/comments_count, clobbering any
+        # like, comment or edit that landed in between.
         try:
-            await beta.save()
-        except Exception as e:
-            logger.error(f"Error saving beta name update: {e}", exc_info=True)
+            await versioned_update(beta, {"name": payload.name})
+        except DuplicateKeyError:
             raise HTTPException(status_code=400, detail="BETA_NAME_ALREADY_EXISTS")
+        beta.name = payload.name
         return None
+
+    @staticmethod
+    def _idempotent_insert(beta, existing: BetaItem, new_item: BetaItem) -> BetaItem:
+        """The section ids are client-minted UUIDs, so an id that is already present
+        means this request is a retry of a create that already landed (its response was
+        lost) — answer with what's stored instead of failing, and report the current
+        version so the client resyncs. A different section type under the same id is a
+        genuine clash."""
+        if type(existing) is not type(new_item):
+            raise HTTPException(status_code=409, detail="ITEM_ID_CONFLICT")
+        record_version(beta.version)
+        return existing
 
     @staticmethod
     async def insert_section(beta_id: str, payload: SectionInsert, user: UserDocument) -> BetaItem:
         beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
-
-        if len(beta.items) >= MAX_SECTIONS_PER_DOCUMENT:
-            raise HTTPException(
-                status_code=400,
-                detail="MAX_SECTIONS_EXCEEDED",
-            )
-
         new_item = payload.data.to_item()
 
-        if any(getattr(i, "id", None) == new_item.id for i in beta.items):
-            raise HTTPException(status_code=409, detail="ITEM_ID_CONFLICT")
+        def find_existing():
+            return next((i for i in beta.items if getattr(i, "id", None) == new_item.id), None)
 
-        if isinstance(new_item, RouteMedia) and isinstance(new_item.content, VideoMedia):
+        if (
+            isinstance(new_item, RouteMedia)
+            and isinstance(new_item.content, VideoMedia)
+            and find_existing() is None
+        ):
+            # The outbound metadata lookup runs between the authorization read above
+            # and a fresh read below, so it doesn't widen the read-modify-write window.
+            ensure_expected_version(beta)
             from app.services.streaming import StreamingService
             metadata = await StreamingService.extract_video_metadata(new_item.content.video_url)
             new_item.content.video_url = metadata["video_url"]
             new_item.content.thumbnail_url = metadata.get("thumbnail_url") or ""
             new_item.content.duration_seconds = metadata.get("duration_seconds", 0)
+            beta = await BetaDocsCoreService.get_authorized_beta(beta_id, user)
+
+        existing = find_existing()
+        if existing is not None:
+            return BetaDocsCoreService._idempotent_insert(beta, existing, new_item)
+        if len(beta.items) >= MAX_SECTIONS_PER_DOCUMENT:
+            raise HTTPException(status_code=400, detail="MAX_SECTIONS_EXCEEDED")
 
         if payload.insert_at == -1:
             beta.items.append(new_item)
@@ -202,7 +232,11 @@ class BetaDocsCoreService(BetaDocsBaseService):
 
         index = next((i for i, item in enumerate(beta.items) if item.id == payload.item_id), None)
         if index is None:
-            raise HTTPException(status_code=404, detail="SECTION_NOT_FOUND")
+            # DELETE is idempotent: a section that's already gone is most likely a retry
+            # of a delete that landed but whose response was lost. Report the current
+            # version so the client resyncs, and succeed.
+            record_version(beta.version)
+            return None
         deleted_item = beta.items.pop(index)
 
         BetaDocsCoreService.renumber_items(beta)
@@ -210,32 +244,14 @@ class BetaDocsCoreService(BetaDocsBaseService):
         await BetaDocsCoreService.commit(beta)
 
         if isinstance(deleted_item, RouteScheme):
-            if deleted_item.image_url:
-                try:
-                    await StorageService.delete_file(deleted_item.image_url)
-                except Exception:
-                    pass
-            if getattr(deleted_item, "thumbnail_url", None):
-                try:
-                    await StorageService.delete_file(deleted_item.thumbnail_url)
-                except Exception:
-                    pass
-            if deleted_item.canvas_url:
-                try:
-                    await StorageService.delete_file(deleted_item.canvas_url)
-                except Exception:
-                    pass
+            await StorageService.delete_files_quietly(
+                deleted_item.image_url, deleted_item.thumbnail_url, deleted_item.canvas_url
+            )
         elif isinstance(deleted_item, RouteMedia):
             if isinstance(deleted_item.content, ImageMedia):
-                try:
-                    await StorageService.delete_file(deleted_item.content.url)
-                except Exception:
-                    pass
-                if getattr(deleted_item.content, "thumbnail_url", None):
-                    try:
-                        await StorageService.delete_file(deleted_item.content.thumbnail_url)
-                    except Exception:
-                        pass
+                await StorageService.delete_files_quietly(
+                    deleted_item.content.url, deleted_item.content.thumbnail_url
+                )
         elif deleted_item.item_type == "desc" and getattr(deleted_item, "description", None):
             tags_to_remove = list(extract_tags(deleted_item.description))
             if tags_to_remove:

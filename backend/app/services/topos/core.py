@@ -10,8 +10,11 @@ from app.schemas.topos import TopoCreate, SectionInsert, SectionDelete, SectionR
 from app.services.storage import StorageService
 from app.services.utils import validate_id
 from beanie import PydanticObjectId
+from app.services.doc_versioning import versioned_update, record_version, ensure_expected_version
 from .base import ToposBaseService
 import logging
+from collections import Counter
+from app.services.tags_aggregator import apply_tag_count_diff, topo_lines_tag_counts
 
 logger = logging.getLogger(__name__)
 
@@ -97,37 +100,58 @@ class ToposCoreService(ToposBaseService):
     @staticmethod
     async def update_name(topo_id: str, payload: TopoSetName, user: UserDocument) -> None:
         topo = await ToposCoreService.get_authorized_topo(topo_id, user)
-        topo.name = payload.name
+        # Only `name` is written: a full-document save() would also write back this
+        # request's stale copy of items/likes_count/comments_count, clobbering any
+        # like, comment or edit that landed in between.
         try:
-            await topo.save()
-        except Exception as e:
-            logger.error(f"Error saving topo name update: {e}", exc_info=True)
+            await versioned_update(topo, {"name": payload.name})
+        except DuplicateKeyError:
             raise HTTPException(status_code=400, detail="TOPO_NAME_ALREADY_EXISTS")
+        topo.name = payload.name
         return None
+
+    @staticmethod
+    def _idempotent_insert(topo, existing: TopoItem, new_item: TopoItem) -> TopoItem:
+        """The section ids are client-minted UUIDs, so an id that is already present
+        means this request is a retry of a create that already landed (its response was
+        lost) — answer with what's stored instead of failing, and report the current
+        version so the client resyncs. A different section type under the same id is a
+        genuine clash."""
+        if type(existing) is not type(new_item):
+            raise HTTPException(status_code=409, detail="ITEM_ID_CONFLICT")
+        record_version(topo.version)
+        return existing
 
     @staticmethod
     async def insert_section(topo_id: str, payload: SectionInsert, user: UserDocument) -> TopoItem:
         topo = await ToposCoreService.get_authorized_topo(topo_id, user)
-
-        if len(topo.items) >= MAX_SECTIONS_PER_DOCUMENT:
-            raise HTTPException(
-                status_code=400,
-                detail="MAX_SECTIONS_EXCEEDED",
-            )
-
         # The payload carries only what a client is allowed to choose; everything the
         # server owns — storage URLs, dimensions, video metadata — is filled in here.
         new_item = payload.data.to_item()
 
-        if any(getattr(i, "id", None) == new_item.id for i in topo.items):
-            raise HTTPException(status_code=409, detail="ITEM_ID_CONFLICT")
+        def find_existing():
+            return next((i for i in topo.items if getattr(i, "id", None) == new_item.id), None)
 
-        if isinstance(new_item, TopoMedia) and isinstance(new_item.content, VideoMedia):
+        if (
+            isinstance(new_item, TopoMedia)
+            and isinstance(new_item.content, VideoMedia)
+            and find_existing() is None
+        ):
+            # The outbound metadata lookup runs between the authorization read above
+            # and a fresh read below, so it doesn't widen the read-modify-write window.
+            ensure_expected_version(topo)
             from app.services.streaming import StreamingService
             metadata = await StreamingService.extract_video_metadata(new_item.content.video_url)
             new_item.content.video_url = metadata["video_url"]
             new_item.content.thumbnail_url = metadata.get("thumbnail_url") or ""
             new_item.content.duration_seconds = metadata.get("duration_seconds", 0)
+            topo = await ToposCoreService.get_authorized_topo(topo_id, user)
+
+        existing = find_existing()
+        if existing is not None:
+            return ToposCoreService._idempotent_insert(topo, existing, new_item)
+        if len(topo.items) >= MAX_SECTIONS_PER_DOCUMENT:
+            raise HTTPException(status_code=400, detail="MAX_SECTIONS_EXCEEDED")
 
         if payload.insert_at == -1:
             topo.items.append(new_item)
@@ -164,7 +188,16 @@ class ToposCoreService(ToposBaseService):
                     if getattr(item.content, "thumbnail_url", None):
                         urls_to_delete.append(item.content.thumbnail_url)
                         
+        tag_counts = topo_lines_tag_counts(
+            line for item in topo.items if isinstance(item, TopoScheme) for line in item.lines
+        )
+
         await topo.delete()
+
+        try:
+            await apply_tag_count_diff(tag_counts, Counter())
+        except Exception as e:
+            logger.error(f"Failed to update tag stats for deleted topo {topo_id}: {e}", exc_info=True)
         
         try:
             await TopoLike.find({"topo_id": topo.id}).delete()
@@ -188,7 +221,11 @@ class ToposCoreService(ToposBaseService):
 
         index = next((i for i, item in enumerate(topo.items) if item.id == payload.item_id), None)
         if index is None:
-            raise HTTPException(status_code=404, detail="SECTION_NOT_FOUND")
+            # DELETE is idempotent: a section that's already gone is most likely a retry
+            # of a delete that landed but whose response was lost. Report the current
+            # version so the client resyncs, and succeed.
+            record_version(topo.version)
+            return None
         deleted_item = topo.items.pop(index)
 
         ToposCoreService.renumber_items(topo)
@@ -196,27 +233,10 @@ class ToposCoreService(ToposBaseService):
         await ToposCoreService.commit(topo)
 
         if isinstance(deleted_item, TopoScheme):
-            if deleted_item.image_url:
-                try:
-                    await StorageService.delete_file(deleted_item.image_url)
-                except Exception:
-                    pass
-            if getattr(deleted_item, "thumbnail_url", None):
-                try:
-                    await StorageService.delete_file(deleted_item.thumbnail_url)
-                except Exception:
-                    pass
-        elif isinstance(deleted_item, TopoMedia):
-            if isinstance(deleted_item.content, ImageMedia):
-                try:
-                    await StorageService.delete_file(deleted_item.content.url)
-                except Exception:
-                    pass
-                if getattr(deleted_item.content, "thumbnail_url", None):
-                    try:
-                        await StorageService.delete_file(deleted_item.content.thumbnail_url)
-                    except Exception:
-                        pass
+            await apply_tag_count_diff(topo_lines_tag_counts(deleted_item.lines), Counter())
+            await StorageService.delete_files_quietly(deleted_item.image_url, deleted_item.thumbnail_url)
+        elif isinstance(deleted_item, TopoMedia) and isinstance(deleted_item.content, ImageMedia):
+            await StorageService.delete_files_quietly(deleted_item.content.url, deleted_item.content.thumbnail_url)
         return None
 
     @staticmethod

@@ -4,7 +4,7 @@ from app.models.topos import TopoDocument
 from app.models.users import UserDocument
 from app.schemas.topos import TopoItem, TopoScheme, TopoMedia, ImageMedia, VideoMedia
 from app.services.utils import validate_id
-from app.core.time import utcnow
+from app.services.doc_versioning import versioned_update
 
 T = TypeVar('T', bound=TopoItem)
 
@@ -15,7 +15,7 @@ class ToposBaseService:
         topo = await TopoDocument.get(topo_id)
         if not topo:
             raise HTTPException(status_code=404, detail="TOPO_NOT_FOUND")
-        if topo.author_id != user.id:
+        if topo.author_id != user.id and not getattr(user, 'is_superuser', False):
             raise HTTPException(status_code=403, detail="NOT_AUTHORIZED")
         return topo
 
@@ -37,23 +37,14 @@ class ToposBaseService:
 
     @staticmethod
     async def commit(topo: TopoDocument) -> None:
-        """Persists every pending in-memory change to `topo` behind an optimistic-
-        concurrency write: every mutation path bumps `version`, so no write can
-        silently overwrite a concurrent one. A version mismatch raises 409 instead."""
-        result = await TopoDocument.get_motor_collection().update_one(
-            {"_id": topo.id, "version": topo.version},
-            {
-                "$set": {
-                    "items": [i.model_dump(by_alias=True) for i in topo.items],
-                    "thumbnail_url": topo.thumbnail_url,
-                    "updated_at": utcnow(),
-                },
-                "$inc": {"version": 1},
-            },
-        )
-        if result.modified_count == 0:
-            raise HTTPException(status_code=409, detail="DOCUMENT_VERSION_CONFLICT")
-        topo.version += 1
+        """Persists every pending in-memory change to `topo`'s items behind the
+        document's optimistic-concurrency guard (see app.services.doc_versioning):
+        a write based on a stale version is rejected with 409 instead of silently
+        overwriting a concurrent one."""
+        await versioned_update(topo, {
+            "items": [i.model_dump(by_alias=True) for i in topo.items],
+            "thumbnail_url": topo.thumbnail_url,
+        })
 
     @staticmethod
     def sync_thumbnail(topo: TopoDocument):

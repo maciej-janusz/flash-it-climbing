@@ -47,6 +47,7 @@ export function TopoEditor({ initialData }: { initialData: TopoDocument }) {
       documentId={topoId}
       initialName={initialData.name}
       initialItems={initialData.items}
+      initialVersion={initialData.version}
       config={config}
     />
   );
