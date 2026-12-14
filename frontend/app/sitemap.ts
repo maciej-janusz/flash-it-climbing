@@ -3,6 +3,12 @@ import type { MetadataRoute } from "next";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
 const locales = ["pl", "en"] as const;
 
+// Built per request, never at build time: the backend isn't reachable during `next build`, so a
+// prerendered sitemap would ship without a single crag, route, beta or topo and stay that way
+// until its first revalidation an hour later. The backend response itself is still cached for an
+// hour by the fetch below, and a failed fetch isn't cached, so an outage doesn't stick either.
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let sitemapIds: { routes: string[], crags: string[], betas: string[], topos: string[] } = {
     routes: [], crags: [], betas: [], topos: []

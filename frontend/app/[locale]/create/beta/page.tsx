@@ -1,7 +1,7 @@
 import { CreationGuide } from "@/components/create/CreationGuide";
 import { BookOpen } from "lucide-react";
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BETA_TUTORIAL_URL } from "@/lib/externalLinks";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -10,7 +10,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t("guide_beta_title") };
 }
 
-export default async function CreateBetaGuidePage() {
+export default async function CreateBetaGuidePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations("Create");
 
   return (

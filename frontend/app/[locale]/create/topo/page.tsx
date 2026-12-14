@@ -1,7 +1,7 @@
 import { CreationGuide } from "@/components/create/CreationGuide";
 import { Layers } from "lucide-react";
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TOPO_TUTORIAL_URL } from "@/lib/externalLinks";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -10,7 +10,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t("guide_topo_title") };
 }
 
-export default async function CreateTopoGuidePage() {
+export default async function CreateTopoGuidePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations("Create");
 
   return (

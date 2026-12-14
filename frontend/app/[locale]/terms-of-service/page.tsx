@@ -1,18 +1,21 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GlassCard } from "@/components/ui/GlassCard";
 import type { Metadata } from "next";
 
 type LegalSection = { heading: string; body: string };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Legal");
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Legal" });
   return {
     title: t("terms_meta_title"),
     description: t("terms_meta_description"),
   };
 }
 
-export default async function TermsOfServicePage() {
+export default async function TermsOfServicePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations("Legal");
   const sections = t.raw("terms_sections") as LegalSection[];
 

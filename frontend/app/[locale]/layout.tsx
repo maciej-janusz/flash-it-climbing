@@ -13,7 +13,10 @@ import { JetBrains_Mono, Outfit } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthContext";
 import { AuthModalWrapper } from "@/components/auth/AuthModalWrapper";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { hasLocale } from "next-intl";
+import { notFound } from "next/navigation";
+import { routing } from "@/i18n/routing";
 
 const outfit = Outfit({ 
   subsets: ["latin", "latin-ext"],
@@ -35,6 +38,12 @@ export const viewport: Viewport = {
 };
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://flash-it-climbing.com";
+
+// Prerender every page for each locale. Without this (and setRequestLocale below), next-intl
+// resolves the locale from request headers, which turns every route into on-demand SSR.
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -76,6 +85,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function RootLayout({ children, params }: { children: ReactNode, params: Promise<{locale: string}> }) {
   const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  setRequestLocale(locale);
   const messages = await getMessages();
 
   return (
